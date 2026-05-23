@@ -1,0 +1,3 @@
+D:/halftone app/13 16-2-2026/viewer_native/build/CMakeFiles/native_viewer.dir
+D:/halftone app/13 16-2-2026/viewer_native/build/CMakeFiles/ALL_BUILD.dir
+D:/halftone app/13 16-2-2026/viewer_native/build/CMakeFiles/ZERO_CHECK.dir

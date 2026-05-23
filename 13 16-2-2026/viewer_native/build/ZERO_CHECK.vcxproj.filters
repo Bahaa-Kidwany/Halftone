@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\7b95d3d1398bec3394bc7e8b7f839125\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{19E35A61-652F-3B25-9164-5A29A08835EA}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

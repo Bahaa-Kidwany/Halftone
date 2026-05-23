@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Sequence
+
+
+@dataclass(slots=True)
+class MaterialPreset:
+    material_id: str
+    display_name: str
+    family: str
+    base_color: tuple[int, int, int]
+    metallic: float
+    roughness: float
+    specular: float
+    clearcoat: float = 0.0
+    default_thickness_offset_mm: float = 0.0
+
+
+@dataclass(slots=True)
+class ScenePacket:
+    panel_boxes: list[tuple[float, float, float, float, float, float]] = field(default_factory=list)
+    hole_instances: list[tuple[float, float, float, float, float, float, float, float]] = (
+        field(default_factory=list)
+    )
+    panel_mat_ids: list[int] = field(default_factory=list)
+    panel_layout_rc: list[tuple[int, int]] = field(default_factory=list)
+    panel_fold_meta: list[tuple[float, float, float, float, float, float, float, float, int, int]] = (
+        field(default_factory=list)
+    )
+    total_panels: int = 0
+    total_holes: int = 0
+    thickness_m: float = 0.002
+    project_spacing_m: float = 0.0
+    layout_mode: str = "installation_zero_gap"
+    panel_cols: int = 0
+    panel_rows: int = 0
+
+    def as_dict(self) -> dict:
+        return {
+            "panel_boxes": list(self.panel_boxes),
+            "hole_instances": list(self.hole_instances),
+            "panel_mat_ids": list(self.panel_mat_ids),
+            "panel_layout_rc": list(self.panel_layout_rc),
+            "panel_fold_meta": list(self.panel_fold_meta),
+            "total_panels": int(self.total_panels),
+            "total_holes": int(self.total_holes),
+            "thickness_m": float(self.thickness_m),
+            "project_spacing_m": float(self.project_spacing_m),
+            "layout_mode": str(self.layout_mode),
+            "panel_cols": int(self.panel_cols),
+            "panel_rows": int(self.panel_rows),
+        }
+
+
+@dataclass(slots=True)
+class RenderStats:
+    backend: str = "native_pbr"
+    backend_effective: str = "native"
+    renderer_version: str = "installation_v1"
+    total_panels: int = 0
+    total_holes: int = 0
+    loaded_holes: int = 0
+    fps: float = 0.0
+    frame_time_ms: float = 0.0
+    first_frame_ms: float = 0.0
+    render_w_px: int = 0
+    render_h_px: int = 0
+    dpr: float = 1.0
+    aa_samples: int = 0
+    supersample_scale: float = 1.0
+    fallback_message: str = ""
+    camera_mode: str = "orbit"
+    view_mode: str = "facade_front"
+    layout_mode: str = "zero_gap"
+    material_name: str = "Aluminum"
+
+
+DEFAULT_MATERIALS: Sequence[MaterialPreset] = (
+    MaterialPreset(
+        material_id="steel",
+        display_name="Steel",
+        family="Steel",
+        base_color=(148, 154, 160),
+        metallic=0.88,
+        roughness=0.38,
+        specular=0.56,
+        default_thickness_offset_mm=0.0,
+    ),
+    MaterialPreset(
+        material_id="galvanized_steel",
+        display_name="Galvanized Steel",
+        family="Steel",
+        base_color=(178, 184, 190),
+        metallic=0.86,
+        roughness=0.34,
+        specular=0.58,
+        default_thickness_offset_mm=0.1,
+    ),
+    MaterialPreset(
+        material_id="stainless_steel",
+        display_name="Stainless Steel",
+        family="Stainless",
+        base_color=(201, 205, 210),
+        metallic=0.96,
+        roughness=0.21,
+        specular=0.68,
+        clearcoat=0.1,
+        default_thickness_offset_mm=0.0,
+    ),
+    MaterialPreset(
+        material_id="aluminum",
+        display_name="Aluminum",
+        family="Aluminum",
+        base_color=(196, 201, 206),
+        metallic=0.92,
+        roughness=0.25,
+        specular=0.62,
+        default_thickness_offset_mm=0.0,
+    ),
+    MaterialPreset(
+        material_id="acp_white",
+        display_name="ACP White",
+        family="ACP",
+        base_color=(231, 233, 236),
+        metallic=0.74,
+        roughness=0.42,
+        specular=0.52,
+        default_thickness_offset_mm=-0.1,
+    ),
+    MaterialPreset(
+        material_id="acp_silver",
+        display_name="ACP Silver",
+        family="ACP",
+        base_color=(193, 197, 203),
+        metallic=0.78,
+        roughness=0.34,
+        specular=0.56,
+        default_thickness_offset_mm=-0.1,
+    ),
+    MaterialPreset(
+        material_id="acp_charcoal",
+        display_name="ACP Charcoal",
+        family="ACP",
+        base_color=(86, 93, 102),
+        metallic=0.76,
+        roughness=0.44,
+        specular=0.48,
+        default_thickness_offset_mm=-0.1,
+    ),
+)

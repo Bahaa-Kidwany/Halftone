@@ -1,0 +1,72 @@
+{
+  "baseline_version": 2,
+  "scenarios": [
+    {
+      "name": "default_2x2_no_mount",
+      "grid": {
+        "rows": 1,
+        "cols": 2
+      },
+      "metrics": {
+        "panels": 2,
+        "holes": 4964,
+        "mount_features": 0,
+        "mount_marks": 0
+      },
+      "files": {
+        "svg": "output_halftone/golden_baseline/default_2x2_no_mount.svg",
+        "dxf": "output_halftone/golden_baseline/default_2x2_no_mount.dxf"
+      },
+      "log_tail": [
+        "Grid -> rows=1, cols=2, panel_w=1.000m, panel_h=2.000m",
+        "Generating halftone...",
+        "Halftone generation done."
+      ]
+    },
+    {
+      "name": "mount_hole_pitch",
+      "grid": {
+        "rows": 1,
+        "cols": 2
+      },
+      "metrics": {
+        "panels": 2,
+        "holes": 4964,
+        "mount_features": 48,
+        "mount_marks": 2
+      },
+      "files": {
+        "svg": "output_halftone/golden_baseline/mount_hole_pitch.svg",
+        "dxf": "output_halftone/golden_baseline/mount_hole_pitch.dxf"
+      },
+      "log_tail": [
+        "Grid -> rows=1, cols=2, panel_w=1.000m, panel_h=2.000m",
+        "Mounting -> features=48, marks=2",
+        "Generating halftone...",
+        "Halftone generation done."
+      ]
+    },
+    {
+      "name": "step2_quantized",
+      "grid": {
+        "rows": 1,
+        "cols": 2
+      },
+      "metrics": {
+        "panels": 2,
+        "holes": 5106,
+        "mount_features": 0,
+        "mount_marks": 0
+      },
+      "files": {
+        "svg": "output_halftone/golden_baseline/step2_quantized.svg",
+        "dxf": "output_halftone/golden_baseline/step2_quantized.dxf"
+      },
+      "log_tail": [
+        "Grid -> rows=1, cols=2, panel_w=1.000m, panel_h=2.000m",
+        "Generating halftone...",
+        "Halftone generation done."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+from PySide6 import QtCore, QtGui
+
+from panels import panel_outer_relief_profile_local
+
+from .shape_drawer import draw_mount_feature_preview, draw_shape_item
+
+
+def draw_panel(
+    scene,
+    panel,
+    *,
+    x_offset_m: float,
+    y_offset_m: float,
+    m_to_px: float,
+    render_mode: str,
+    palette,
+    min_mm: float,
+    max_mm: float,
+    size_step_mm: float,
+    bin_counts: list[int],
+    discrete_counts: dict[float, int],
+    view_mode: str,
+    size_mode_name: str,
+    size_to_bin_color_fn,
+):
+    gx = x_offset_m * m_to_px
+    gy = y_offset_m * m_to_px
+
+    outer_pts = panel_outer_relief_profile_local(panel)
+    poly = QtGui.QPolygonF(
+        [
+            QtCore.QPointF((x_offset_m + x_m) * m_to_px, (y_offset_m + y_m) * m_to_px)
+            for x_m, y_m in outer_pts
+        ]
+    )
+    scene.addPolygon(
+        poly,
+        pen=QtGui.QPen(QtCore.Qt.GlobalColor.black),
+        brush=QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush),
+    )
+
+    nx_m = x_offset_m + (panel.net_rect.x_m - panel.gross_rect.x_m)
+    ny_m = y_offset_m + (panel.net_rect.y_m - panel.gross_rect.y_m)
+    nw_m = panel.net_rect.w_m
+    nh_m = panel.net_rect.h_m
+
+    nx = nx_m * m_to_px
+    ny = ny_m * m_to_px
+    nw = nw_m * m_to_px
+    nh = nh_m * m_to_px
+
+    scene.addRect(
+        nx, ny, nw, nh,
+        pen=QtGui.QPen(QtCore.Qt.GlobalColor.blue)
+    )
+
+    if view_mode == "Sheet":
+        text = f"{panel.gross_rect.w_m:.3f}m x {panel.gross_rect.h_m:.3f}m"
+        text_item = scene.addText(text)
+        font = text_item.font()
+        font.setPointSize(12)
+        text_item.setFont(font)
+        text_item.setPos(gx, gy - 18)
+
+    for shape in panel.shapes:
+        cx_m = x_offset_m + (shape.x_m - panel.gross_rect.x_m)
+        cy_m = y_offset_m + (shape.y_m - panel.gross_rect.y_m)
+        half_m = shape.size_m / 2.0
+        cx = cx_m * m_to_px
+        cy = cy_m * m_to_px
+        half = half_m * m_to_px
+        st = shape.shape_type.lower()
+
+        if render_mode == size_mode_name:
+            d_mm = shape.size_m * 1000.0
+            if size_step_mm > 0:
+                snapped = min_mm + round((d_mm - min_mm) / size_step_mm) * size_step_mm
+                snapped = max(min_mm, min(max_mm, snapped))
+                snapped = round(snapped, 3)
+                discrete_counts[snapped] = discrete_counts.get(snapped, 0) + 1
+                color, _ = size_to_bin_color_fn(snapped, min_mm, max_mm, palette)
+            else:
+                color, bin_idx = size_to_bin_color_fn(d_mm, min_mm, max_mm, palette)
+                bin_counts[bin_idx] += 1
+        else:
+            color = QtCore.Qt.GlobalColor.black
+
+        brush = QtGui.QBrush(color)
+        pen = QtGui.QPen(color)
+        draw_shape_item(scene, st, cx, cy, half, pen, brush)
+
+    for feature in panel.mount_features:
+        draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_to_px)
+
+    if panel.mount_mark is not None:
+        mx_m = x_offset_m + (panel.mount_mark.x_m - panel.gross_rect.x_m)
+        my_m = y_offset_m + (panel.mount_mark.y_m - panel.gross_rect.y_m)
+        mark_item = scene.addText(panel.mount_mark.text)
+        font = mark_item.font()
+        px_size = max(7, int(round(panel.mount_mark.text_size_m * m_to_px * 0.35)))
+        font.setPointSize(px_size)
+        mark_item.setFont(font)
+        mark_item.setDefaultTextColor(QtGui.QColor("#8A2BE2"))
+        mark_item.setPos(mx_m * m_to_px, my_m * m_to_px)
+

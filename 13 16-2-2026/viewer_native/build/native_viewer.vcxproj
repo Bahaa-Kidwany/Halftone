@@ -1,0 +1,410 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="MinSizeRel|x64">
+      <Configuration>MinSizeRel</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="RelWithDebInfo|x64">
+      <Configuration>RelWithDebInfo</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{E04C25FA-3D70-3972-8331-40CA611A81A6}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+    <Platform>x64</Platform>
+    <ProjectName>native_viewer</ProjectName>
+    <VCProjectUpgraderObjectName>NoUpgrade</VCProjectUpgraderObjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>10.0.20506.1</_ProjectFileVersion>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">D:\halftone app\13 16-2-2026\viewer_native\build\Debug\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">native_viewer.dir\Debug\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">native_viewer.cp313-win_amd64</TargetName>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.pyd</TargetExt>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</GenerateManifest>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">D:\halftone app\13 16-2-2026\viewer_native\build\Release\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">native_viewer.dir\Release\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">native_viewer.cp313-win_amd64</TargetName>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.pyd</TargetExt>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</GenerateManifest>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">D:\halftone app\13 16-2-2026\viewer_native\build\MinSizeRel\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">native_viewer.dir\MinSizeRel\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">native_viewer.cp313-win_amd64</TargetName>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">.pyd</TargetExt>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">false</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">true</GenerateManifest>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">D:\halftone app\13 16-2-2026\viewer_native\build\RelWithDebInfo\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">native_viewer.dir\RelWithDebInfo\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">native_viewer.cp313-win_amd64</TargetName>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">.pyd</TargetExt>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">true</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">true</GenerateManifest>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /external:I "C:/Users/Victus/AppData/Local/Programs/Python/Python313/Include" /external:I "C:/Users/Victus/AppData/Local/Programs/Python/Python313/Lib/site-packages/pybind11/include" /bigobj</AdditionalOptions>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <BufferSecurityCheck></BufferSecurityCheck>
+      <CallingConvention></CallingConvention>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <FloatingPointModel></FloatingPointModel>
+      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
+      <InlineFunctionExpansion>Disabled</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MinimalRebuild></MinimalRebuild>
+      <Optimization>Disabled</Optimization>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <SupportJustMyCode></SupportJustMyCode>
+      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NOMINMAX;Py_NO_LINK_LIB;CMAKE_INTDIR="Debug";native_viewer_EXPORTS</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_DEBUG;_WINDOWS;NOMINMAX;Py_NO_LINK_LIB;CMAKE_INTDIR=\"Debug\";native_viewer_EXPORTS</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Include;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Midl>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Include;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+    <Link>
+      <AdditionalDependencies>opengl32.lib;C:\Users\Victus\AppData\Local\Programs\Python\Python313\libs\python313.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;advapi32.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /machine:x64</AdditionalOptions>
+      <DataExecutionPrevention></DataExecutionPrevention>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
+      <ImportLibrary>D:/halftone app/13 16-2-2026/viewer_native/build/Debug/native_viewer.lib</ImportLibrary>
+      <LinkErrorReporting></LinkErrorReporting>
+      <ProgramDataBaseFile>D:/halftone app/13 16-2-2026/viewer_native/build/Debug/native_viewer.pdb</ProgramDataBaseFile>
+      <RandomizedBaseAddress></RandomizedBaseAddress>
+      <SubSystem></SubSystem>
+    </Link>
+    <ProjectReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /external:I "C:/Users/Victus/AppData/Local/Programs/Python/Python313/Include" /external:I "C:/Users/Victus/AppData/Local/Programs/Python/Python313/Lib/site-packages/pybind11/include" /bigobj</AdditionalOptions>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <BufferSecurityCheck></BufferSecurityCheck>
+      <CallingConvention></CallingConvention>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <FloatingPointModel></FloatingPointModel>
+      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MinimalRebuild></MinimalRebuild>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <Optimization>MaxSpeed</Optimization>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <SupportJustMyCode></SupportJustMyCode>
+      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;NOMINMAX;Py_NO_LINK_LIB;CMAKE_INTDIR="Release";native_viewer_EXPORTS</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <DebugInformationFormat>
+      </DebugInformationFormat>
+      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;NOMINMAX;Py_NO_LINK_LIB;CMAKE_INTDIR=\"Release\";native_viewer_EXPORTS</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Include;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Midl>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Include;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+    <Link>
+      <AdditionalDependencies>opengl32.lib;C:\Users\Victus\AppData\Local\Programs\Python\Python313\libs\python313.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;advapi32.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /machine:x64</AdditionalOptions>
+      <DataExecutionPrevention></DataExecutionPrevention>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
+      <ImportLibrary>D:/halftone app/13 16-2-2026/viewer_native/build/Release/native_viewer.lib</ImportLibrary>
+      <LinkErrorReporting></LinkErrorReporting>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <ProgramDataBaseFile>D:/halftone app/13 16-2-2026/viewer_native/build/Release/native_viewer.pdb</ProgramDataBaseFile>
+      <RandomizedBaseAddress></RandomizedBaseAddress>
+      <SubSystem></SubSystem>
+    </Link>
+    <ProjectReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /external:I "C:/Users/Victus/AppData/Local/Programs/Python/Python313/Include" /external:I "C:/Users/Victus/AppData/Local/Programs/Python/Python313/Lib/site-packages/pybind11/include" /bigobj</AdditionalOptions>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <BufferSecurityCheck></BufferSecurityCheck>
+      <CallingConvention></CallingConvention>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <FloatingPointModel></FloatingPointModel>
+      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
+      <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MinimalRebuild></MinimalRebuild>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <Optimization>MinSpace</Optimization>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <SupportJustMyCode></SupportJustMyCode>
+      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;NOMINMAX;Py_NO_LINK_LIB;CMAKE_INTDIR="MinSizeRel";native_viewer_EXPORTS</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <DebugInformationFormat>
+      </DebugInformationFormat>
+      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;NOMINMAX;Py_NO_LINK_LIB;CMAKE_INTDIR=\"MinSizeRel\";native_viewer_EXPORTS</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Include;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Midl>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Include;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+    <Link>
+      <AdditionalDependencies>opengl32.lib;C:\Users\Victus\AppData\Local\Programs\Python\Python313\libs\python313.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;advapi32.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /machine:x64</AdditionalOptions>
+      <DataExecutionPrevention></DataExecutionPrevention>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
+      <ImportLibrary>D:/halftone app/13 16-2-2026/viewer_native/build/MinSizeRel/native_viewer.lib</ImportLibrary>
+      <LinkErrorReporting></LinkErrorReporting>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <ProgramDataBaseFile>D:/halftone app/13 16-2-2026/viewer_native/build/MinSizeRel/native_viewer.pdb</ProgramDataBaseFile>
+      <RandomizedBaseAddress></RandomizedBaseAddress>
+      <SubSystem></SubSystem>
+    </Link>
+    <ProjectReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /external:I "C:/Users/Victus/AppData/Local/Programs/Python/Python313/Include" /external:I "C:/Users/Victus/AppData/Local/Programs/Python/Python313/Lib/site-packages/pybind11/include" /bigobj</AdditionalOptions>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <BufferSecurityCheck></BufferSecurityCheck>
+      <CallingConvention></CallingConvention>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <FloatingPointModel></FloatingPointModel>
+      <ForceConformanceInForLoopScope></ForceConformanceInForLoopScope>
+      <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MinimalRebuild></MinimalRebuild>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <Optimization>MaxSpeed</Optimization>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RemoveUnreferencedCodeData></RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <SupportJustMyCode></SupportJustMyCode>
+      <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;NOMINMAX;Py_NO_LINK_LIB;CMAKE_INTDIR="RelWithDebInfo";native_viewer_EXPORTS</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;NOMINMAX;Py_NO_LINK_LIB;CMAKE_INTDIR=\"RelWithDebInfo\";native_viewer_EXPORTS</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Include;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Midl>
+      <AdditionalIncludeDirectories>D:\halftone app\13 16-2-2026\viewer_native\src;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Include;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+    <Link>
+      <AdditionalDependencies>opengl32.lib;C:\Users\Victus\AppData\Local\Programs\Python\Python313\libs\python313.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;advapi32.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /machine:x64</AdditionalOptions>
+      <DataExecutionPrevention></DataExecutionPrevention>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
+      <ImportLibrary>D:/halftone app/13 16-2-2026/viewer_native/build/RelWithDebInfo/native_viewer.lib</ImportLibrary>
+      <LinkErrorReporting></LinkErrorReporting>
+      <ProgramDataBaseFile>D:/halftone app/13 16-2-2026/viewer_native/build/RelWithDebInfo/native_viewer.pdb</ProgramDataBaseFile>
+      <RandomizedBaseAddress></RandomizedBaseAddress>
+      <SubSystem></SubSystem>
+    </Link>
+    <ProjectReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <CustomBuild Include="D:\halftone app\13 16-2-2026\viewer_native\CMakeLists.txt">
+      <UseUtf8Encoding>Always</UseUtf8Encoding>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Building Custom Rule D:/halftone app/13 16-2-2026/viewer_native/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">setlocal
+C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\bin\cmake.exe "-SD:/halftone app/13 16-2-2026/viewer_native" "-BD:/halftone app/13 16-2-2026/viewer_native/build" --check-stamp-file "D:/halftone app/13 16-2-2026/viewer_native/build/CMakeFiles/generate.stamp"
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCXXInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCheckCompilerFlagCommonPatterns.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCommonLanguageInclude.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeGenericSystem.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeInitializeConfigs.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeLanguageInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeRCInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeSystemSpecificInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeSystemSpecificInitialize.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CheckCXXCompilerFlag.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CheckCXXSourceCompiles.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindOpenGL.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPackageHandleStandardArgs.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPackageMessage.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPython\Support.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPython3.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckCompilerFlag.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckFlagCommonConfig.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckSourceCompiles.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Linker\MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Linker\MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-Initialize.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\WindowsPaths.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Common.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Config.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11ConfigVersion.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11NewTools.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Targets.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeCXXCompiler.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeRCCompiler.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeSystem.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Building Custom Rule D:/halftone app/13 16-2-2026/viewer_native/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">setlocal
+C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\bin\cmake.exe "-SD:/halftone app/13 16-2-2026/viewer_native" "-BD:/halftone app/13 16-2-2026/viewer_native/build" --check-stamp-file "D:/halftone app/13 16-2-2026/viewer_native/build/CMakeFiles/generate.stamp"
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCXXInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCheckCompilerFlagCommonPatterns.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCommonLanguageInclude.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeGenericSystem.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeInitializeConfigs.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeLanguageInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeRCInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeSystemSpecificInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeSystemSpecificInitialize.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CheckCXXCompilerFlag.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CheckCXXSourceCompiles.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindOpenGL.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPackageHandleStandardArgs.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPackageMessage.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPython\Support.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPython3.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckCompilerFlag.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckFlagCommonConfig.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckSourceCompiles.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Linker\MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Linker\MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-Initialize.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\WindowsPaths.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Common.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Config.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11ConfigVersion.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11NewTools.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Targets.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeCXXCompiler.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeRCCompiler.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeSystem.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">Building Custom Rule D:/halftone app/13 16-2-2026/viewer_native/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">setlocal
+C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\bin\cmake.exe "-SD:/halftone app/13 16-2-2026/viewer_native" "-BD:/halftone app/13 16-2-2026/viewer_native/build" --check-stamp-file "D:/halftone app/13 16-2-2026/viewer_native/build/CMakeFiles/generate.stamp"
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCXXInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCheckCompilerFlagCommonPatterns.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCommonLanguageInclude.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeGenericSystem.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeInitializeConfigs.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeLanguageInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeRCInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeSystemSpecificInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeSystemSpecificInitialize.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CheckCXXCompilerFlag.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CheckCXXSourceCompiles.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindOpenGL.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPackageHandleStandardArgs.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPackageMessage.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPython\Support.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPython3.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckCompilerFlag.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckFlagCommonConfig.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckSourceCompiles.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Linker\MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Linker\MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-Initialize.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\WindowsPaths.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Common.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Config.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11ConfigVersion.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11NewTools.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Targets.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeCXXCompiler.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeRCCompiler.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeSystem.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">Building Custom Rule D:/halftone app/13 16-2-2026/viewer_native/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">setlocal
+C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\bin\cmake.exe "-SD:/halftone app/13 16-2-2026/viewer_native" "-BD:/halftone app/13 16-2-2026/viewer_native/build" --check-stamp-file "D:/halftone app/13 16-2-2026/viewer_native/build/CMakeFiles/generate.stamp"
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCXXInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCheckCompilerFlagCommonPatterns.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeCommonLanguageInclude.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeGenericSystem.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeInitializeConfigs.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeLanguageInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeRCInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeSystemSpecificInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CMakeSystemSpecificInitialize.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CheckCXXCompilerFlag.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\CheckCXXSourceCompiles.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Compiler\MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindOpenGL.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPackageHandleStandardArgs.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPackageMessage.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPython\Support.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\FindPython3.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckCompilerFlag.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckFlagCommonConfig.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Internal\CheckSourceCompiles.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Linker\MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Linker\MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-Initialize.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows-MSVC.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\Windows.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\cmake\data\share\cmake-4.2\Modules\Platform\WindowsPaths.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Common.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Config.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11ConfigVersion.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11NewTools.cmake;C:\Users\Victus\AppData\Local\Programs\Python\Python313\Lib\site-packages\pybind11\share\cmake\pybind11\pybind11Targets.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeCXXCompiler.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeRCCompiler.cmake;D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\4.2.1\CMakeSystem.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">D:\halftone app\13 16-2-2026\viewer_native\build\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">false</LinkObjects>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\bindings.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\renderer_v3.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\geometry_v3.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\camera_v3.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\material_v3.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\renderer.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\device_gl.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\camera.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\materials.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\mesh_upload.cpp" />
+    <ClCompile Include="D:\halftone app\13 16-2-2026\viewer_native\src\postfx.cpp" />
+  </ItemGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <ProjectReference Include="D:\halftone app\13 16-2-2026\viewer_native\build\ZERO_CHECK.vcxproj">
+      <Project>{1413E280-5D6E-3666-B475-D7B3FA76AAFE}</Project>
+      <Name>ZERO_CHECK</Name>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

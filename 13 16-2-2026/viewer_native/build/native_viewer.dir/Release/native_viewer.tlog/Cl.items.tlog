@@ -1,0 +1,11 @@
+D:\halftone app\13 16-2-2026\viewer_native\src\bindings.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\bindings.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\renderer_v3.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\renderer_v3.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\geometry_v3.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\geometry_v3.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\camera_v3.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\camera_v3.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\material_v3.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\material_v3.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\renderer.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\renderer.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\device_gl.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\device_gl.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\camera.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\camera.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\materials.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\materials.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\mesh_upload.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\mesh_upload.obj
+D:\halftone app\13 16-2-2026\viewer_native\src\postfx.cpp;D:\halftone app\13 16-2-2026\viewer_native\build\native_viewer.dir\Release\postfx.obj
