@@ -1,0 +1,28 @@
+﻿# Environments
+.venv/
+venv/
+ENV/
+
+# Python cache
+**/__pycache__/
+*.py[cod]
+*.class
+
+# Build artifacts
+**/viewer_native/build/
+*.pyd
+*.lib
+*.exp
+*.obj
+*.vcxproj*
+*.sln
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+*.pdb
+*.ilk
+
+# System files
+.DS_Store
+Thumbs.db
