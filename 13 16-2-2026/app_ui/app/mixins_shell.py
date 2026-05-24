@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from PySide6 import QtWidgets, QtCore, QtGui
@@ -20,6 +21,8 @@ from app_ui.app.services.ui_state_service import (
 
 
 class ShellMixin:
+    _IMAGE_DROP_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
+
     def __init__(self):
         super().__init__()
 
@@ -57,6 +60,11 @@ class ShellMixin:
         self._preview_drag_timer = QtCore.QTimer(self)
         self._preview_drag_timer.setSingleShot(True)
         self._preview_drag_timer.timeout.connect(self._flush_drag_preview_request)
+        self._live_preview_enabled = False
+        self._live_preview_debounce_ms = 180
+        self._live_preview_timer = QtCore.QTimer(self)
+        self._live_preview_timer.setSingleShot(True)
+        self._live_preview_timer.timeout.connect(self._trigger_live_preview_update)
         self._last_preview_cfg_signature: str | None = None
         self._last_preview_panels = None
         self._last_preview_grid = None
@@ -75,7 +83,9 @@ class ShellMixin:
         self._apply_numeric_validators()
         self._restore_ui_state()
         self._wire_ui_state_autosave()
+        self._wire_live_preview_autoupdate()
         self._wire_preview_status_signals()
+        self._live_preview_enabled = True
 
         self._set_app_icon()
 
@@ -120,6 +130,74 @@ class ShellMixin:
         bind_ui_state_autosave(self, self._request_ui_state_save)
         self._ui_state_autosave_connected = True
 
+    def _wire_live_preview_autoupdate(self) -> None:
+        preview_widgets = [
+            self.facade_w_edit,
+            self.facade_h_edit,
+            self.dpi_edit,
+            self.offset_x_edit,
+            self.offset_y_edit,
+            self.move_image_checkbox,
+            self.panel_mode_combo,
+            self.std_panel_combo,
+            self.custom_panel_w_edit,
+            self.custom_panel_h_edit,
+            self.panel_thickness_edit,
+            self.flange_all_edit,
+            self.cell_size_edit,
+            self.min_size_edit,
+            self.max_size_edit,
+            self.shape_combo,
+            self.dark_big_checkbox,
+            self.stock_combo,
+            self.curve_type_combo,
+            self.gamma_edit,
+            self.grid_mode_combo,
+            self.shape_strategy_combo,
+            self.edge_margin_edit,
+            self.fast_preview_checkbox,
+            self.size_step_combo,
+            self.size_step_custom_edit,
+            self.solid_threshold_slider,
+            self.mount_enable_checkbox,
+            self.mount_feature_type_combo,
+            self.view_mode_combo,
+            self.render_mode_combo,
+        ]
+
+        for widget in preview_widgets:
+            if isinstance(widget, QtWidgets.QLineEdit):
+                widget.textChanged.connect(self._request_live_preview_update)
+            elif isinstance(widget, QtWidgets.QComboBox):
+                widget.currentIndexChanged.connect(self._request_live_preview_update)
+            elif isinstance(widget, QtWidgets.QSlider):
+                widget.valueChanged.connect(self._request_live_preview_update)
+            elif isinstance(widget, QtWidgets.QAbstractButton):
+                widget.toggled.connect(self._request_live_preview_update)
+
+        for pages in getattr(self, "mount_feature_pages", {}).values():
+            if not isinstance(pages, dict):
+                continue
+            for widget in pages.values():
+                if isinstance(widget, QtWidgets.QLineEdit):
+                    widget.textChanged.connect(self._request_live_preview_update)
+                elif isinstance(widget, QtWidgets.QComboBox):
+                    widget.currentIndexChanged.connect(self._request_live_preview_update)
+                elif isinstance(widget, QtWidgets.QSlider):
+                    widget.valueChanged.connect(self._request_live_preview_update)
+                elif isinstance(widget, QtWidgets.QAbstractButton):
+                    widget.toggled.connect(self._request_live_preview_update)
+
+    def _request_live_preview_update(self, *_args) -> None:
+        if not getattr(self, "_live_preview_enabled", False):
+            return
+        self._live_preview_timer.start(self._live_preview_debounce_ms)
+
+    def _trigger_live_preview_update(self) -> None:
+        if not getattr(self, "_live_preview_enabled", False):
+            return
+        self.request_drag_preview_update(flush=True)
+
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         try:
             self._save_ui_state_now()
@@ -137,6 +215,7 @@ class ShellMixin:
             raise ValueError(f"Invalid numeric value for: {name}")
 
     def _build_window(self):
+        self.setAcceptDrops(True)
         # Central = Preview viewport
         central = QtWidgets.QWidget()
         central_layout = QtWidgets.QVBoxLayout(central)
@@ -400,6 +479,53 @@ class ShellMixin:
     def _on_preview_zoom_changed(self, scale: float) -> None:
         pct = max(1.0, float(scale) * 100.0)
         self.status_zoom.setText(f"Zoom: {pct:.0f}%")
+
+    def _extract_dropped_image_path(self, mime_data: QtCore.QMimeData) -> str:
+        if mime_data is None or not mime_data.hasUrls():
+            return ""
+        for url in mime_data.urls():
+            if not url.isLocalFile():
+                continue
+            candidate = url.toLocalFile()
+            _, ext = os.path.splitext(candidate)
+            if ext.lower() in self._IMAGE_DROP_EXTS:
+                return candidate
+        return ""
+
+    def can_accept_image_drop(self, mime_data: QtCore.QMimeData) -> bool:
+        return bool(self._extract_dropped_image_path(mime_data))
+
+    def handle_image_drop(self, mime_data: QtCore.QMimeData) -> bool:
+        path = self._extract_dropped_image_path(mime_data)
+        if not path:
+            self.status.showMessage("Drop an image file (png, jpg, jpeg, bmp, webp, tif, tiff)")
+            return False
+        if not os.path.isfile(path):
+            self.status.showMessage("Dropped image file was not found")
+            return False
+        self.image_path = path
+        self.img_path_edit.setText(path)
+        self.log(f"Image dropped: {path}")
+        self.update_preview_only()
+        return True
+
+    def dragEnterEvent(self, event: QtGui.QDragEnterEvent) -> None:
+        if self.can_accept_image_drop(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event: QtGui.QDragMoveEvent) -> None:
+        if self.can_accept_image_drop(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        super().dragMoveEvent(event)
+
+    def dropEvent(self, event: QtGui.QDropEvent) -> None:
+        if self.handle_image_drop(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        super().dropEvent(event)
 
     def _apply_numeric_validators(self) -> None:
         validator = QtGui.QDoubleValidator(bottom=-1e9, top=1e9, decimals=6, parent=self)

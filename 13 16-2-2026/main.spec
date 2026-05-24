@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent
+project_root = Path(SPEC).resolve().parent
 
 binaries = []
 hiddenimports = []

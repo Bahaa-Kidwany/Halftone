@@ -39,6 +39,7 @@ class PreviewView(QtWidgets.QGraphicsView):
         self.setResizeAnchor(QtWidgets.QGraphicsView.ViewportAnchor.AnchorViewCenter)
 
         self.setBackgroundBrush(QtGui.QBrush(QtGui.QColor("#F2F4F7")))
+        self.setAcceptDrops(True)
 
     def drawBackground(self, painter: QtGui.QPainter, rect: QtCore.QRectF) -> None:
         super().drawBackground(painter, rect)
@@ -150,4 +151,25 @@ class PreviewView(QtWidgets.QGraphicsView):
             return
 
         super().mouseReleaseEvent(event)
+
+    def dragEnterEvent(self, event: QtGui.QDragEnterEvent) -> None:
+        app = self.window()
+        if hasattr(app, "can_accept_image_drop") and app.can_accept_image_drop(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event: QtGui.QDragMoveEvent) -> None:
+        app = self.window()
+        if hasattr(app, "can_accept_image_drop") and app.can_accept_image_drop(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        super().dragMoveEvent(event)
+
+    def dropEvent(self, event: QtGui.QDropEvent) -> None:
+        app = self.window()
+        if hasattr(app, "handle_image_drop") and app.handle_image_drop(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        super().dropEvent(event)
 
