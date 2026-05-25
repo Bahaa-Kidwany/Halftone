@@ -26,3 +26,4 @@ install_manifest.txt
 # System files
 .DS_Store
 Thumbs.db
+.env
