@@ -17,7 +17,7 @@ except ImportError:
     pass
 
 # Auto-Updater Configuration
-CURRENT_VERSION = "1.0.0"
+CURRENT_VERSION = "1.0.1"
 PROXY_ENDPOINT_URL = "https://halftone-updater-proxy.vercel.app/api/latest"
 
 ROOT_DIR = Path(__file__).resolve().parent
