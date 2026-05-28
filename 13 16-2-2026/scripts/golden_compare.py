@@ -36,48 +36,71 @@ def _set_combo_text(combo, text: str) -> None:
     raise ValueError(f"Missing combo option: {text}")
 
 
+def _set_axis_dims(page: dict, feature_key: str, mount_cfg: dict, prefix: str) -> None:
+    """Populate dimension fields for one axis page from mount_cfg[prefix + key]."""
+    if feature_key == "hole":
+        page["hole_diameter_edit"].setText(str(mount_cfg.get(f"{prefix}hole_diameter_mm", 8)))
+    elif feature_key == "slot":
+        page["slot_width_edit"].setText(str(mount_cfg.get(f"{prefix}slot_width_mm", 6)))
+        page["slot_length_edit"].setText(str(mount_cfg.get(f"{prefix}slot_length_mm", 16)))
+    elif feature_key == "l_slot":
+        page["l_slot_length_edit"].setText(str(mount_cfg.get(f"{prefix}l_slot_length_mm", 20)))
+        page["l_slot_width_edit"].setText(str(mount_cfg.get(f"{prefix}l_slot_width_mm", 12)))
+        page["l_slot_track_edit"].setText(str(mount_cfg.get(f"{prefix}l_slot_track_mm", 6)))
+    elif feature_key == "tab":
+        page["tab_width_edit"].setText(str(mount_cfg.get(f"{prefix}tab_width_mm", 12)))
+        page["tab_height_edit"].setText(str(mount_cfg.get(f"{prefix}tab_height_mm", 6)))
+        page["tab_inset_edit"].setText(str(mount_cfg.get(f"{prefix}tab_inset_mm", 0)))
+
+
 def _apply_mount_settings(win: HalftoneApp, mount_cfg: dict[str, Any]) -> None:
     enabled = bool(mount_cfg.get("enabled", False))
     win.mount_enable_checkbox.setChecked(enabled)
     if not enabled:
         return
 
-    feature = str(mount_cfg.get("feature", "Hole"))
-    _set_combo_text(win.mount_feature_type_combo, feature)
-    page_key = win._current_mount_feature_key()
-    page = win.mount_feature_pages[page_key]
-
-    _set_combo_text(page["reference_combo"], str(mount_cfg.get("reference", "FLANGE")))
-    _set_combo_text(page["mode_combo"], str(mount_cfg.get("mode", "Pitch")))
-    page["side_left"].setChecked(bool(mount_cfg.get("left", True)))
-    page["side_right"].setChecked(bool(mount_cfg.get("right", True)))
-    page["side_top"].setChecked(bool(mount_cfg.get("top", True)))
-    page["side_bottom"].setChecked(bool(mount_cfg.get("bottom", True)))
-
-    page["pitch_edit"].setText(str(mount_cfg.get("pitch_mm", 300)))
-    page["count_edit"].setText(str(mount_cfg.get("count", 4)))
-    page["corner_keepout_edit"].setText(str(mount_cfg.get("keepout_mm", 30)))
-    page["edge_offset_auto_checkbox"].setChecked(bool(mount_cfg.get("auto_offset", True)))
-    page["edge_offset_edit"].setText(str(mount_cfg.get("edge_offset_mm", 0)))
-    page["export_mount_checkbox"].setChecked(bool(mount_cfg.get("export_mount", True)))
-    page["export_mark_checkbox"].setChecked(bool(mount_cfg.get("export_mark", False)))
-    page["numbering_checkbox"].setChecked(bool(mount_cfg.get("numbering", False)))
-    if page["numbering_checkbox"].isChecked():
+    # ── Shared settings ──────────────────────────────────────────────────────
+    _set_combo_text(win.mount_reference_combo, str(mount_cfg.get("reference", "FLANGE")))
+    win.mount_side_left.setChecked(bool(mount_cfg.get("left", True)))
+    win.mount_side_right.setChecked(bool(mount_cfg.get("right", True)))
+    win.mount_side_top.setChecked(bool(mount_cfg.get("top", True)))
+    win.mount_side_bottom.setChecked(bool(mount_cfg.get("bottom", True)))
+    win.mount_corner_keepout_edit.setText(str(mount_cfg.get("keepout_mm", 30)))
+    auto_offset = bool(mount_cfg.get("auto_offset", True))
+    win.mount_edge_offset_auto_checkbox.setChecked(auto_offset)
+    win.mount_edge_offset_edit.setText(str(mount_cfg.get("edge_offset_mm", 0)))
+    win.mount_export_mount_checkbox.setChecked(bool(mount_cfg.get("export_mount", True)))
+    win.mount_export_mark_checkbox.setChecked(bool(mount_cfg.get("export_mark", False)))
+    win.mount_numbering_checkbox.setChecked(bool(mount_cfg.get("numbering", False)))
+    if win.mount_numbering_checkbox.isChecked():
         _set_combo_text(
-            page["numbering_corner_combo"],
+            win.mount_numbering_corner_combo,
             str(mount_cfg.get("numbering_position", "Top Center (Safe)")),
         )
-        page["numbering_text_size_edit"].setText(str(mount_cfg.get("numbering_size_mm", 6)))
+        win.mount_numbering_text_size_edit.setText(str(mount_cfg.get("numbering_size_mm", 6)))
 
-    if page_key == "hole":
-        page["hole_diameter_edit"].setText(str(mount_cfg.get("hole_diameter_mm", 8)))
-    elif page_key == "slot":
-        page["slot_width_edit"].setText(str(mount_cfg.get("slot_width_mm", 6)))
-        page["slot_length_edit"].setText(str(mount_cfg.get("slot_length_mm", 16)))
-    else:
-        page["tab_width_edit"].setText(str(mount_cfg.get("tab_width_mm", 12)))
-        page["tab_height_edit"].setText(str(mount_cfg.get("tab_height_mm", 6)))
-        page["tab_inset_edit"].setText(str(mount_cfg.get("tab_inset_mm", 0)))
+    # ── Vertical axis (Left / Right) ─────────────────────────────────────────
+    v_feature = str(mount_cfg.get("v_feature", mount_cfg.get("feature", "None")))
+    _set_combo_text(win.mount_v_feature_combo, v_feature)
+    v_key = win._current_mount_v_feature_key()
+    if v_key != "none":
+        _set_combo_text(win.mount_v_mode_combo, str(mount_cfg.get("v_mode", mount_cfg.get("mode", "Pitch"))))
+        win.mount_v_pitch_edit.setText(str(mount_cfg.get("v_pitch_mm", mount_cfg.get("pitch_mm", 300))))
+        win.mount_v_count_edit.setText(str(mount_cfg.get("v_count", mount_cfg.get("count", 4))))
+        _set_axis_dims(win.mount_v_feature_pages[v_key], v_key, mount_cfg, "v_")
+
+    # ── Horizontal axis (Top / Bottom) ────────────────────────────────────────
+    h_feature = str(mount_cfg.get("h_feature", "None"))
+    _set_combo_text(win.mount_h_feature_combo, h_feature)
+    h_key = win._current_mount_h_feature_key()
+    if h_key != "none":
+        _set_combo_text(win.mount_h_mode_combo, str(mount_cfg.get("h_mode", "Pitch (mm)")))
+        win.mount_h_pitch_edit.setText(str(mount_cfg.get("h_pitch_mm", 300)))
+        win.mount_h_count_edit.setText(str(mount_cfg.get("h_count", 4)))
+        _set_axis_dims(win.mount_h_feature_pages[h_key], h_key, mount_cfg, "h_")
+
+
+
 
 
 def _apply_scenario(win: HalftoneApp, img_path: Path, scenario: dict[str, Any]) -> None:

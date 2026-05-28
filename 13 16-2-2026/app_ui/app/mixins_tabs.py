@@ -170,35 +170,141 @@ class TabsMixin:
         self.on_size_step_mode_changed(self.size_step_combo.currentText())
 
     def _build_tab_mounting(self):
-        # Inner content widget — wrapped in QScrollArea so the dock can scroll
-        # when the screen is too short to show all fields (e.g. with the Log dock open).
+        # Wrapped in QScrollArea so the dock can scroll when the screen is
+        # too short to show all three groups simultaneously.
         inner = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(inner)
 
-        grp_main = QtWidgets.QGroupBox("Mounting")
-        form_main = QtWidgets.QFormLayout(grp_main)
-
+        # ── Global enable checkbox ─────────────────────────────────────────
         self.mount_enable_checkbox = QtWidgets.QCheckBox("Enable Mounting")
         self.mount_enable_checkbox.setChecked(False)
         self.mount_enable_checkbox.toggled.connect(self.on_mounting_enabled_changed)
+        layout.addWidget(self.mount_enable_checkbox)
 
-        self.mount_feature_type_combo = QtWidgets.QComboBox()
-        self.mount_feature_type_combo.addItems(["Hole", "Slot", "Tab", "L-Shape Slot"])
-        self.mount_feature_type_combo.currentIndexChanged.connect(self.on_mount_feature_type_changed)
+        # ── Vertical axis group (Left / Right) ─────────────────────────────
+        grp_v = QtWidgets.QGroupBox("Left / Right Mounting  (Vertical Axis)")
+        form_v = QtWidgets.QFormLayout(grp_v)
 
-        self.mount_feature_stack = QtWidgets.QStackedWidget()
-        self.mount_feature_pages: dict[str, dict[str, QtWidgets.QWidget]] = {}
+        self.mount_v_feature_combo = QtWidgets.QComboBox()
+        self.mount_v_feature_combo.addItems(["None", "Hole", "Slot", "Tab", "L-Shape Slot"])
+        self.mount_v_feature_combo.currentIndexChanged.connect(self.on_mount_v_feature_changed)
 
-        for key in ["hole", "slot", "tab", "l_slot"]:
-            page_widget, widgets = self._create_mount_feature_page(key)
-            self.mount_feature_pages[key] = widgets
-            self.mount_feature_stack.addWidget(page_widget)
+        self.mount_v_feature_stack = QtWidgets.QStackedWidget()
+        self.mount_v_feature_pages: dict[str, dict[str, QtWidgets.QWidget]] = {}
+        for key in ["none", "hole", "slot", "tab", "l_slot"]:
+            page_widget, widgets = self._create_mount_dim_page(key)
+            self.mount_v_feature_pages[key] = widgets
+            self.mount_v_feature_stack.addWidget(page_widget)
 
-        form_main.addRow(self.mount_enable_checkbox)
-        form_main.addRow("Feature Type:", self.mount_feature_type_combo)
-        form_main.addRow(self.mount_feature_stack)
+        self.mount_v_mode_combo = QtWidgets.QComboBox()
+        self.mount_v_mode_combo.addItems(["Pitch (mm)", "Count (N)"])
+        self.mount_v_pitch_edit = QtWidgets.QLineEdit("300")
+        self.mount_v_count_edit = QtWidgets.QLineEdit("4")
+        self.mount_v_count_edit.setEnabled(False)
+        self.mount_v_mode_combo.currentTextChanged.connect(
+            lambda _: self._apply_mount_v_axis_state()
+        )
 
-        # --- Global Edge Clearance Group ---
+        form_v.addRow("Feature Type:", self.mount_v_feature_combo)
+        form_v.addRow(self.mount_v_feature_stack)
+        form_v.addRow("Placement:", self.mount_v_mode_combo)
+        form_v.addRow("Pitch (mm):", self.mount_v_pitch_edit)
+        form_v.addRow("Count (N):", self.mount_v_count_edit)
+
+        # ── Horizontal axis group (Top / Bottom) ───────────────────────────
+        grp_h = QtWidgets.QGroupBox("Top / Bottom Mounting  (Horizontal Axis)")
+        form_h = QtWidgets.QFormLayout(grp_h)
+
+        self.mount_h_feature_combo = QtWidgets.QComboBox()
+        self.mount_h_feature_combo.addItems(["None", "Hole", "Slot", "Tab", "L-Shape Slot"])
+        self.mount_h_feature_combo.currentIndexChanged.connect(self.on_mount_h_feature_changed)
+
+        self.mount_h_feature_stack = QtWidgets.QStackedWidget()
+        self.mount_h_feature_pages: dict[str, dict[str, QtWidgets.QWidget]] = {}
+        for key in ["none", "hole", "slot", "tab", "l_slot"]:
+            page_widget, widgets = self._create_mount_dim_page(key)
+            self.mount_h_feature_pages[key] = widgets
+            self.mount_h_feature_stack.addWidget(page_widget)
+
+        self.mount_h_mode_combo = QtWidgets.QComboBox()
+        self.mount_h_mode_combo.addItems(["Pitch (mm)", "Count (N)"])
+        self.mount_h_pitch_edit = QtWidgets.QLineEdit("300")
+        self.mount_h_count_edit = QtWidgets.QLineEdit("4")
+        self.mount_h_count_edit.setEnabled(False)
+        self.mount_h_mode_combo.currentTextChanged.connect(
+            lambda _: self._apply_mount_h_axis_state()
+        )
+
+        form_h.addRow("Feature Type:", self.mount_h_feature_combo)
+        form_h.addRow(self.mount_h_feature_stack)
+        form_h.addRow("Placement:", self.mount_h_mode_combo)
+        form_h.addRow("Pitch (mm):", self.mount_h_pitch_edit)
+        form_h.addRow("Count (N):", self.mount_h_count_edit)
+
+        # ── Shared Settings ────────────────────────────────────────────────
+        grp_shared = QtWidgets.QGroupBox("Shared Mounting Settings")
+        form_shared = QtWidgets.QFormLayout(grp_shared)
+
+        self.mount_reference_combo = QtWidgets.QComboBox()
+        self.mount_reference_combo.addItems(["FLANGE", "GROSS", "NET"])
+        self.mount_reference_combo.setCurrentText("FLANGE")
+
+        self.mount_side_left   = QtWidgets.QCheckBox("L")
+        self.mount_side_right  = QtWidgets.QCheckBox("R")
+        self.mount_side_top    = QtWidgets.QCheckBox("T")
+        self.mount_side_bottom = QtWidgets.QCheckBox("B")
+        for cb in (self.mount_side_left, self.mount_side_right,
+                   self.mount_side_top, self.mount_side_bottom):
+            cb.setChecked(True)
+        sides_row = QtWidgets.QHBoxLayout()
+        for cb in (self.mount_side_left, self.mount_side_right,
+                   self.mount_side_top, self.mount_side_bottom):
+            sides_row.addWidget(cb)
+        sides_row.addStretch(1)
+
+        self.mount_corner_keepout_edit = QtWidgets.QLineEdit("30")
+        self.mount_edge_offset_auto_checkbox = QtWidgets.QCheckBox("Auto edge offset")
+        self.mount_edge_offset_auto_checkbox.setChecked(True)
+        self.mount_edge_offset_edit = QtWidgets.QLineEdit("0")
+        self.mount_edge_offset_edit.setEnabled(False)
+        self.mount_edge_offset_auto_checkbox.toggled.connect(
+            lambda _: self._apply_mount_shared_state()
+        )
+
+        self.mount_export_mount_checkbox = QtWidgets.QCheckBox("Export MOUNT layer/group")
+        self.mount_export_mount_checkbox.setChecked(True)
+        self.mount_export_mark_checkbox  = QtWidgets.QCheckBox("Export MARK layer/group")
+        self.mount_export_mark_checkbox.setChecked(False)
+
+        self.mount_numbering_checkbox = QtWidgets.QCheckBox("Panel numbering")
+        self.mount_numbering_checkbox.setChecked(False)
+        self.mount_numbering_corner_combo = QtWidgets.QComboBox()
+        self.mount_numbering_corner_combo.addItems([
+            "Top Center (Safe)", "Bottom Center (Safe)",
+            "Left Center (Safe)", "Right Center (Safe)",
+            "Near Features (Safe)",
+            "Top Left", "Top Right", "Bottom Left", "Bottom Right",
+        ])
+        self.mount_numbering_corner_combo.setCurrentText("Top Center (Safe)")
+        self.mount_numbering_text_size_edit = QtWidgets.QLineEdit("6")
+        self.mount_numbering_corner_combo.setEnabled(False)
+        self.mount_numbering_text_size_edit.setEnabled(False)
+        self.mount_numbering_checkbox.toggled.connect(
+            lambda _: self._apply_mount_shared_state()
+        )
+
+        form_shared.addRow("Reference:", self.mount_reference_combo)
+        form_shared.addRow("Sides:", sides_row)
+        form_shared.addRow("Corner keepout (mm):", self.mount_corner_keepout_edit)
+        form_shared.addRow(self.mount_edge_offset_auto_checkbox)
+        form_shared.addRow("Edge offset (mm):", self.mount_edge_offset_edit)
+        form_shared.addRow(self.mount_export_mount_checkbox)
+        form_shared.addRow(self.mount_export_mark_checkbox)
+        form_shared.addRow(self.mount_numbering_checkbox)
+        form_shared.addRow("Numbering position:", self.mount_numbering_corner_combo)
+        form_shared.addRow("Text size (mm):", self.mount_numbering_text_size_edit)
+
+        # ── Global Edge Clearances (unchanged) ─────────────────────────────
         grp_clear = QtWidgets.QGroupBox("Edge Clearances (Global)")
         grp_clear.setToolTip(
             "Tangential no-feature zone at each panel edge.\n"
@@ -211,7 +317,8 @@ class TabsMixin:
         self.ec_bottom_edit = QtWidgets.QLineEdit("0")
         self.ec_left_edit   = QtWidgets.QLineEdit("0")
         self.ec_right_edit  = QtWidgets.QLineEdit("0")
-        for w in (self.ec_top_edit, self.ec_bottom_edit, self.ec_left_edit, self.ec_right_edit):
+        for w in (self.ec_top_edit, self.ec_bottom_edit,
+                  self.ec_left_edit, self.ec_right_edit):
             w.setToolTip("Clearance in millimetres (mm)")
 
         clear_form.addRow("Top clearance (mm):",    self.ec_top_edit)
@@ -219,21 +326,26 @@ class TabsMixin:
         clear_form.addRow("Left clearance (mm):",   self.ec_left_edit)
         clear_form.addRow("Right clearance (mm):",  self.ec_right_edit)
 
-        layout.addWidget(grp_main)
+        layout.addWidget(grp_v)
+        layout.addWidget(grp_h)
+        layout.addWidget(grp_shared)
         layout.addWidget(grp_clear)
         layout.addStretch(1)
 
-        # Wrap in QScrollArea — prevents clipping when the dock is shorter than the content
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         scroll.setWidget(inner)
 
         self._add_settings_page("right", "mounting", "Mounting", scroll)
-        self.on_mount_feature_type_changed(self.mount_feature_type_combo.currentIndex())
+
+        # Initialise dynamic states after all widgets exist.
+        self.on_mount_v_feature_changed(self.mount_v_feature_combo.currentIndex())
+        self.on_mount_h_feature_changed(self.mount_h_feature_combo.currentIndex())
         self.on_mounting_enabled_changed(self.mount_enable_checkbox.isChecked())
 
     def _build_tab_output(self):
+
         tab = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(tab)
 

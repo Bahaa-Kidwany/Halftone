@@ -106,9 +106,13 @@ def _iter_state_widgets(app: Any) -> list[tuple[str, Any]]:
         seen.add(wid)
         items.append((attr, widget))
 
-    mount_pages = getattr(app, "mount_feature_pages", {})
-    if isinstance(mount_pages, dict):
-        for feature_key, feature_widgets in mount_pages.items():
+    # Iterate per-axis feature page dicts.
+    # Each dict maps feature_key → {widget_name → widget}.
+    for pages_attr in ("mount_v_feature_pages", "mount_h_feature_pages"):
+        pages_dict = getattr(app, pages_attr, {})
+        if not isinstance(pages_dict, dict):
+            continue
+        for feature_key, feature_widgets in pages_dict.items():
             if not isinstance(feature_widgets, dict):
                 continue
             for widget_key, widget in feature_widgets.items():
@@ -118,7 +122,8 @@ def _iter_state_widgets(app: Any) -> list[tuple[str, Any]]:
                 if wid in seen:
                     continue
                 seen.add(wid)
-                key = f"mount_feature_pages.{feature_key}.{widget_key}"
+                # Prefix with the pages attr name so keys are globally unique.
+                key = f"{pages_attr}.{feature_key}.{widget_key}"
                 items.append((key, widget))
 
     return items
@@ -137,18 +142,22 @@ def collect_ui_state(app: Any) -> dict[str, Any]:
 
 
 def _resolve_widget(app: Any, key: str) -> Any | None:
-    if key.startswith("mount_feature_pages."):
-        parts = key.split(".")
-        if len(parts) != 3:
-            return None
-        page_name, widget_name = parts[1], parts[2]
-        pages = getattr(app, "mount_feature_pages", {})
-        if not isinstance(pages, dict):
-            return None
-        page = pages.get(page_name)
-        if not isinstance(page, dict):
-            return None
-        return page.get(widget_name)
+    # Per-axis feature page dicts (new dual-axis UI).
+    for pages_attr in ("mount_v_feature_pages", "mount_h_feature_pages"):
+        prefix = pages_attr + "."
+        if key.startswith(prefix):
+            rest = key[len(prefix):]
+            parts = rest.split(".")
+            if len(parts) != 2:
+                return None
+            feature_key, widget_key = parts
+            pages = getattr(app, pages_attr, {})
+            if not isinstance(pages, dict):
+                return None
+            page = pages.get(feature_key)
+            if not isinstance(page, dict):
+                return None
+            return page.get(widget_key)
     return getattr(app, key, None)
 
 
@@ -167,8 +176,13 @@ def apply_ui_state(app: Any, state: dict[str, Any] | None) -> None:
 
     if hasattr(app, "on_size_step_mode_changed") and hasattr(app, "size_step_combo"):
         app.on_size_step_mode_changed(app.size_step_combo.currentText())
-    if hasattr(app, "on_mount_feature_type_changed") and hasattr(app, "mount_feature_type_combo"):
-        app.on_mount_feature_type_changed(app.mount_feature_type_combo.currentIndex())
+    # Sync both axis combos so their QStackedWidgets show the correct page.
+    # QSignalBlocker during restore suppresses the normal
+    # currentIndexChanged → handler path, so we call them explicitly.
+    if hasattr(app, "on_mount_v_feature_changed") and hasattr(app, "mount_v_feature_combo"):
+        app.on_mount_v_feature_changed(app.mount_v_feature_combo.currentIndex())
+    if hasattr(app, "on_mount_h_feature_changed") and hasattr(app, "mount_h_feature_combo"):
+        app.on_mount_h_feature_changed(app.mount_h_feature_combo.currentIndex())
     if hasattr(app, "on_mounting_enabled_changed") and hasattr(app, "mount_enable_checkbox"):
         app.on_mounting_enabled_changed(app.mount_enable_checkbox.isChecked())
     if hasattr(app, "_on_preview_zoom_changed") and hasattr(app, "preview_view"):

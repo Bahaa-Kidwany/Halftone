@@ -83,36 +83,86 @@ class MountMark:
 @dataclass
 class MountingSpec:
     """
-    Mounting parameter defaults (all lengths in meters):
-    - disabled by default, so legacy outputs are unchanged.
-    - reference defaults to FLANGE.
-    - pitch mode defaults to 300 mm.
-    - edge offset defaults to Auto (safe mid-flange).
-    - edge_clear_*_m: global tangential clearance per side (no features placed
-      within this margin from the panel edge along that side's run direction).
+    Dual-axis mounting specification (all lengths in meters).
+
+    Global settings (shared by both axis groups):
+      enabled, reference, corner_keepout_m, edge_offset_*, edge_clear_*,
+      side_*, export_*, numbering_*
+
+    Per-axis settings – Vertical group (left / right edges):  v_*
+    Per-axis settings – Horizontal group (top / bottom edges): h_*
+
+    The legacy single-axis fields are kept with safe defaults for backward
+    compatibility with any saved-state files; they are no longer used by
+    the geometry engine.
     """
 
+    # ── Global ──────────────────────────────────────────────────────────────
     enabled: bool = False
     reference: MountReference = "FLANGE"
-    holes_enabled: bool = True
-    slots_enabled: bool = False
-    tabs_enabled: bool = False
-    l_slot_enabled: bool = False
     side_left: bool = True
     side_right: bool = True
     side_top: bool = True
     side_bottom: bool = True
-    placement_mode: MountPlacementMode = "pitch"
-    pitch_m: float = 0.30
-    count_n: int = 4
     corner_keepout_m: float = 0.03
-    # Global tangential edge clearances (applied regardless of feature type)
     edge_clear_top_m: float = 0.0
     edge_clear_bottom_m: float = 0.0
     edge_clear_left_m: float = 0.0
     edge_clear_right_m: float = 0.0
     edge_offset_m: float = 0.0
     edge_offset_auto: bool = True
+    export_mount_layer: bool = True
+    export_mark_layer: bool = False
+    numbering_enabled: bool = False
+    numbering_corner: MountCorner = "top_center"
+    numbering_text_size_m: float = 0.006
+
+    # ── Vertical axis: Left / Right edges ───────────────────────────────────
+    v_feature_key: str = "none"
+    v_holes_enabled: bool = False
+    v_slots_enabled: bool = False
+    v_tabs_enabled: bool = False
+    v_l_slot_enabled: bool = False
+    v_placement_mode: MountPlacementMode = "pitch"
+    v_pitch_m: float = 0.30
+    v_count_n: int = 4
+    v_hole_diameter_m: float = 0.008
+    v_slot_width_m: float = 0.006
+    v_slot_length_m: float = 0.016
+    v_tab_width_m: float = 0.012
+    v_tab_height_m: float = 0.006
+    v_tab_inset_m: float = 0.0
+    v_l_slot_length_m: float = 0.020
+    v_l_slot_width_m: float = 0.012
+    v_l_slot_track_m: float = 0.006
+
+    # ── Horizontal axis: Top / Bottom edges ─────────────────────────────────
+    h_feature_key: str = "none"
+    h_holes_enabled: bool = False
+    h_slots_enabled: bool = False
+    h_tabs_enabled: bool = False
+    h_l_slot_enabled: bool = False
+    h_placement_mode: MountPlacementMode = "pitch"
+    h_pitch_m: float = 0.30
+    h_count_n: int = 4
+    h_hole_diameter_m: float = 0.008
+    h_slot_width_m: float = 0.006
+    h_slot_length_m: float = 0.016
+    h_tab_width_m: float = 0.012
+    h_tab_height_m: float = 0.006
+    h_tab_inset_m: float = 0.0
+    h_l_slot_length_m: float = 0.020
+    h_l_slot_width_m: float = 0.012
+    h_l_slot_track_m: float = 0.006
+
+    # ── Legacy single-axis fields (kept for saved-state backward compat only) ──
+    holes_enabled: bool = False
+    slots_enabled: bool = False
+    tabs_enabled: bool = False
+    l_slot_enabled: bool = False
+    placement_mode: MountPlacementMode = "pitch"
+    pitch_m: float = 0.30
+    count_n: int = 4
     hole_diameter_m: float = 0.008
     slot_width_m: float = 0.006
     slot_length_m: float = 0.016
@@ -122,11 +172,6 @@ class MountingSpec:
     l_slot_length_m: float = 0.020
     l_slot_width_m: float = 0.012
     l_slot_track_m: float = 0.006
-    export_mount_layer: bool = True
-    export_mark_layer: bool = False
-    numbering_enabled: bool = False
-    numbering_corner: MountCorner = "top_center"
-    numbering_text_size_m: float = 0.006
 
 
 @dataclass
@@ -502,6 +547,11 @@ def _add_feature_for_side(
     side: MountSide,
     warnings: List[str],
 ) -> None:
+    """Place mounting features on one side using the correct axis group.
+
+    Left / right sides use the spec.v_* (vertical axis) fields.
+    Top  / bottom sides use the spec.h_* (horizontal axis) fields.
+    """
     depth_m = _side_flange_depth(panel, side)
     if depth_m <= 0:
         _append_warning(warnings, f"Panel r{panel.row+1} c{panel.col+1}: side {side} has no flange depth.")
@@ -514,6 +564,48 @@ def _add_feature_for_side(
             f"Panel r{panel.row+1} c{panel.col+1}: side {side} span invalid after keepout.",
         )
         return
+
+    # ── Pick axis-specific parameters based on side ─────────────────────────────
+    if side in ("left", "right"):
+        p_mode   = spec.v_placement_mode
+        p_pitch  = spec.v_pitch_m
+        p_count  = spec.v_count_n
+        do_hole  = spec.v_holes_enabled  and spec.v_hole_diameter_m > 0
+        do_slot  = spec.v_slots_enabled  and spec.v_slot_width_m > 0  and spec.v_slot_length_m > 0
+        do_tab   = spec.v_tabs_enabled   and spec.v_tab_width_m > 0   and spec.v_tab_height_m > 0
+        do_lslot = (spec.v_l_slot_enabled
+                    and spec.v_l_slot_length_m > 0
+                    and spec.v_l_slot_width_m  > 0
+                    and spec.v_l_slot_track_m  > 0)
+        hole_d   = spec.v_hole_diameter_m
+        slot_w   = spec.v_slot_width_m
+        slot_l   = spec.v_slot_length_m
+        tab_w    = spec.v_tab_width_m
+        tab_h    = spec.v_tab_height_m
+        tab_i    = spec.v_tab_inset_m
+        ls_len   = spec.v_l_slot_length_m
+        ls_wid   = spec.v_l_slot_width_m
+        ls_trk   = spec.v_l_slot_track_m
+    else:  # top / bottom
+        p_mode   = spec.h_placement_mode
+        p_pitch  = spec.h_pitch_m
+        p_count  = spec.h_count_n
+        do_hole  = spec.h_holes_enabled  and spec.h_hole_diameter_m > 0
+        do_slot  = spec.h_slots_enabled  and spec.h_slot_width_m > 0  and spec.h_slot_length_m > 0
+        do_tab   = spec.h_tabs_enabled   and spec.h_tab_width_m > 0   and spec.h_tab_height_m > 0
+        do_lslot = (spec.h_l_slot_enabled
+                    and spec.h_l_slot_length_m > 0
+                    and spec.h_l_slot_width_m  > 0
+                    and spec.h_l_slot_track_m  > 0)
+        hole_d   = spec.h_hole_diameter_m
+        slot_w   = spec.h_slot_width_m
+        slot_l   = spec.h_slot_length_m
+        tab_w    = spec.h_tab_width_m
+        tab_h    = spec.h_tab_height_m
+        tab_i    = spec.h_tab_inset_m
+        ls_len   = spec.h_l_slot_length_m
+        ls_wid   = spec.h_l_slot_width_m
+        ls_trk   = spec.h_l_slot_track_m
 
     def place(feature_type: MountFeatureType, normal_m: float, half_tangent_m: float, extra_inset_m: float = 0.0):
         dist = _normal_distance_m(depth_m, normal_m, spec, extra_inset_m=extra_inset_m)
@@ -528,9 +620,9 @@ def _add_feature_for_side(
             span_start,
             span_end,
             half_tangent_m,
-            spec.placement_mode,
-            spec.pitch_m,
-            spec.count_n,
+            p_mode,
+            p_pitch,
+            p_count,
         )
         if not positions:
             _append_warning(
@@ -547,7 +639,7 @@ def _add_feature_for_side(
                     side=side,
                     cx_m=cx_m,
                     cy_m=cy_m,
-                    diameter_m=spec.hole_diameter_m,
+                    diameter_m=hole_d,
                 )
             elif feature_type == "slot":
                 f = MountFeature(
@@ -555,8 +647,8 @@ def _add_feature_for_side(
                     side=side,
                     cx_m=cx_m,
                     cy_m=cy_m,
-                    slot_w_m=spec.slot_width_m,
-                    slot_l_m=spec.slot_length_m,
+                    slot_w_m=slot_w,
+                    slot_l_m=slot_l,
                 )
             elif feature_type == "l_slot":
                 f = MountFeature(
@@ -564,19 +656,19 @@ def _add_feature_for_side(
                     side=side,
                     cx_m=cx_m,
                     cy_m=cy_m,
-                    l_length_m=spec.l_slot_length_m,
-                    l_width_m=spec.l_slot_width_m,
-                    l_track_m=spec.l_slot_track_m,
+                    l_length_m=ls_len,
+                    l_width_m=ls_wid,
+                    l_track_m=ls_trk,
                 )
-            else:
+            else:  # tab
                 f = MountFeature(
                     feature_type="tab",
                     side=side,
                     cx_m=cx_m,
                     cy_m=cy_m,
-                    tab_w_m=spec.tab_width_m,
-                    tab_h_m=spec.tab_height_m,
-                    tab_inset_m=spec.tab_inset_m,
+                    tab_w_m=tab_w,
+                    tab_h_m=tab_h,
+                    tab_inset_m=tab_i,
                 )
 
             if _feature_inside_flange(panel, f):
@@ -587,18 +679,15 @@ def _add_feature_for_side(
                     f"Panel r{panel.row+1} c{panel.col+1}: {feature_type} on {side} skipped (outside flange band).",
                 )
 
-    if spec.holes_enabled and spec.hole_diameter_m > 0:
-        place("hole", spec.hole_diameter_m, spec.hole_diameter_m * 0.5)
-
-    if spec.slots_enabled and spec.slot_width_m > 0 and spec.slot_length_m > 0:
-        place("slot", spec.slot_width_m, spec.slot_length_m * 0.5)
-
-    if spec.tabs_enabled and spec.tab_width_m > 0 and spec.tab_height_m > 0:
-        place("tab", spec.tab_height_m, spec.tab_width_m * 0.5, extra_inset_m=spec.tab_inset_m)
-
-    if spec.l_slot_enabled and spec.l_slot_length_m > 0 and spec.l_slot_width_m > 0 and spec.l_slot_track_m > 0:
-        # Normal extent (into flange) = l_slot_width; tangential half-extent = l_slot_length / 2.
-        place("l_slot", spec.l_slot_width_m, spec.l_slot_length_m * 0.5)
+    if do_hole:
+        place("hole",   hole_d, hole_d * 0.5)
+    if do_slot:
+        place("slot",   slot_w, slot_l * 0.5)
+    if do_tab:
+        place("tab",    tab_h,  tab_w  * 0.5, extra_inset_m=tab_i)
+    if do_lslot:
+        # Normal extent (into flange) = l_slot_width; tangential half = l_slot_length / 2.
+        place("l_slot", ls_wid, ls_len * 0.5)
 
 
 def _build_mount_mark(panel: PanelData, spec: MountingSpec) -> Optional[MountMark]:
@@ -759,24 +848,22 @@ def generate_mounting_features(panel: PanelData, spec: MountingSpec) -> List[str
         )
         return warnings
 
-    has_any_type = spec.holes_enabled or spec.slots_enabled or spec.tabs_enabled or spec.l_slot_enabled
-    if not has_any_type:
-        _append_warning(
-            warnings,
-            f"Panel r{panel.row+1} c{panel.col+1}: mounting enabled with no feature type selected.",
-        )
-        return warnings
+    # Determine which sides have a feature type configured on their axis.
+    has_v_type = (spec.v_holes_enabled or spec.v_slots_enabled
+                  or spec.v_tabs_enabled or spec.v_l_slot_enabled)
+    has_h_type = (spec.h_holes_enabled or spec.h_slots_enabled
+                  or spec.h_tabs_enabled or spec.h_l_slot_enabled)
 
-    if spec.placement_mode == "pitch" and spec.pitch_m <= 0:
+    # Filter sides list so "None" axis combos produce no features on those edges.
+    sides = [
+        s for s in sides
+        if (s in ("left", "right") and has_v_type)
+        or (s in ("top",  "bottom") and has_h_type)
+    ]
+    if not sides:
         _append_warning(
             warnings,
-            f"Panel r{panel.row+1} c{panel.col+1}: invalid mounting pitch.",
-        )
-        return warnings
-    if spec.placement_mode == "count" and spec.count_n <= 0:
-        _append_warning(
-            warnings,
-            f"Panel r{panel.row+1} c{panel.col+1}: invalid mounting count.",
+            f"Panel r{panel.row+1} c{panel.col+1}: mounting enabled but no feature type selected on any active side.",
         )
         return warnings
 

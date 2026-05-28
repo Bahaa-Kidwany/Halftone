@@ -131,7 +131,7 @@ class ShellMixin:
         self._ui_state_autosave_connected = True
 
     def _wire_live_preview_autoupdate(self) -> None:
-        # Widgets that use the fast textChanged signal (combos, checkboxes, sliders,
+        # Widgets that use the fast signal (combos, checkboxes, sliders,
         # and lightweight text edits that don't trigger heavy recalculations).
         preview_widgets_fast = [
             self.facade_w_edit,
@@ -157,8 +157,25 @@ class ShellMixin:
             self.size_step_combo,
             self.size_step_custom_edit,
             self.solid_threshold_slider,
+            # Mounting — global enable
             self.mount_enable_checkbox,
-            self.mount_feature_type_combo,
+            # Mounting — dual-axis feature & placement combos
+            self.mount_v_feature_combo,
+            self.mount_v_mode_combo,
+            self.mount_h_feature_combo,
+            self.mount_h_mode_combo,
+            # Mounting — shared settings
+            self.mount_reference_combo,
+            self.mount_side_left,
+            self.mount_side_right,
+            self.mount_side_top,
+            self.mount_side_bottom,
+            self.mount_edge_offset_auto_checkbox,
+            self.mount_export_mount_checkbox,
+            self.mount_export_mark_checkbox,
+            self.mount_numbering_checkbox,
+            self.mount_numbering_corner_combo,
+            # View
             self.view_mode_combo,
             self.render_mode_combo,
         ]
@@ -176,6 +193,15 @@ class ShellMixin:
             self.ec_bottom_edit,
             self.ec_left_edit,
             self.ec_right_edit,
+            # Per-axis placement inputs
+            self.mount_v_pitch_edit,
+            self.mount_v_count_edit,
+            self.mount_h_pitch_edit,
+            self.mount_h_count_edit,
+            # Shared mounting numeric inputs
+            self.mount_corner_keepout_edit,
+            self.mount_edge_offset_edit,
+            self.mount_numbering_text_size_edit,
         ]
 
         for widget in preview_widgets_fast:
@@ -191,18 +217,21 @@ class ShellMixin:
         for widget in preview_widgets_slow:
             widget.editingFinished.connect(self._request_live_preview_update)
 
-        for pages in getattr(self, "mount_feature_pages", {}).values():
-            if not isinstance(pages, dict):
-                continue
-            for widget in pages.values():
-                if isinstance(widget, QtWidgets.QLineEdit):
-                    widget.editingFinished.connect(self._request_live_preview_update)
-                elif isinstance(widget, QtWidgets.QComboBox):
-                    widget.currentIndexChanged.connect(self._request_live_preview_update)
-                elif isinstance(widget, QtWidgets.QSlider):
-                    widget.valueChanged.connect(self._request_live_preview_update)
-                elif isinstance(widget, QtWidgets.QAbstractButton):
-                    widget.toggled.connect(self._request_live_preview_update)
+        # Wire dimension widgets inside both per-axis feature page dicts.
+        for pages_attr in ("mount_v_feature_pages", "mount_h_feature_pages"):
+            for pages in getattr(self, pages_attr, {}).values():
+                if not isinstance(pages, dict):
+                    continue
+                for widget in pages.values():
+                    if isinstance(widget, QtWidgets.QLineEdit):
+                        widget.editingFinished.connect(self._request_live_preview_update)
+                    elif isinstance(widget, QtWidgets.QComboBox):
+                        widget.currentIndexChanged.connect(self._request_live_preview_update)
+                    elif isinstance(widget, QtWidgets.QSlider):
+                        widget.valueChanged.connect(self._request_live_preview_update)
+                    elif isinstance(widget, QtWidgets.QAbstractButton):
+                        widget.toggled.connect(self._request_live_preview_update)
+
 
     def _request_live_preview_update(self, *_args) -> None:
         if not getattr(self, "_live_preview_enabled", False):
