@@ -173,6 +173,13 @@ def apply_ui_state(app: Any, state: dict[str, Any] | None) -> None:
         app.on_mounting_enabled_changed(app.mount_enable_checkbox.isChecked())
     if hasattr(app, "_on_preview_zoom_changed") and hasattr(app, "preview_view"):
         app._on_preview_zoom_changed(float(app.preview_view.transform().m11()))
+    # Sync view_mode instance variable from the restored combo value.
+    # apply_ui_state() uses QSignalBlocker while restoring widgets, which silently
+    # suppresses currentIndexChanged → on_view_mode_changed.  Without this explicit
+    # call, self.view_mode stays "Facade" even when the combo shows "Sheet View",
+    # causing spacing_m to be forced to 0.0 in the preview renderer.
+    if hasattr(app, "on_view_mode_changed") and hasattr(app, "view_mode_combo"):
+        app.on_view_mode_changed(app.view_mode_combo.currentIndex())
 
 
 def save_ui_state(settings: QtCore.QSettings, state: dict[str, Any]) -> None:

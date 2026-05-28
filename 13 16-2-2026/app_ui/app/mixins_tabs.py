@@ -36,14 +36,14 @@ class TabsMixin:
         self.facade_w_edit = QtWidgets.QLineEdit("8.0")
         self.facade_h_edit = QtWidgets.QLineEdit("8.0")
         self.dpi_edit = QtWidgets.QLineEdit("30")
-        self.offset_x_edit = QtWidgets.QLineEdit("0.0")
-        self.offset_y_edit = QtWidgets.QLineEdit("0.0")
+        self.offset_x_edit = QtWidgets.QLineEdit("0")
+        self.offset_y_edit = QtWidgets.QLineEdit("0")
 
         form.addRow("Width (m):", self.facade_w_edit)
         form.addRow("Height (m):", self.facade_h_edit)
         form.addRow("DPI:", self.dpi_edit)
-        form.addRow("Offset X (m):", self.offset_x_edit)
-        form.addRow("Offset Y (m):", self.offset_y_edit)
+        form.addRow("Offset X (mm):", self.offset_x_edit)
+        form.addRow("Offset Y (mm):", self.offset_y_edit)
 
         self.move_image_checkbox = QtWidgets.QCheckBox("Move image (no halftone)")
         self.move_image_checkbox.setChecked(False)
@@ -79,8 +79,8 @@ class TabsMixin:
 
         flange_grp = QtWidgets.QGroupBox("Edge Shifting / Flange")
         flange_form = QtWidgets.QFormLayout(flange_grp)
-        self.flange_all_edit = QtWidgets.QLineEdit("0.05")
-        flange_form.addRow("All sides (m):", self.flange_all_edit)
+        self.flange_all_edit = QtWidgets.QLineEdit("50")
+        flange_form.addRow("All sides (mm):", self.flange_all_edit)
 
         layout.addWidget(grp)
         layout.addWidget(flange_grp)
@@ -119,7 +119,7 @@ class TabsMixin:
         self.shape_strategy_combo = QtWidgets.QComboBox()
         self.shape_strategy_combo.addItems(["single", "by_brightness", "random"])
 
-        self.edge_margin_edit = QtWidgets.QLineEdit("0.01")  # m
+        self.edge_margin_edit = QtWidgets.QLineEdit("10")  # mm
 
         self.fast_preview_checkbox = QtWidgets.QCheckBox("Fast preview (crop)")
         self.fast_preview_checkbox.setChecked(False)
@@ -158,7 +158,7 @@ class TabsMixin:
         form.addRow("Grid mode:", self.grid_mode_combo)
         form.addRow("Shape strategy:", self.shape_strategy_combo)
         form.addRow("Solid:", solid_layout)
-        form.addRow("Edge margin (m):", self.edge_margin_edit)
+        form.addRow("Edge margin (mm):", self.edge_margin_edit)
         form.addRow(self.fast_preview_checkbox)
         form.addRow("Size step:", self.size_step_combo)
         form.addRow("Custom step (mm):", self.size_step_custom_edit)
@@ -170,8 +170,10 @@ class TabsMixin:
         self.on_size_step_mode_changed(self.size_step_combo.currentText())
 
     def _build_tab_mounting(self):
-        tab = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(tab)
+        # Inner content widget — wrapped in QScrollArea so the dock can scroll
+        # when the screen is too short to show all fields (e.g. with the Log dock open).
+        inner = QtWidgets.QWidget()
+        layout = QtWidgets.QVBoxLayout(inner)
 
         grp_main = QtWidgets.QGroupBox("Mounting")
         form_main = QtWidgets.QFormLayout(grp_main)
@@ -181,13 +183,13 @@ class TabsMixin:
         self.mount_enable_checkbox.toggled.connect(self.on_mounting_enabled_changed)
 
         self.mount_feature_type_combo = QtWidgets.QComboBox()
-        self.mount_feature_type_combo.addItems(["Hole", "Slot", "Tab"])
+        self.mount_feature_type_combo.addItems(["Hole", "Slot", "Tab", "L-Shape Slot"])
         self.mount_feature_type_combo.currentIndexChanged.connect(self.on_mount_feature_type_changed)
 
         self.mount_feature_stack = QtWidgets.QStackedWidget()
         self.mount_feature_pages: dict[str, dict[str, QtWidgets.QWidget]] = {}
 
-        for key in ["hole", "slot", "tab"]:
+        for key in ["hole", "slot", "tab", "l_slot"]:
             page_widget, widgets = self._create_mount_feature_page(key)
             self.mount_feature_pages[key] = widgets
             self.mount_feature_stack.addWidget(page_widget)
@@ -196,10 +198,38 @@ class TabsMixin:
         form_main.addRow("Feature Type:", self.mount_feature_type_combo)
         form_main.addRow(self.mount_feature_stack)
 
+        # --- Global Edge Clearance Group ---
+        grp_clear = QtWidgets.QGroupBox("Edge Clearances (Global)")
+        grp_clear.setToolTip(
+            "Tangential no-feature zone at each panel edge.\n"
+            "Applies to ALL feature types and overrides the Corner Keepout\n"
+            "on the corresponding axis."
+        )
+        clear_form = QtWidgets.QFormLayout(grp_clear)
+
+        self.ec_top_edit    = QtWidgets.QLineEdit("0")
+        self.ec_bottom_edit = QtWidgets.QLineEdit("0")
+        self.ec_left_edit   = QtWidgets.QLineEdit("0")
+        self.ec_right_edit  = QtWidgets.QLineEdit("0")
+        for w in (self.ec_top_edit, self.ec_bottom_edit, self.ec_left_edit, self.ec_right_edit):
+            w.setToolTip("Clearance in millimetres (mm)")
+
+        clear_form.addRow("Top clearance (mm):",    self.ec_top_edit)
+        clear_form.addRow("Bottom clearance (mm):", self.ec_bottom_edit)
+        clear_form.addRow("Left clearance (mm):",   self.ec_left_edit)
+        clear_form.addRow("Right clearance (mm):",  self.ec_right_edit)
+
         layout.addWidget(grp_main)
+        layout.addWidget(grp_clear)
         layout.addStretch(1)
 
-        self._add_settings_page("right", "mounting", "Mounting", tab)
+        # Wrap in QScrollArea — prevents clipping when the dock is shorter than the content
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        scroll.setWidget(inner)
+
+        self._add_settings_page("right", "mounting", "Mounting", scroll)
         self.on_mount_feature_type_changed(self.mount_feature_type_combo.currentIndex())
         self.on_mounting_enabled_changed(self.mount_enable_checkbox.isChecked())
 
@@ -224,12 +254,12 @@ class TabsMixin:
         self.export_mode_combo = QtWidgets.QComboBox()
         self.export_mode_combo.addItems([EXPORT_MODE_ONE_FILE, EXPORT_MODE_MULTI_FILES])
 
-        self.spacing_edit = QtWidgets.QLineEdit("0.1")
+        self.spacing_edit = QtWidgets.QLineEdit("100")
 
         form.addRow("Output Dir:", out_dir_layout)
         form.addRow("Format:", self.export_format_combo)
         form.addRow("Mode:", self.export_mode_combo)
-        form.addRow("Spacing (m):", self.spacing_edit)
+        form.addRow("Spacing (mm):", self.spacing_edit)
 
         layout.addWidget(grp)
         layout.addStretch(1)

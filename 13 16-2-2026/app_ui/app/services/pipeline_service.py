@@ -78,12 +78,15 @@ def collect_pipeline_config(app) -> PipelineConfig:
     if std_w <= 0 or std_h <= 0:
         raise ValueError("Panel width/height must be greater than 0.")
 
-    flange_all = app._f(app.flange_all_edit, "Flange (m)")
-    if flange_all < 0:
+    flange_all_mm = app._f(app.flange_all_edit, "Flange (mm)")
+    if flange_all_mm < 0:
         raise ValueError("Flange value must be 0 or greater.")
+    flange_all = flange_all_mm / 1000.0
 
-    offset_x_m = app._f(app.offset_x_edit, "Offset X (m)")
-    offset_y_m = app._f(app.offset_y_edit, "Offset Y (m)")
+    offset_x_mm = app._f(app.offset_x_edit, "Offset X (mm)")
+    offset_y_mm = app._f(app.offset_y_edit, "Offset Y (mm)")
+    offset_x_m = offset_x_mm / 1000.0
+    offset_y_m = offset_y_mm / 1000.0
 
     cell_size_mm = app._f(app.cell_size_edit, "Cell size (mm)")
     min_size_mm = app._f(app.min_size_edit, "Min size (mm)")
@@ -99,13 +102,15 @@ def collect_pipeline_config(app) -> PipelineConfig:
     if gamma <= 0:
         raise ValueError("Gamma must be greater than 0.")
 
-    edge_margin_m = app._f(app.edge_margin_edit, "Edge margin (m)")
-    if edge_margin_m < 0:
+    edge_margin_mm = app._f(app.edge_margin_edit, "Edge margin (mm)")
+    if edge_margin_mm < 0:
         raise ValueError("Edge margin must be 0 or greater.")
+    edge_margin_m = edge_margin_mm / 1000.0
 
-    spacing_m = app._f(app.spacing_edit, "Spacing (m)")
-    if spacing_m < 0:
+    spacing_mm = app._f(app.spacing_edit, "Spacing (mm)")
+    if spacing_mm < 0:
         raise ValueError("Spacing must be 0 or greater.")
+    spacing_m = spacing_mm / 1000.0
 
     mount_spec = app._build_mounting_spec()
 

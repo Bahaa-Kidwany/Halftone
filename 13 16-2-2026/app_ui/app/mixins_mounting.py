@@ -97,6 +97,16 @@ class MountingMixin:
             widgets["slot_length_edit"] = slot_l_edit
             form.addRow("Slot W (mm):", slot_w_edit)
             form.addRow("Slot L (mm):", slot_l_edit)
+        elif feature_key == "l_slot":
+            l_length_edit = QtWidgets.QLineEdit("20")
+            l_width_edit  = QtWidgets.QLineEdit("12")
+            l_track_edit  = QtWidgets.QLineEdit("6")
+            widgets["l_slot_length_edit"] = l_length_edit
+            widgets["l_slot_width_edit"]  = l_width_edit
+            widgets["l_slot_track_edit"]  = l_track_edit
+            form.addRow("L-Length (mm):",    l_length_edit)
+            form.addRow("L-Width (mm):",     l_width_edit)
+            form.addRow("Track width (mm):", l_track_edit)
         else:
             tab_w_edit = QtWidgets.QLineEdit("12")
             tab_h_edit = QtWidgets.QLineEdit("6")
@@ -141,6 +151,8 @@ class MountingMixin:
             return "slot"
         if text.startswith("tab"):
             return "tab"
+        if "l-shape" in text or text == "l_slot":
+            return "l_slot"
         return "hole"
 
     def on_mount_feature_type_changed(self, index: int):

@@ -131,19 +131,18 @@ class ShellMixin:
         self._ui_state_autosave_connected = True
 
     def _wire_live_preview_autoupdate(self) -> None:
-        preview_widgets = [
+        # Widgets that use the fast textChanged signal (combos, checkboxes, sliders,
+        # and lightweight text edits that don't trigger heavy recalculations).
+        preview_widgets_fast = [
             self.facade_w_edit,
             self.facade_h_edit,
             self.dpi_edit,
-            self.offset_x_edit,
-            self.offset_y_edit,
             self.move_image_checkbox,
             self.panel_mode_combo,
             self.std_panel_combo,
             self.custom_panel_w_edit,
             self.custom_panel_h_edit,
             self.panel_thickness_edit,
-            self.flange_all_edit,
             self.cell_size_edit,
             self.min_size_edit,
             self.max_size_edit,
@@ -154,7 +153,6 @@ class ShellMixin:
             self.gamma_edit,
             self.grid_mode_combo,
             self.shape_strategy_combo,
-            self.edge_margin_edit,
             self.fast_preview_checkbox,
             self.size_step_combo,
             self.size_step_custom_edit,
@@ -165,7 +163,22 @@ class ShellMixin:
             self.render_mode_combo,
         ]
 
-        for widget in preview_widgets:
+        # Heavy numeric QLineEdits: use editingFinished (fires on Enter / focus-out)
+        # to avoid an expensive recalculation on every single keystroke.
+        preview_widgets_slow = [
+            self.offset_x_edit,
+            self.offset_y_edit,
+            self.flange_all_edit,
+            self.edge_margin_edit,
+            self.spacing_edit,
+            # Global edge clearance inputs
+            self.ec_top_edit,
+            self.ec_bottom_edit,
+            self.ec_left_edit,
+            self.ec_right_edit,
+        ]
+
+        for widget in preview_widgets_fast:
             if isinstance(widget, QtWidgets.QLineEdit):
                 widget.textChanged.connect(self._request_live_preview_update)
             elif isinstance(widget, QtWidgets.QComboBox):
@@ -175,12 +188,15 @@ class ShellMixin:
             elif isinstance(widget, QtWidgets.QAbstractButton):
                 widget.toggled.connect(self._request_live_preview_update)
 
+        for widget in preview_widgets_slow:
+            widget.editingFinished.connect(self._request_live_preview_update)
+
         for pages in getattr(self, "mount_feature_pages", {}).values():
             if not isinstance(pages, dict):
                 continue
             for widget in pages.values():
                 if isinstance(widget, QtWidgets.QLineEdit):
-                    widget.textChanged.connect(self._request_live_preview_update)
+                    widget.editingFinished.connect(self._request_live_preview_update)
                 elif isinstance(widget, QtWidgets.QComboBox):
                     widget.currentIndexChanged.connect(self._request_live_preview_update)
                 elif isinstance(widget, QtWidgets.QSlider):
@@ -216,6 +232,18 @@ class ShellMixin:
 
     def _build_window(self):
         self.setAcceptDrops(True)
+
+        # Give the right dock full vertical extent so it is never truncated by
+        # the bottom Log dock. The bottom dock will span only the space between
+        # the left and right docks.
+        self.setCorner(
+            QtCore.Qt.Corner.BottomRightCorner,
+            QtCore.Qt.DockWidgetArea.RightDockWidgetArea,
+        )
+        self.setCorner(
+            QtCore.Qt.Corner.TopRightCorner,
+            QtCore.Qt.DockWidgetArea.RightDockWidgetArea,
+        )
         # Central = Preview viewport
         central = QtWidgets.QWidget()
         central_layout = QtWidgets.QVBoxLayout(central)
@@ -547,19 +575,24 @@ class ShellMixin:
             self.edge_margin_edit,
             self.size_step_custom_edit,
             self.spacing_edit,
+            # Global edge clearances
+            self.ec_top_edit,
+            self.ec_bottom_edit,
+            self.ec_left_edit,
+            self.ec_right_edit,
         ]
         for edit in numeric_edits:
             edit.setValidator(validator)
 
         self.facade_w_edit.setToolTip("meters (m)")
         self.facade_h_edit.setToolTip("meters (m)")
-        self.offset_x_edit.setToolTip("meters (m)")
-        self.offset_y_edit.setToolTip("meters (m)")
+        self.offset_x_edit.setToolTip("millimeters (mm)")
+        self.offset_y_edit.setToolTip("millimeters (mm)")
         self.custom_panel_w_edit.setToolTip("meters (m)")
         self.custom_panel_h_edit.setToolTip("meters (m)")
-        self.flange_all_edit.setToolTip("meters (m)")
-        self.edge_margin_edit.setToolTip("meters (m)")
-        self.spacing_edit.setToolTip("meters (m)")
+        self.flange_all_edit.setToolTip("millimeters (mm)")
+        self.edge_margin_edit.setToolTip("millimeters (mm)")
+        self.spacing_edit.setToolTip("millimeters (mm)")
         self.panel_thickness_edit.setToolTip("millimeters (mm)")
         self.cell_size_edit.setToolTip("millimeters (mm)")
         self.min_size_edit.setToolTip("millimeters (mm)")

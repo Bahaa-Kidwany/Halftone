@@ -5,6 +5,74 @@ from image_processing import meters_to_mm
 from panels import PanelData, panel_outer_relief_profile_local
 
 
+def _l_slot_svg_points(cx: float, cy: float, shape) -> list[str]:
+    """Return SVG polygon element for an L-slot feature.
+
+    Hardcoded orientations (SVG coords: Y increases downward):
+      RIGHT  – long arm UP (vertical, inner/left side), entry arm RIGHT (outward, bottom)
+      LEFT   – long arm UP (vertical, inner/right side), entry arm LEFT (outward, bottom)
+      TOP    – long arm HORIZONTAL, entry arm UP (outward, top-left corner)
+      BOTTOM – long arm HORIZONTAL, entry arm DOWN (outward, bottom-left corner)
+    """
+    ll = meters_to_mm(shape.l_length_m)   # extent of the long arm
+    lw = meters_to_mm(shape.l_width_m)    # depth of the entry arm
+    tw = meters_to_mm(shape.l_track_m)    # track width (stroke of both arms)
+
+    side = shape.side
+
+    if side in ("top", "bottom"):
+        # Long arm runs HORIZONTALLY.  Bounding box: ll wide × lw tall.
+        hw = ll * 0.5   # horizontal half-extent (long axis)
+        hh = lw * 0.5   # vertical half-extent (entry depth)
+        if side == "top":
+            # Long arm at BOTTOM of bbox; entry arm on LEFT going UP (outward).
+            pts = [
+                (cx - hw,       cy - hh),        # top-left  (entry exit, outward)
+                (cx - hw + tw,  cy - hh),         # top-right of entry arm
+                (cx - hw + tw,  cy + hh - tw),    # inner elbow
+                (cx + hw,       cy + hh - tw),    # inner right of long arm
+                (cx + hw,       cy + hh),          # bottom-right
+                (cx - hw,       cy + hh),          # bottom-left
+            ]
+        else:  # bottom
+            # Long arm at TOP of bbox; entry arm on LEFT going DOWN (outward).
+            pts = [
+                (cx - hw,       cy - hh),          # top-left
+                (cx + hw,       cy - hh),          # top-right of long arm
+                (cx + hw,       cy - hh + tw),     # inner right of long arm
+                (cx - hw + tw,  cy - hh + tw),     # inner elbow
+                (cx - hw + tw,  cy + hh),          # bottom-right of entry arm (outward)
+                (cx - hw,       cy + hh),          # bottom-left (outward)
+            ]
+    else:
+        # Long arm runs VERTICALLY.  Bounding box: lw wide × ll tall.
+        hw = lw * 0.5   # horizontal half-extent (entry depth)
+        hh = ll * 0.5   # vertical half-extent (long axis)
+        if side == "right":
+            # Long arm UP on LEFT (inner) side; entry arm at BOTTOM going RIGHT (outward).
+            pts = [
+                (cx - hw,       cy - hh),          # top-left  (top of long arm)
+                (cx - hw + tw,  cy - hh),           # top-right of long arm
+                (cx - hw + tw,  cy + hh - tw),      # inner elbow
+                (cx + hw,       cy + hh - tw),      # inner right of entry arm
+                (cx + hw,       cy + hh),            # bottom-right (outward)
+                (cx - hw,       cy + hh),            # bottom-left
+            ]
+        else:  # left
+            # Long arm UP on RIGHT (inner) side; entry arm at BOTTOM going LEFT (outward).
+            pts = [
+                (cx + hw - tw,  cy - hh),           # top-left of long arm
+                (cx + hw,       cy - hh),            # top-right (top of long arm)
+                (cx + hw,       cy + hh),            # bottom-right
+                (cx - hw,       cy + hh),            # bottom-left (outward)
+                (cx - hw,       cy + hh - tw),       # inner left of entry arm
+                (cx + hw - tw,  cy + hh - tw),       # inner elbow
+            ]
+
+    points_str = " ".join(f"{x:.4f},{y:.4f}" for x, y in pts)
+    return [f'<polygon points="{points_str}" />']
+
+
 def _mount_feature_svg_elements(panel: PanelData, shape, x_offset_m: float, y_offset_m: float):
     cx_m = x_offset_m + (shape.cx_m - panel.gross_rect.x_m)
     cy_m = y_offset_m + (shape.cy_m - panel.gross_rect.y_m)
@@ -29,6 +97,10 @@ def _mount_feature_svg_elements(panel: PanelData, shape, x_offset_m: float, y_of
         x = cx - w * 0.5
         y = cy - h * 0.5
         lines.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" ry="{rx}" />')
+        return lines
+
+    if shape.feature_type == "l_slot":
+        lines.extend(_l_slot_svg_points(cx, cy, shape))
         return lines
 
     if shape.side in ("top", "bottom"):

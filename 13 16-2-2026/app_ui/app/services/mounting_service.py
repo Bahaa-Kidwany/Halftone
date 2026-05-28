@@ -8,6 +8,20 @@ def build_mounting_spec_from_ui(app) -> MountingSpec:
     if not spec.enabled:
         return spec
 
+    # ── Global edge clearances (4 independent sides, mm → m) ──────────────
+    for attr, field in (
+        ("ec_top_edit",    "edge_clear_top_m"),
+        ("ec_bottom_edit", "edge_clear_bottom_m"),
+        ("ec_left_edit",   "edge_clear_left_m"),
+        ("ec_right_edit",  "edge_clear_right_m"),
+    ):
+        widget = getattr(app, attr, None)
+        if widget is not None:
+            ec_mm = app._f(widget, f"Edge clearance {attr}")
+            if ec_mm < 0:
+                raise ValueError("Edge clearance values must be 0 or greater.")
+            setattr(spec, field, ec_mm / 1000.0)
+
     feature_key = app._current_mount_feature_key()
     page = app.mount_feature_pages[feature_key]
 
@@ -45,7 +59,8 @@ def build_mounting_spec_from_ui(app) -> MountingSpec:
 
     spec.holes_enabled = feature_key == "hole"
     spec.slots_enabled = feature_key == "slot"
-    spec.tabs_enabled = feature_key == "tab"
+    spec.tabs_enabled  = feature_key == "tab"
+    spec.l_slot_enabled = feature_key == "l_slot"
 
     if spec.holes_enabled:
         hole_mm = app._f(page["hole_diameter_edit"], "Hole diameter (mm)")
@@ -61,6 +76,17 @@ def build_mounting_spec_from_ui(app) -> MountingSpec:
             raise ValueError("Slot length must be greater than or equal to slot width.")
         spec.slot_width_m = slot_w_mm / 1000.0
         spec.slot_length_m = slot_l_mm / 1000.0
+    elif spec.l_slot_enabled:
+        l_len_mm = app._f(page["l_slot_length_edit"], "L-Slot length (mm)")
+        l_wid_mm = app._f(page["l_slot_width_edit"],  "L-Slot width (mm)")
+        l_trk_mm = app._f(page["l_slot_track_edit"],  "L-Slot track width (mm)")
+        if l_len_mm <= 0 or l_wid_mm <= 0 or l_trk_mm <= 0:
+            raise ValueError("L-Slot dimensions must be greater than 0.")
+        if l_trk_mm >= l_len_mm or l_trk_mm >= l_wid_mm:
+            raise ValueError("Track width must be less than both L-Length and L-Width.")
+        spec.l_slot_length_m = l_len_mm / 1000.0
+        spec.l_slot_width_m  = l_wid_mm / 1000.0
+        spec.l_slot_track_m  = l_trk_mm / 1000.0
     else:
         tab_w_mm = app._f(page["tab_width_edit"], "Tab width (mm)")
         tab_h_mm = app._f(page["tab_height_edit"], "Tab height (mm)")

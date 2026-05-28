@@ -56,6 +56,65 @@ def draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_
         scene.addPath(path, pen, brush)
         return
 
+    if feature.feature_type == "l_slot":
+        ll = feature.l_length_m * m_to_px   # extent of the long arm
+        lw = feature.l_width_m  * m_to_px   # depth of the entry arm
+        tw = feature.l_track_m  * m_to_px   # track width (stroke of both arms)
+        side = feature.side
+
+        if side in ("top", "bottom"):
+            # Long arm runs HORIZONTALLY.  Bounding box: ll wide × lw tall.
+            hw = ll * 0.5   # horizontal half-extent (long axis)
+            hh = lw * 0.5   # vertical half-extent (entry depth)
+            if side == "top":
+                # Long arm at BOTTOM; entry arm on LEFT going UP (outward).
+                pts = [
+                    QtCore.QPointF(cx - hw,       cy - hh),   # top-left  (entry exit, outward)
+                    QtCore.QPointF(cx - hw + tw,  cy - hh),    # top-right of entry arm
+                    QtCore.QPointF(cx - hw + tw,  cy + hh - tw),  # inner elbow
+                    QtCore.QPointF(cx + hw,        cy + hh - tw),  # inner right of long arm
+                    QtCore.QPointF(cx + hw,        cy + hh),   # bottom-right
+                    QtCore.QPointF(cx - hw,        cy + hh),   # bottom-left
+                ]
+            else:  # bottom
+                # Long arm at TOP; entry arm on LEFT going DOWN (outward).
+                pts = [
+                    QtCore.QPointF(cx - hw,        cy - hh),   # top-left
+                    QtCore.QPointF(cx + hw,        cy - hh),   # top-right of long arm
+                    QtCore.QPointF(cx + hw,        cy - hh + tw),  # inner right of long arm
+                    QtCore.QPointF(cx - hw + tw,   cy - hh + tw),  # inner elbow
+                    QtCore.QPointF(cx - hw + tw,   cy + hh),   # bottom-right of entry arm (outward)
+                    QtCore.QPointF(cx - hw,        cy + hh),   # bottom-left (outward)
+                ]
+        else:
+            # Long arm runs VERTICALLY.  Bounding box: lw wide × ll tall.
+            hw = lw * 0.5   # horizontal half-extent (entry depth)
+            hh = ll * 0.5   # vertical half-extent (long axis)
+            if side == "right":
+                # Long arm UP on LEFT (inner) side; entry arm at BOTTOM going RIGHT (outward).
+                pts = [
+                    QtCore.QPointF(cx - hw,        cy - hh),   # top-left  (top of long arm)
+                    QtCore.QPointF(cx - hw + tw,   cy - hh),   # top-right of long arm
+                    QtCore.QPointF(cx - hw + tw,   cy + hh - tw),  # inner elbow
+                    QtCore.QPointF(cx + hw,         cy + hh - tw),  # inner right of entry arm
+                    QtCore.QPointF(cx + hw,         cy + hh),   # bottom-right (outward)
+                    QtCore.QPointF(cx - hw,         cy + hh),   # bottom-left
+                ]
+            else:  # left
+                # Long arm UP on RIGHT (inner) side; entry arm at BOTTOM going LEFT (outward).
+                pts = [
+                    QtCore.QPointF(cx + hw - tw,   cy - hh),   # top-left of long arm
+                    QtCore.QPointF(cx + hw,         cy - hh),   # top-right (top of long arm)
+                    QtCore.QPointF(cx + hw,         cy + hh),   # bottom-right
+                    QtCore.QPointF(cx - hw,         cy + hh),   # bottom-left (outward)
+                    QtCore.QPointF(cx - hw,         cy + hh - tw),  # inner left of entry arm
+                    QtCore.QPointF(cx + hw - tw,    cy + hh - tw),  # inner elbow
+                ]
+
+        fill_brush = QtGui.QBrush(QtGui.QColor(194, 91, 0, 70))
+        scene.addPolygon(QtGui.QPolygonF(pts), pen, fill_brush)
+        return
+
     if feature.side in ("top", "bottom"):
         w_px = feature.tab_w_m * m_to_px
         h_px = feature.tab_h_m * m_to_px

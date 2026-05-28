@@ -40,7 +40,7 @@ class HalftoneShape:
 
 MountReference = Literal["FLANGE", "GROSS", "NET"]
 MountPlacementMode = Literal["pitch", "count"]
-MountFeatureType = Literal["hole", "slot", "tab"]
+MountFeatureType = Literal["hole", "slot", "tab", "l_slot"]
 MountSide = Literal["left", "right", "top", "bottom"]
 MountCorner = Literal[
     "top_left",
@@ -67,6 +67,9 @@ class MountFeature:
     tab_w_m: float = 0.0
     tab_h_m: float = 0.0
     tab_inset_m: float = 0.0
+    l_length_m: float = 0.0
+    l_width_m: float = 0.0
+    l_track_m: float = 0.0
 
 
 @dataclass
@@ -85,6 +88,8 @@ class MountingSpec:
     - reference defaults to FLANGE.
     - pitch mode defaults to 300 mm.
     - edge offset defaults to Auto (safe mid-flange).
+    - edge_clear_*_m: global tangential clearance per side (no features placed
+      within this margin from the panel edge along that side's run direction).
     """
 
     enabled: bool = False
@@ -92,6 +97,7 @@ class MountingSpec:
     holes_enabled: bool = True
     slots_enabled: bool = False
     tabs_enabled: bool = False
+    l_slot_enabled: bool = False
     side_left: bool = True
     side_right: bool = True
     side_top: bool = True
@@ -100,6 +106,11 @@ class MountingSpec:
     pitch_m: float = 0.30
     count_n: int = 4
     corner_keepout_m: float = 0.03
+    # Global tangential edge clearances (applied regardless of feature type)
+    edge_clear_top_m: float = 0.0
+    edge_clear_bottom_m: float = 0.0
+    edge_clear_left_m: float = 0.0
+    edge_clear_right_m: float = 0.0
     edge_offset_m: float = 0.0
     edge_offset_auto: bool = True
     hole_diameter_m: float = 0.008
@@ -108,6 +119,9 @@ class MountingSpec:
     tab_width_m: float = 0.012
     tab_height_m: float = 0.006
     tab_inset_m: float = 0.0
+    l_slot_length_m: float = 0.020
+    l_slot_width_m: float = 0.012
+    l_slot_track_m: float = 0.006
     export_mount_layer: bool = True
     export_mark_layer: bool = False
     numbering_enabled: bool = False
@@ -361,6 +375,22 @@ def _feature_bbox(feature: MountFeature) -> tuple[float, float, float, float]:
             feature.cy_m + hy,
         )
 
+    if feature.feature_type == "l_slot":
+        # Bounding box is always l_length × l_width; axes swap for left/right sides.
+        if feature.side in ("top", "bottom"):
+            hx = feature.l_length_m * 0.5
+            hy = feature.l_width_m * 0.5
+        else:
+            hx = feature.l_width_m * 0.5
+            hy = feature.l_length_m * 0.5
+        return (
+            feature.cx_m - hx,
+            feature.cy_m - hy,
+            feature.cx_m + hx,
+            feature.cy_m + hy,
+        )
+
+    # tab
     if feature.side in ("top", "bottom"):
         hx = feature.tab_w_m * 0.5
         hy = feature.tab_h_m * 0.5
@@ -444,11 +474,26 @@ def _center_from_side(
 
 
 def _side_span(panel: PanelData, side: MountSide, spec: MountingSpec) -> tuple[float, float]:
+    """Return the (start, end) tangential span for feature placement on a given side.
+
+    Edge clearances are subtracted from the gross/net boundary so that features
+    are distributed only within the Net Distribution Zone:
+      - top/bottom sides: clearances are applied on the left and right ends of the run.
+      - left/right sides: clearances are applied on the top and bottom ends of the run.
+    """
     ref = _reference_rect(panel, spec)
     k = max(0.0, spec.corner_keepout_m)
+
     if side in ("left", "right"):
-        return ref.y_m + k, ref.y_m + ref.h_m - k
-    return ref.x_m + k, ref.x_m + ref.w_m - k
+        # tangential axis = Y; clear the top and bottom ends of the run
+        ec_start = max(0.0, spec.edge_clear_top_m)
+        ec_end = max(0.0, spec.edge_clear_bottom_m)
+        return ref.y_m + ec_start + k, ref.y_m + ref.h_m - ec_end - k
+    else:  # "top" or "bottom"
+        # tangential axis = X; clear the left and right ends of the run
+        ec_start = max(0.0, spec.edge_clear_left_m)
+        ec_end = max(0.0, spec.edge_clear_right_m)
+        return ref.x_m + ec_start + k, ref.x_m + ref.w_m - ec_end - k
 
 
 def _add_feature_for_side(
@@ -513,6 +558,16 @@ def _add_feature_for_side(
                     slot_w_m=spec.slot_width_m,
                     slot_l_m=spec.slot_length_m,
                 )
+            elif feature_type == "l_slot":
+                f = MountFeature(
+                    feature_type="l_slot",
+                    side=side,
+                    cx_m=cx_m,
+                    cy_m=cy_m,
+                    l_length_m=spec.l_slot_length_m,
+                    l_width_m=spec.l_slot_width_m,
+                    l_track_m=spec.l_slot_track_m,
+                )
             else:
                 f = MountFeature(
                     feature_type="tab",
@@ -540,6 +595,10 @@ def _add_feature_for_side(
 
     if spec.tabs_enabled and spec.tab_width_m > 0 and spec.tab_height_m > 0:
         place("tab", spec.tab_height_m, spec.tab_width_m * 0.5, extra_inset_m=spec.tab_inset_m)
+
+    if spec.l_slot_enabled and spec.l_slot_length_m > 0 and spec.l_slot_width_m > 0 and spec.l_slot_track_m > 0:
+        # Normal extent (into flange) = l_slot_width; tangential half-extent = l_slot_length / 2.
+        place("l_slot", spec.l_slot_width_m, spec.l_slot_length_m * 0.5)
 
 
 def _build_mount_mark(panel: PanelData, spec: MountingSpec) -> Optional[MountMark]:
@@ -700,7 +759,7 @@ def generate_mounting_features(panel: PanelData, spec: MountingSpec) -> List[str
         )
         return warnings
 
-    has_any_type = spec.holes_enabled or spec.slots_enabled or spec.tabs_enabled
+    has_any_type = spec.holes_enabled or spec.slots_enabled or spec.tabs_enabled or spec.l_slot_enabled
     if not has_any_type:
         _append_warning(
             warnings,

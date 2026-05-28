@@ -73,6 +73,78 @@ def _add_shape(msp, shape, x_offset_m, y_offset_m, panel_gross_rect):
         msp.add_circle((cx, cy), radius=half, dxfattribs={"color": 7})
 
 
+def _l_slot_dxf_points(cx: float, cy: float, feature) -> list[tuple[float, float]]:
+    """Return the 7 DXF lwpolyline vertices (closed) for an L-slot feature.
+
+    Hardcoded orientations (model-space coords: Y increases downward):
+      RIGHT  – long arm UP (vertical, inner/left side), entry arm RIGHT (outward, bottom)
+      LEFT   – long arm UP (vertical, inner/right side), entry arm LEFT (outward, bottom)
+      TOP    – long arm HORIZONTAL, entry arm UP (outward, top-left corner)
+      BOTTOM – long arm HORIZONTAL, entry arm DOWN (outward, bottom-left corner)
+
+    Coordinates are in mm (DXF model-space).
+    """
+    ll = feature.l_length_m * M_TO_MM   # extent of the long arm
+    lw = feature.l_width_m  * M_TO_MM   # depth of the entry arm
+    tw = feature.l_track_m  * M_TO_MM   # track width
+    side = feature.side
+
+    if side in ("top", "bottom"):
+        # Long arm runs HORIZONTALLY.  Bounding box: ll wide × lw tall.
+        hw = ll * 0.5
+        hh = lw * 0.5
+        if side == "top":
+            # Long arm at BOTTOM; entry arm on LEFT going UP (outward).
+            pts = [
+                (cx - hw,       cy - hh),        # top-left  (entry exit, outward)
+                (cx - hw + tw,  cy - hh),         # top-right of entry arm
+                (cx - hw + tw,  cy + hh - tw),    # inner elbow
+                (cx + hw,       cy + hh - tw),    # inner right of long arm
+                (cx + hw,       cy + hh),          # bottom-right
+                (cx - hw,       cy + hh),          # bottom-left
+                (cx - hw,       cy - hh),          # close
+            ]
+        else:  # bottom
+            # Long arm at TOP; entry arm on LEFT going DOWN (outward).
+            pts = [
+                (cx - hw,       cy - hh),          # top-left
+                (cx + hw,       cy - hh),          # top-right of long arm
+                (cx + hw,       cy - hh + tw),     # inner right of long arm
+                (cx - hw + tw,  cy - hh + tw),     # inner elbow
+                (cx - hw + tw,  cy + hh),          # bottom-right of entry arm (outward)
+                (cx - hw,       cy + hh),          # bottom-left (outward)
+                (cx - hw,       cy - hh),          # close
+            ]
+    else:
+        # Long arm runs VERTICALLY.  Bounding box: lw wide × ll tall.
+        hw = lw * 0.5
+        hh = ll * 0.5
+        if side == "right":
+            # Long arm UP on LEFT (inner) side; entry arm at BOTTOM going RIGHT (outward).
+            pts = [
+                (cx - hw,       cy - hh),          # top-left  (top of long arm)
+                (cx - hw + tw,  cy - hh),           # top-right of long arm
+                (cx - hw + tw,  cy + hh - tw),      # inner elbow
+                (cx + hw,       cy + hh - tw),      # inner right of entry arm
+                (cx + hw,       cy + hh),            # bottom-right (outward)
+                (cx - hw,       cy + hh),            # bottom-left
+                (cx - hw,       cy - hh),            # close
+            ]
+        else:  # left
+            # Long arm UP on RIGHT (inner) side; entry arm at BOTTOM going LEFT (outward).
+            pts = [
+                (cx + hw - tw,  cy - hh),           # top-left of long arm
+                (cx + hw,       cy - hh),            # top-right (top of long arm)
+                (cx + hw,       cy + hh),            # bottom-right
+                (cx - hw,       cy + hh),            # bottom-left (outward)
+                (cx - hw,       cy + hh - tw),       # inner left of entry arm
+                (cx + hw - tw,  cy + hh - tw),       # inner elbow
+                (cx + hw - tw,  cy - hh),            # close
+            ]
+
+    return pts
+
+
 def _add_mount_feature(msp, feature, x_offset_m, y_offset_m, panel_gross_rect):
     cx_m = x_offset_m + (feature.cx_m - panel_gross_rect.x_m)
     cy_m = y_offset_m + (feature.cy_m - panel_gross_rect.y_m)
@@ -113,6 +185,11 @@ def _add_mount_feature(msp, feature, x_offset_m, y_offset_m, panel_gross_rect):
             msp.add_arc((cx, y_bottom), radius=r, start_angle=0, end_angle=180, dxfattribs=attrs)
             msp.add_line((x_left, y_bottom), (x_left, y_top), dxfattribs=attrs)
             msp.add_arc((cx, y_top), radius=r, start_angle=180, end_angle=360, dxfattribs=attrs)
+        return
+
+    if feature.feature_type == "l_slot":
+        pts = _l_slot_dxf_points(cx, cy, feature)
+        msp.add_lwpolyline(pts, dxfattribs=attrs)
         return
 
     if feature.side in ("top", "bottom"):
