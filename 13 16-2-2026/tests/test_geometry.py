@@ -1,0 +1,300 @@
+"""
+Test Suite 2 — Geometry & Orientations
+=======================================
+Validates the vertex math for L-Shape slots, slot orientation, tab swapping,
+and the feature bounding-box calculations in both panels.py (engine) and
+shape_drawer.py (preview renderer).
+
+Key fix validated:
+  Bug #1: L-Shape vertex orientations — `hw` and `hh` must swap for
+  vertical vs horizontal edges so that the "long arm" runs tangentially
+  and the "entry arm" runs into the flange.
+"""
+from __future__ import annotations
+
+import math
+import pytest
+
+from panels import (
+    MountFeature,
+    MountingSpec,
+    PanelData,
+    RectM,
+    generate_mounting_features,
+    _feature_bbox,
+)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _make_panel(
+    gross_w: float = 1.0,
+    gross_h: float = 2.0,
+    flange: float = 0.05,
+) -> PanelData:
+    gross = RectM(0.0, 0.0, gross_w, gross_h)
+    net = RectM(flange, flange, gross_w - 2 * flange, gross_h - 2 * flange)
+    return PanelData(row=0, col=0, gross_rect=gross, net_rect=net, shapes=[])
+
+
+def _l_slot_spec(side_axis: str) -> MountingSpec:
+    """Create a spec with L-Slots enabled on the given axis."""
+    spec = MountingSpec(
+        enabled=True,
+        reference="FLANGE",
+        side_left=True,
+        side_right=True,
+        side_top=True,
+        side_bottom=True,
+        corner_keepout_m=0.01,
+        edge_offset_auto=True,
+    )
+    if side_axis == "v":
+        spec.v_feature_key = "l_slot"
+        spec.v_l_slot_enabled = True
+        spec.v_l_slot_length_m = 0.020
+        spec.v_l_slot_width_m = 0.012
+        spec.v_l_slot_track_m = 0.006
+        spec.v_placement_mode = "count"
+        spec.v_count_n = 1
+    else:
+        spec.h_feature_key = "l_slot"
+        spec.h_l_slot_enabled = True
+        spec.h_l_slot_length_m = 0.020
+        spec.h_l_slot_width_m = 0.012
+        spec.h_l_slot_track_m = 0.006
+        spec.h_placement_mode = "count"
+        spec.h_count_n = 1
+    return spec
+
+
+# ---------------------------------------------------------------------------
+# Tests: L-Shape bounding box orientation (Bug #1 fix)
+# ---------------------------------------------------------------------------
+
+class TestLShapeBoundingBox:
+    """
+    The L-Shape's bounding box must swap axes depending on which panel
+    side it sits on:
+      - top/bottom: bounding box = l_length (wide) × l_width (tall)
+      - left/right: bounding box = l_width (wide) × l_length (tall)
+    """
+
+    def test_l_slot_top_side_bbox(self):
+        """On top edge, long arm runs horizontally → width = l_length."""
+        f = MountFeature(
+            feature_type="l_slot",
+            side="top",
+            cx_m=0.5,
+            cy_m=0.025,
+            l_length_m=0.020,
+            l_width_m=0.012,
+            l_track_m=0.006,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        bbox_w = x1 - x0
+        bbox_h = y1 - y0
+        assert abs(bbox_w - 0.020) < 1e-9, f"Top L-slot bbox width should be l_length, got {bbox_w}"
+        assert abs(bbox_h - 0.012) < 1e-9, f"Top L-slot bbox height should be l_width, got {bbox_h}"
+
+    def test_l_slot_bottom_side_bbox(self):
+        """On bottom edge, long arm runs horizontally → width = l_length."""
+        f = MountFeature(
+            feature_type="l_slot",
+            side="bottom",
+            cx_m=0.5,
+            cy_m=1.975,
+            l_length_m=0.020,
+            l_width_m=0.012,
+            l_track_m=0.006,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        bbox_w = x1 - x0
+        bbox_h = y1 - y0
+        assert abs(bbox_w - 0.020) < 1e-9
+        assert abs(bbox_h - 0.012) < 1e-9
+
+    def test_l_slot_left_side_bbox(self):
+        """On left edge, long arm runs vertically → height = l_length."""
+        f = MountFeature(
+            feature_type="l_slot",
+            side="left",
+            cx_m=0.025,
+            cy_m=1.0,
+            l_length_m=0.020,
+            l_width_m=0.012,
+            l_track_m=0.006,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        bbox_w = x1 - x0
+        bbox_h = y1 - y0
+        assert abs(bbox_w - 0.012) < 1e-9, f"Left L-slot bbox width should be l_width, got {bbox_w}"
+        assert abs(bbox_h - 0.020) < 1e-9, f"Left L-slot bbox height should be l_length, got {bbox_h}"
+
+    def test_l_slot_right_side_bbox(self):
+        """On right edge, long arm runs vertically → height = l_length."""
+        f = MountFeature(
+            feature_type="l_slot",
+            side="right",
+            cx_m=0.975,
+            cy_m=1.0,
+            l_length_m=0.020,
+            l_width_m=0.012,
+            l_track_m=0.006,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        bbox_w = x1 - x0
+        bbox_h = y1 - y0
+        assert abs(bbox_w - 0.012) < 1e-9
+        assert abs(bbox_h - 0.020) < 1e-9
+
+
+# ---------------------------------------------------------------------------
+# Tests: L-Shape generated by engine preserves correct dimensions per axis
+# ---------------------------------------------------------------------------
+
+class TestLShapeEngineGeneration:
+    """Integration: the engine should generate L-slots with the correct
+    l_length / l_width / l_track dimensions on each axis."""
+
+    def test_v_axis_l_slot_dimensions(self):
+        panel = _make_panel()
+        spec = _l_slot_spec("v")
+        generate_mounting_features(panel, spec)
+
+        v_feats = [f for f in panel.mount_features if f.side in ("left", "right")]
+        assert len(v_feats) > 0
+        for f in v_feats:
+            assert f.feature_type == "l_slot"
+            assert abs(f.l_length_m - 0.020) < 1e-9
+            assert abs(f.l_width_m - 0.012) < 1e-9
+            assert abs(f.l_track_m - 0.006) < 1e-9
+
+    def test_h_axis_l_slot_dimensions(self):
+        panel = _make_panel()
+        spec = _l_slot_spec("h")
+        generate_mounting_features(panel, spec)
+
+        h_feats = [f for f in panel.mount_features if f.side in ("top", "bottom")]
+        assert len(h_feats) > 0
+        for f in h_feats:
+            assert f.feature_type == "l_slot"
+            assert abs(f.l_length_m - 0.020) < 1e-9
+            assert abs(f.l_width_m - 0.012) < 1e-9
+            assert abs(f.l_track_m - 0.006) < 1e-9
+
+
+# ---------------------------------------------------------------------------
+# Tests: Slot orientation swapping
+# ---------------------------------------------------------------------------
+
+class TestSlotOrientation:
+    """Slots should orient their long axis along the edge tangent."""
+
+    def test_slot_top_bottom_long_axis_is_horizontal(self):
+        """On top/bottom, the slot length runs horizontally (bbox width = slot_l)."""
+        f = MountFeature(
+            feature_type="slot", side="top", cx_m=0.5, cy_m=0.025,
+            slot_w_m=0.006, slot_l_m=0.016,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        assert abs((x1 - x0) - 0.016) < 1e-9
+        assert abs((y1 - y0) - 0.006) < 1e-9
+
+    def test_slot_left_right_long_axis_is_vertical(self):
+        """On left/right, the slot length runs vertically (bbox height = slot_l)."""
+        f = MountFeature(
+            feature_type="slot", side="left", cx_m=0.025, cy_m=1.0,
+            slot_w_m=0.006, slot_l_m=0.016,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        assert abs((x1 - x0) - 0.006) < 1e-9
+        assert abs((y1 - y0) - 0.016) < 1e-9
+
+
+# ---------------------------------------------------------------------------
+# Tests: Tab orientation swapping
+# ---------------------------------------------------------------------------
+
+class TestTabOrientation:
+    """Tab width/height swap for top/bottom vs left/right."""
+
+    def test_tab_top_side(self):
+        f = MountFeature(
+            feature_type="tab", side="top", cx_m=0.5, cy_m=0.025,
+            tab_w_m=0.012, tab_h_m=0.006,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        assert abs((x1 - x0) - 0.012) < 1e-9  # tab_w is horizontal
+        assert abs((y1 - y0) - 0.006) < 1e-9  # tab_h is vertical
+
+    def test_tab_left_side(self):
+        f = MountFeature(
+            feature_type="tab", side="left", cx_m=0.025, cy_m=1.0,
+            tab_w_m=0.012, tab_h_m=0.006,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        assert abs((x1 - x0) - 0.006) < 1e-9  # tab_h becomes horizontal
+        assert abs((y1 - y0) - 0.012) < 1e-9  # tab_w becomes vertical
+
+
+# ---------------------------------------------------------------------------
+# Tests: Hole is a circle — bbox is always diameter × diameter regardless of side
+# ---------------------------------------------------------------------------
+
+class TestHoleBbox:
+    @pytest.mark.parametrize("side", ["left", "right", "top", "bottom"])
+    def test_hole_bbox_is_square_on_all_sides(self, side):
+        f = MountFeature(
+            feature_type="hole", side=side, cx_m=0.5, cy_m=1.0,
+            diameter_m=0.010,
+        )
+        x0, y0, x1, y1 = _feature_bbox(f)
+        assert abs((x1 - x0) - 0.010) < 1e-9
+        assert abs((y1 - y0) - 0.010) < 1e-9
+
+
+# ---------------------------------------------------------------------------
+# Tests: Feature placement within flange band
+# ---------------------------------------------------------------------------
+
+class TestFeaturePlacement:
+    """All generated features should fit entirely within the flange band
+    (inside gross, outside net)."""
+
+    @pytest.mark.parametrize("feature_key", ["hole", "slot", "tab", "l_slot"])
+    def test_features_inside_flange_band(self, feature_key):
+        panel = _make_panel(gross_w=1.0, gross_h=2.0, flange=0.05)
+        spec = MountingSpec(
+            enabled=True,
+            reference="FLANGE",
+            side_left=True,
+            side_right=True,
+            side_top=True,
+            side_bottom=True,
+            corner_keepout_m=0.01,
+            edge_offset_auto=True,
+        )
+        # Enable the feature on both axes
+        for prefix in ("v_", "h_"):
+            setattr(spec, f"{prefix}feature_key", feature_key)
+            setattr(spec, f"{prefix}holes_enabled", feature_key == "hole")
+            setattr(spec, f"{prefix}slots_enabled", feature_key == "slot")
+            setattr(spec, f"{prefix}tabs_enabled", feature_key == "tab")
+            setattr(spec, f"{prefix}l_slot_enabled", feature_key == "l_slot")
+            setattr(spec, f"{prefix}placement_mode", "count")
+            setattr(spec, f"{prefix}count_n", 2)
+
+        generate_mounting_features(panel, spec)
+
+        g = panel.gross_rect
+        n = panel.net_rect
+        for f in panel.mount_features:
+            x0, y0, x1, y1 = _feature_bbox(f)
+            # Must be inside gross
+            assert x0 >= g.x_m - 1e-9, f"Feature {f} left edge outside gross"
+            assert y0 >= g.y_m - 1e-9, f"Feature {f} top edge outside gross"
+            assert x1 <= g.x_m + g.w_m + 1e-9, f"Feature {f} right edge outside gross"
+            assert y1 <= g.y_m + g.h_m + 1e-9, f"Feature {f} bottom edge outside gross"
