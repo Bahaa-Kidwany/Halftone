@@ -577,11 +577,9 @@ class ShellMixin:
         if not os.path.isfile(path):
             self.status.showMessage("Dropped image file was not found")
             return False
-        self.image_path = path
-        self.img_path_edit.setText(path)
-        self.log(f"Image dropped: {path}")
-        self.update_preview_only()
-        return True
+        if hasattr(self, "_accept_new_image_path"):
+            return bool(self._accept_new_image_path(path, source="dropped"))
+        return False
 
     def dragEnterEvent(self, event: QtGui.QDragEnterEvent) -> None:
         if self.can_accept_image_drop(event.mimeData()):

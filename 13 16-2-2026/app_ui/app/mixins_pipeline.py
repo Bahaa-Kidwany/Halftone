@@ -11,6 +11,7 @@ from app_ui.app.services.pipeline_service import (
     panel_thickness_m,
     pipeline_config_signature,
 )
+from app_ui.widgets.image_crop_dialog import ImageCropDialog
 
 
 class PipelineMixin:
@@ -42,12 +43,45 @@ class PipelineMixin:
 
     def browse_image(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Select image", "", "Images (*.png *.jpg *.jpeg *.bmp)"
+            self, "Select image", "", "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"
         )
         if path:
-            self.image_path = path
-            self.img_path_edit.setText(path)
-            self.log(f"Image: {path}")
+            self._accept_new_image_path(path, source="selected")
+
+    def _accept_new_image_path(self, path: str, source: str) -> bool:
+        try:
+            default_w = self._f(self.facade_w_edit, "Facade width (m)")
+            default_h = self._f(self.facade_h_edit, "Facade height (m)")
+        except Exception:
+            default_w = 1.0
+            default_h = 1.0
+
+        dialog = ImageCropDialog(
+            path,
+            self,
+            default_width_m=max(default_w, 0.001),
+            default_height_m=max(default_h, 0.001),
+        )
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            self.status.showMessage("Image selection canceled")
+            return False
+
+        self.image_path = dialog.crop_path
+        self.img_path_edit.setText(dialog.crop_path)
+        self.facade_w_edit.setText(f"{dialog.selected_width_m:.6g}")
+        self.facade_h_edit.setText(f"{dialog.selected_height_m:.6g}")
+        self._offset_x_m = 0.0
+        self._offset_y_m = 0.0
+        self.offset_x_edit.setText("0")
+        self.offset_y_edit.setText("0")
+        self.move_image_checkbox.setChecked(False)
+        self.move_image_checkbox.setEnabled(False)
+        self.offset_x_edit.setEnabled(False)
+        self.offset_y_edit.setEnabled(False)
+        self.log(f"Image {source}: {path}")
+        self.log(f"Crop applied: {dialog.crop_path}")
+        self.update_preview_only()
+        return True
 
     def browse_output(self):
         path = QtWidgets.QFileDialog.getExistingDirectory(self, "Select output folder", "")
