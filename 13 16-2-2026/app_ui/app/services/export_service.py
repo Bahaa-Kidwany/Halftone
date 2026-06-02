@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+import json
 import os
 from typing import Any
 
@@ -8,6 +10,8 @@ from exporters_dxf import export_dxf_multi_file, export_dxf_one_file
 
 from app_ui.app.contracts import ExportRequest, ExportResult, PipelineConfig
 from app_ui.constants import EXPORT_MODE_ONE_FILE
+from app_ui.app.services.constraint_validator import validate_and_apply
+from app_ui.app.services.sheet_nesting import pack_panels_save_material
 from app_ui.viewer3d_runtime.scene_adapter import build_installation_scene_packet
 
 
@@ -130,18 +134,70 @@ def finalize_3d_scene_result(app, out: dict[str, Any]) -> tuple[bool, dict[str, 
 def run_export_job(app, req: ExportRequest, token) -> ExportResult:
     if token.cancelled:
         return ExportResult(cancelled=True)
+    export_profile = str(getattr(req.cfg, "export_validation_profile", "Design") or "Design")
+    profile_norm = export_profile.strip().lower()
+    is_production = profile_norm.startswith("prod")
+
+    cfg_for_export = dataclasses.replace(req.cfg)
+    cfg_for_export.safety_enabled = True
+    cfg_for_export.safety_policy = "Fail" if is_production else "Warn"
+
     panels, _grid, logs = app._build_panels_with_halftone_from_config(
-        req.cfg,
+        cfg_for_export,
         preview_mode=False,
     )
     if token.cancelled:
         return ExportResult(cancelled=True)
 
     os.makedirs(req.out_dir, exist_ok=True)
-    include_mount = req.cfg.mount_spec.export_mount_layer
-    include_mark = req.cfg.mount_spec.export_mark_layer and req.cfg.mount_spec.numbering_enabled
-    spacing_m = float(req.cfg.spacing_m)
+    include_mount = cfg_for_export.mount_spec.export_mount_layer
+    include_mark = cfg_for_export.mount_spec.export_mark_layer and cfg_for_export.mount_spec.numbering_enabled
+    spacing_m = float(cfg_for_export.spacing_m)
     out_logs = list(logs)
+    out_logs.append(f"Export validation profile -> {cfg_for_export.export_validation_profile}")
+    out_logs.append(f"Export validation policy -> {cfg_for_export.safety_policy}")
+
+    # Export session validation artifact (always generated for traceability).
+    report_cfg = dataclasses.replace(cfg_for_export)
+    report_cfg.safety_policy = "Warn"
+    report = validate_and_apply(panels, report_cfg)
+    report_payload = {
+        "profile": cfg_for_export.export_validation_profile,
+        "policy_for_export": cfg_for_export.safety_policy,
+        "violations": len(report.violations),
+        "removed_count": int(report.removed_count),
+        "shrunk_count": int(report.shrunk_count),
+        "blocked": bool(report.blocked),
+        "warnings": list(report.warnings),
+        "rules": [v.rule for v in report.violations],
+    }
+    report_path = os.path.join(req.out_dir, f"validation_report_{req.timestamp}.json")
+    with open(report_path, "w", encoding="utf-8") as f:
+        json.dump(report_payload, f, indent=2, ensure_ascii=True)
+    out_logs.append(f"Validation report: {report_path}")
+
+    placements_m: list[tuple[float, float]] | None = None
+    if str(getattr(cfg_for_export, "sheet_layout_mode", "Facade Grid")) == "Save Material":
+        pack = pack_panels_save_material(
+            panels=panels,
+            spacing_m=spacing_m,
+            sheet_w_m=float(cfg_for_export.sheet_width_m),
+            sheet_h_m=float(cfg_for_export.sheet_height_m),
+            allow_rotate=bool(cfg_for_export.sheet_allow_rotate),
+        )
+        if not pack.failed:
+            placements_m = [(p.x_m, p.y_m) for p in pack.placements]
+            out_logs.append(
+                "Sheet packing -> "
+                f"mode=Save Material, packed={pack.packed_count}, "
+                f"sheet={pack.sheet_w_m:.3f}x{pack.sheet_h_m:.3f}m, "
+                f"utilization={pack.utilization_ratio:.3f}"
+            )
+        else:
+            out_logs.append(
+                "WARNING: Save Material packing failed for current sheet size; "
+                "falling back to Facade Grid layout."
+            )
 
     if req.export_format == "SVG":
         if req.export_mode == EXPORT_MODE_ONE_FILE:
@@ -152,6 +208,7 @@ def run_export_job(app, req: ExportRequest, token) -> ExportResult:
                 spacing_m,
                 include_mount=include_mount,
                 include_mark=include_mark,
+                placements_m=placements_m,
             )
             out_logs.append(f"Exported one-file SVG: {out_svg}")
         else:
@@ -172,6 +229,7 @@ def run_export_job(app, req: ExportRequest, token) -> ExportResult:
                 spacing_m,
                 include_mount=include_mount,
                 include_mark=include_mark,
+                placements_m=placements_m,
             )
             out_logs.append(f"Exported one-file DXF: {out_dxf}")
         else:

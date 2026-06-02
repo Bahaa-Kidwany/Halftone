@@ -13,6 +13,12 @@ _H_KEY_ORDER = ["none", "hole", "slot", "tab", "l_slot"]
 
 
 class MountingMixin:
+    _MODE_HINTS = {
+        "Balanced": "Fast and predictable. Best for regular architectural perforation patterns.",
+        "Smooth Photo": "Smoother photo gradients with less grid texture. Slower and less regular spacing.",
+        "Exact Tone": "Best for fixed/discrete tooling. Tone is matched by hole presence/count.",
+    }
+
     # ── Dimension-only page factory ───────────────────────────────────────────
     def _create_mount_dim_page(self, feature_key: str):
         """Return (page_widget, widgets_dict) containing ONLY the dimension
@@ -173,3 +179,24 @@ class MountingMixin:
 
     def _build_mounting_spec(self) -> MountingSpec:
         return build_mounting_spec_from_ui(self)
+
+    def _apply_mode_controls_state(self) -> None:
+        if not hasattr(self, "mode_select_combo"):
+            return
+        mode = self.mode_select_combo.currentText().strip() or "Balanced"
+        auto_on = bool(self.mode_auto_select_checkbox.isChecked())
+        locked = bool(self.mode_lock_checkbox.isChecked())
+        self.mode_select_combo.setEnabled(not auto_on or locked)
+        self.mode_hint_label.setText(self._MODE_HINTS.get(mode, self._MODE_HINTS["Balanced"]))
+
+        safety_on = bool(getattr(self, "safety_enable_checkbox", None).isChecked()) if hasattr(self, "safety_enable_checkbox") else False
+        for attr in (
+            "safety_policy_combo",
+            "safety_min_web_edit",
+            "safety_mount_keepout_edit",
+            "safety_max_open_ratio_edit",
+            "safety_kerf_edit",
+        ):
+            w = getattr(self, attr, None)
+            if w is not None:
+                w.setEnabled(safety_on)

@@ -137,6 +137,7 @@ def export_svg_one_file(
     spacing_m: float = 0.1,
     include_mount: bool = True,
     include_mark: bool = False,
+    placements_m: list[tuple[float, float]] | None = None,
 ):
     if not panels:
         return
@@ -144,16 +145,22 @@ def export_svg_one_file(
     def m_to_svg(v_m: float) -> float:
         return meters_to_mm(v_m)
 
-    max_row = max(p.row for p in panels)
-    max_col = max(p.col for p in panels)
-    rows = max_row + 1
-    cols = max_col + 1
-
     pw = panels[0].gross_rect.w_m
     ph = panels[0].gross_rect.h_m
-
-    total_w_m = cols * pw + (cols - 1) * spacing_m
-    total_h_m = rows * ph + (rows - 1) * spacing_m
+    if placements_m and len(placements_m) == len(panels):
+        total_w_m = 0.0
+        total_h_m = 0.0
+        for i, panel in enumerate(panels):
+            ox, oy = placements_m[i]
+            total_w_m = max(total_w_m, float(ox) + float(panel.gross_rect.w_m))
+            total_h_m = max(total_h_m, float(oy) + float(panel.gross_rect.h_m))
+    else:
+        max_row = max(p.row for p in panels)
+        max_col = max(p.col for p in panels)
+        rows = max_row + 1
+        cols = max_col + 1
+        total_w_m = cols * pw + (cols - 1) * spacing_m
+        total_h_m = rows * ph + (rows - 1) * spacing_m
 
     svg_w = m_to_svg(total_w_m)
     svg_h = m_to_svg(total_h_m)
@@ -169,18 +176,24 @@ def export_svg_one_file(
     lines.append(
         '<g id="panels_outer" stroke="black" fill="none" stroke-width="0.3">'
     )
-    for panel in panels:
-        x_offset_m = panel.col * (pw + spacing_m)
-        y_offset_m = panel.row * (ph + spacing_m)
+    for i, panel in enumerate(panels):
+        if placements_m and len(placements_m) == len(panels):
+            x_offset_m, y_offset_m = placements_m[i]
+        else:
+            x_offset_m = panel.col * (pw + spacing_m)
+            y_offset_m = panel.row * (ph + spacing_m)
         lines.append(_panel_outer_svg_polyline(panel, x_offset_m, y_offset_m, m_to_svg))
     lines.append("</g>")
 
     lines.append(
         '<g id="panels_net" stroke="blue" fill="none" stroke-width="0.2">'
     )
-    for panel in panels:
-        x_offset_m = panel.col * (pw + spacing_m)
-        y_offset_m = panel.row * (ph + spacing_m)
+    for i, panel in enumerate(panels):
+        if placements_m and len(placements_m) == len(panels):
+            x_offset_m, y_offset_m = placements_m[i]
+        else:
+            x_offset_m = panel.col * (pw + spacing_m)
+            y_offset_m = panel.row * (ph + spacing_m)
 
         nx = m_to_svg(
             x_offset_m + (panel.net_rect.x_m - panel.gross_rect.x_m)
@@ -197,9 +210,12 @@ def export_svg_one_file(
     lines.append("</g>")
 
     lines.append('<g id="halftone" stroke="none" fill="black">')
-    for panel in panels:
-        x_offset_m = panel.col * (pw + spacing_m)
-        y_offset_m = panel.row * (ph + spacing_m)
+    for i, panel in enumerate(panels):
+        if placements_m and len(placements_m) == len(panels):
+            x_offset_m, y_offset_m = placements_m[i]
+        else:
+            x_offset_m = panel.col * (pw + spacing_m)
+            y_offset_m = panel.row * (ph + spacing_m)
 
         for shape in panel.shapes:
             cx_m = x_offset_m + (shape.x_m - panel.gross_rect.x_m)
@@ -256,9 +272,12 @@ def export_svg_one_file(
     has_mount = include_mount and any(p.mount_features for p in panels)
     if has_mount:
         lines.append('<g id="mounting" stroke="#C25B00" fill="none" stroke-width="0.25">')
-        for panel in panels:
-            x_offset_m = panel.col * (pw + spacing_m)
-            y_offset_m = panel.row * (ph + spacing_m)
+        for i, panel in enumerate(panels):
+            if placements_m and len(placements_m) == len(panels):
+                x_offset_m, y_offset_m = placements_m[i]
+            else:
+                x_offset_m = panel.col * (pw + spacing_m)
+                y_offset_m = panel.row * (ph + spacing_m)
             for m in panel.mount_features:
                 lines.extend(_mount_feature_svg_elements(panel, m, x_offset_m, y_offset_m))
         lines.append("</g>")
@@ -266,11 +285,14 @@ def export_svg_one_file(
     has_mark = include_mark and any(p.mount_mark is not None for p in panels)
     if has_mark:
         lines.append('<g id="mark" stroke="none" fill="#8A2BE2">')
-        for panel in panels:
+        for i, panel in enumerate(panels):
             if panel.mount_mark is None:
                 continue
-            x_offset_m = panel.col * (pw + spacing_m)
-            y_offset_m = panel.row * (ph + spacing_m)
+            if placements_m and len(placements_m) == len(panels):
+                x_offset_m, y_offset_m = placements_m[i]
+            else:
+                x_offset_m = panel.col * (pw + spacing_m)
+                y_offset_m = panel.row * (ph + spacing_m)
             mx_m = x_offset_m + (panel.mount_mark.x_m - panel.gross_rect.x_m)
             my_m = y_offset_m + (panel.mount_mark.y_m - panel.gross_rect.y_m)
             mx = m_to_svg(mx_m)

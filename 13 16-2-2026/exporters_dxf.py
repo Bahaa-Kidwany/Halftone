@@ -225,6 +225,7 @@ def export_dxf_one_file(
     spacing_m: float,
     include_mount: bool = True,
     include_mark: bool = False,
+    placements_m: list[tuple[float, float]] | None = None,
 ):
     doc = ezdxf.new(dxfversion="R2010")
     msp = doc.modelspace()
@@ -243,9 +244,12 @@ def export_dxf_one_file(
     pw = panels[0].gross_rect.w_m
     ph = panels[0].gross_rect.h_m
 
-    for panel in panels:
-        x_offset_m = panel.col * (pw + spacing_m)
-        y_offset_m = panel.row * (ph + spacing_m)
+    for i, panel in enumerate(panels):
+        if placements_m and len(placements_m) == len(panels):
+            x_offset_m, y_offset_m = placements_m[i]
+        else:
+            x_offset_m = panel.col * (pw + spacing_m)
+            y_offset_m = panel.row * (ph + spacing_m)
 
         _add_panel_outer_relief(msp, panel, x_offset_m, y_offset_m, color=7)
 

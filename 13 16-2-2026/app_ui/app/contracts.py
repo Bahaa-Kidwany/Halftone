@@ -37,6 +37,22 @@ class PipelineConfig:
     panel_thickness_m: float
     view_mode: str
     render_mode: str
+    feature_flags_enabled: bool = False
+    feature_flag_mode_system_v1: bool = False
+    mode_selected: str = "Balanced"
+    mode_effective: str = "Balanced"
+    mode_resolution: str = "legacy"
+    safety_enabled: bool = False
+    safety_policy: str = "Warn"
+    safety_min_web_m: float = 0.0
+    safety_mount_keepout_m: float = 0.0
+    safety_max_open_area_ratio: float = 1.0
+    safety_kerf_m: float = 0.0
+    export_validation_profile: str = "Design"
+    sheet_layout_mode: str = "Facade Grid"
+    sheet_width_m: float = 3.0
+    sheet_height_m: float = 1.5
+    sheet_allow_rotate: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)

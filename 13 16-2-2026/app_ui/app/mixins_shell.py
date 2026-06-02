@@ -157,6 +157,13 @@ class ShellMixin:
             self.size_step_combo,
             self.size_step_custom_edit,
             self.solid_threshold_slider,
+            self.mode_select_combo,
+            self.mode_auto_select_checkbox,
+            self.mode_lock_checkbox,
+            self.safety_enable_checkbox,
+            self.safety_policy_combo,
+            self.sheet_layout_mode_combo,
+            self.sheet_allow_rotate_checkbox,
             # Mounting — global enable
             self.mount_enable_checkbox,
             # Mounting — dual-axis feature & placement combos
@@ -178,6 +185,7 @@ class ShellMixin:
             # View
             self.view_mode_combo,
             self.render_mode_combo,
+            self.export_validation_profile_combo,
         ]
 
         # Heavy numeric QLineEdits: use editingFinished (fires on Enter / focus-out)
@@ -202,6 +210,12 @@ class ShellMixin:
             self.mount_corner_keepout_edit,
             self.mount_edge_offset_edit,
             self.mount_numbering_text_size_edit,
+            self.safety_min_web_edit,
+            self.safety_mount_keepout_edit,
+            self.safety_max_open_ratio_edit,
+            self.safety_kerf_edit,
+            self.sheet_width_edit,
+            self.sheet_height_edit,
         ]
 
         for widget in preview_widgets_fast:
@@ -332,9 +346,12 @@ class ShellMixin:
         self.status_zoom.setObjectName("statusMono")
         self.status_selection = QtWidgets.QLabel("Selection: 0")
         self.status_selection.setObjectName("statusMono")
+        self.status_mode = QtWidgets.QLabel("Mode: legacy/Balanced")
+        self.status_mode.setObjectName("statusMono")
         self.status.addPermanentWidget(self.status_coords)
         self.status.addPermanentWidget(self.status_zoom)
         self.status.addPermanentWidget(self.status_selection)
+        self.status.addPermanentWidget(self.status_mode)
 
     def _create_nav_dock(self, title: str):
         dock = QtWidgets.QDockWidget(title, self)
@@ -604,6 +621,12 @@ class ShellMixin:
             self.edge_margin_edit,
             self.size_step_custom_edit,
             self.spacing_edit,
+            self.safety_min_web_edit,
+            self.safety_mount_keepout_edit,
+            self.safety_max_open_ratio_edit,
+            self.safety_kerf_edit,
+            self.sheet_width_edit,
+            self.sheet_height_edit,
             # Global edge clearances
             self.ec_top_edit,
             self.ec_bottom_edit,

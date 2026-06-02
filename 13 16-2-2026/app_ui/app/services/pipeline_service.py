@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
 
 from image_processing import load_and_fit_image_to_facade
 from panels import (
@@ -13,9 +14,12 @@ from panels import (
     generate_mounting_features_for_panels,
     generate_panels_rects,
 )
-from halftone_core import generate_halftone_for_facade
-
 from app_ui.app.contracts import PipelineConfig, ScenePacket
+from app_ui.app.services.halftone_modes import (
+    HalftoneStrategyRegistry,
+    ModeResolver,
+)
+from app_ui.app.services.constraint_validator import validate_and_apply
 
 
 def _signature_value(value):
@@ -114,6 +118,38 @@ def collect_pipeline_config(app) -> PipelineConfig:
 
     mount_spec = app._build_mounting_spec()
 
+    # Phase 0 compatibility defaults:
+    # Keep legacy behavior unchanged while introducing config fields
+    # that future mode-selection work can use.
+    if hasattr(app, "mode_auto_select_checkbox"):
+        auto_select = bool(app.mode_auto_select_checkbox.isChecked())
+        mode_lock = bool(app.mode_lock_checkbox.isChecked())
+        mode_selected = str(app.mode_select_combo.currentText() or "Balanced")
+        feature_flags_enabled = True
+        feature_flag_mode_system_v1 = True
+        if auto_select and not mode_lock:
+            mode_selected = "Balanced"
+    else:
+        feature_flags_enabled = bool(getattr(app, "_feature_flags_enabled", False))
+        feature_flag_mode_system_v1 = bool(getattr(app, "_feature_flag_mode_system_v1", False))
+        mode_selected = str(getattr(app, "_mode_selected", "Balanced"))
+    mode_effective = "Balanced"
+    mode_resolution = "legacy"
+    if hasattr(app, "safety_enable_checkbox"):
+        safety_enabled = bool(app.safety_enable_checkbox.isChecked())
+        safety_policy = str(app.safety_policy_combo.currentText() or "Warn")
+        safety_min_web_m = max(0.0, app._f(app.safety_min_web_edit, "Safety min web (mm)") / 1000.0)
+        safety_mount_keepout_m = max(0.0, app._f(app.safety_mount_keepout_edit, "Safety mount keepout (mm)") / 1000.0)
+        safety_max_open_area_ratio = max(0.0, min(1.0, app._f(app.safety_max_open_ratio_edit, "Safety max open ratio")))
+        safety_kerf_m = max(0.0, app._f(app.safety_kerf_edit, "Safety kerf (mm)") / 1000.0)
+    else:
+        safety_enabled = bool(getattr(app, "_safety_enabled", False))
+        safety_policy = str(getattr(app, "_safety_policy", "Warn"))
+        safety_min_web_m = max(0.0, float(getattr(app, "_safety_min_web_m", 0.0)))
+        safety_mount_keepout_m = max(0.0, float(getattr(app, "_safety_mount_keepout_m", 0.0)))
+        safety_max_open_area_ratio = max(0.0, float(getattr(app, "_safety_max_open_area_ratio", 1.0)))
+        safety_kerf_m = max(0.0, float(getattr(app, "_safety_kerf_m", 0.0)))
+
     return PipelineConfig(
         img_path=app.img_path_edit.text().strip(),
         facade_w_m=facade_w_m,
@@ -144,6 +180,42 @@ def collect_pipeline_config(app) -> PipelineConfig:
         panel_thickness_m=panel_thickness_m(app),
         view_mode=app.view_mode,
         render_mode=app.render_mode_combo.currentText(),
+        feature_flags_enabled=feature_flags_enabled,
+        feature_flag_mode_system_v1=feature_flag_mode_system_v1,
+        mode_selected=mode_selected,
+        mode_effective=mode_effective,
+        mode_resolution=mode_resolution,
+        safety_enabled=safety_enabled,
+        safety_policy=safety_policy,
+        safety_min_web_m=safety_min_web_m,
+        safety_mount_keepout_m=safety_mount_keepout_m,
+        safety_max_open_area_ratio=safety_max_open_area_ratio,
+        safety_kerf_m=safety_kerf_m,
+        export_validation_profile=(
+            app.export_validation_profile_combo.currentText()
+            if hasattr(app, "export_validation_profile_combo")
+            else str(getattr(app, "_export_validation_profile", "Design"))
+        ),
+        sheet_layout_mode=(
+            app.sheet_layout_mode_combo.currentText()
+            if hasattr(app, "sheet_layout_mode_combo")
+            else str(getattr(app, "_sheet_layout_mode", "Facade Grid"))
+        ),
+        sheet_width_m=(
+            app._f(app.sheet_width_edit, "Sheet width (mm)") / 1000.0
+            if hasattr(app, "sheet_width_edit")
+            else max(0.001, float(getattr(app, "_sheet_width_m", 3.0)))
+        ),
+        sheet_height_m=(
+            app._f(app.sheet_height_edit, "Sheet height (mm)") / 1000.0
+            if hasattr(app, "sheet_height_edit")
+            else max(0.001, float(getattr(app, "_sheet_height_m", 1.5)))
+        ),
+        sheet_allow_rotate=(
+            bool(app.sheet_allow_rotate_checkbox.isChecked())
+            if hasattr(app, "sheet_allow_rotate_checkbox")
+            else bool(getattr(app, "_sheet_allow_rotate", True))
+        ),
     )
 
 
@@ -170,11 +242,16 @@ def build_panels_with_halftone_from_config(
     cfg: PipelineConfig,
     preview_mode: bool = False,
 ) -> tuple[list, PanelGrid, list[str]]:
+    t0 = time.perf_counter()
     logs: list[str] = []
     if not cfg.img_path:
         raise ValueError("Please select an image first.")
     if not os.path.isfile(cfg.img_path):
         raise FileNotFoundError("Image file not found.")
+
+    mode_trace = ModeResolver().resolve(cfg)
+    cfg.mode_effective = mode_trace.effective_mode
+    cfg.mode_resolution = mode_trace.resolution
 
     panels, grid = build_panels_geometry_only_from_config(cfg)
     logs.append(
@@ -183,6 +260,17 @@ def build_panels_with_halftone_from_config(
             f"panel_w={grid.panel_size_gross_m.width_m:.3f}m, "
             f"panel_h={grid.panel_size_gross_m.height_m:.3f}m"
         )
+    )
+    logs.append(
+        "Mode -> "
+        f"selected={cfg.mode_selected}, effective={cfg.mode_effective}, "
+        f"resolution={cfg.mode_resolution}"
+    )
+    logs.append(f"Mode trace -> reason={mode_trace.reason}")
+    logs.append(
+        "Flags -> "
+        f"feature_flags_enabled={int(bool(cfg.feature_flags_enabled))}, "
+        f"mode_system_v1={int(bool(cfg.feature_flag_mode_system_v1))}"
     )
 
     mount_result = generate_mounting_features_for_panels(panels, cfg.mount_spec)
@@ -222,26 +310,40 @@ def build_panels_with_halftone_from_config(
         facade_img = facade_img.crop(crop_box)
 
     logs.append("Generating halftone...")
-    generate_halftone_for_facade(
+    strategy = HalftoneStrategyRegistry().get(cfg.mode_effective)
+    run_report = strategy.generate(
         facade_img=facade_img,
-        facade_w_m=cfg.facade_w_m,
-        facade_h_m=cfg.facade_h_m,
-        dpi=cfg.dpi,
-        cell_size_m=cfg.cell_size_m,
-        min_size_m=min_size_mm / 1000.0,
-        max_size_m=max_size_mm / 1000.0,
-        dark_big=cfg.dark_big,
-        shape_type=cfg.shape_choice,
         panels=panels,
-        curve_type=cfg.curve_type,
-        gamma=cfg.gamma,
-        grid_mode=cfg.grid_mode,
-        shape_strategy=cfg.shape_strategy,
-        edge_margin_m=cfg.edge_margin_m,
-        size_step_mm=cfg.size_step_mm,
-        solid_threshold=cfg.solid_threshold,
+        cfg=cfg,
+        min_size_mm=min_size_mm,
+        max_size_mm=max_size_mm,
+    )
+    logs.append(
+        "Strategy -> "
+        f"id={run_report.strategy_id}, candidates={run_report.candidate_count}"
     )
     logs.append("Halftone generation done.")
+    validation = validate_and_apply(panels, cfg)
+    if cfg.safety_enabled:
+        logs.append(
+            "Safety -> "
+            f"policy={validation.policy}, violations={len(validation.violations)}, "
+            f"removed={validation.removed_count}, shrunk={validation.shrunk_count}, "
+            f"blocked={int(validation.blocked)}"
+        )
+        for w in validation.warnings[:12]:
+            logs.append(f"SAFETY: {w}")
+        if validation.blocked:
+            raise ValueError(
+                f"Safety validation blocked output ({len(validation.violations)} violations)."
+            )
+    total_holes = sum(len(p.shapes) for p in panels)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    logs.append(
+        "Baseline metrics -> "
+        f"panels={len(panels)}, holes={total_holes}, "
+        f"elapsed_ms={elapsed_ms:.1f}, preview_mode={int(bool(preview_mode))}"
+    )
     return panels, grid, logs
 
 

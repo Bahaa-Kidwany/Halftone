@@ -26,6 +26,14 @@ def apply_preview_result(app, result: PreviewResult) -> None:
         app.status.showMessage("Preview: error")
         return
 
+    if hasattr(app, "status_mode"):
+        try:
+            app.status_mode.setText(
+                f"Mode: {result.cfg.mode_resolution}/{result.cfg.mode_effective}"
+            )
+        except Exception:
+            pass
+
     try:
         sig = app._pipeline_config_signature(result.cfg)
         app._last_preview_cfg_signature = sig

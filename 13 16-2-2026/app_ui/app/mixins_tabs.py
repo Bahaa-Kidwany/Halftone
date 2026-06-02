@@ -163,11 +163,59 @@ class TabsMixin:
         form.addRow("Size step:", self.size_step_combo)
         form.addRow("Custom step (mm):", self.size_step_custom_edit)
 
+        grp_mode = QtWidgets.QGroupBox("Algorithm Mode")
+        form_mode = QtWidgets.QFormLayout(grp_mode)
+
+        self.mode_select_combo = QtWidgets.QComboBox()
+        self.mode_select_combo.addItems(["Balanced", "Smooth Photo", "Exact Tone"])
+        self.mode_select_combo.currentTextChanged.connect(lambda _: self._apply_mode_controls_state())
+
+        self.mode_auto_select_checkbox = QtWidgets.QCheckBox("Auto select mode")
+        self.mode_auto_select_checkbox.setChecked(False)
+        self.mode_auto_select_checkbox.toggled.connect(lambda _: self._apply_mode_controls_state())
+
+        self.mode_lock_checkbox = QtWidgets.QCheckBox("Lock selected mode")
+        self.mode_lock_checkbox.setChecked(False)
+        self.mode_lock_checkbox.toggled.connect(lambda _: self._apply_mode_controls_state())
+
+        self.mode_hint_label = QtWidgets.QLabel("")
+        self.mode_hint_label.setWordWrap(True)
+
+        form_mode.addRow("Mode:", self.mode_select_combo)
+        form_mode.addRow(self.mode_auto_select_checkbox)
+        form_mode.addRow(self.mode_lock_checkbox)
+        form_mode.addRow("Hint:", self.mode_hint_label)
+
+        grp_safety = QtWidgets.QGroupBox("Fabrication Safety")
+        form_safety = QtWidgets.QFormLayout(grp_safety)
+
+        self.safety_enable_checkbox = QtWidgets.QCheckBox("Enable safety validation")
+        self.safety_enable_checkbox.setChecked(False)
+        self.safety_enable_checkbox.toggled.connect(lambda _: self._apply_mode_controls_state())
+
+        self.safety_policy_combo = QtWidgets.QComboBox()
+        self.safety_policy_combo.addItems(["Warn", "Auto-Shrink", "Auto-Remove", "Fail"])
+
+        self.safety_min_web_edit = QtWidgets.QLineEdit("0.0")
+        self.safety_mount_keepout_edit = QtWidgets.QLineEdit("0.0")
+        self.safety_max_open_ratio_edit = QtWidgets.QLineEdit("1.0")
+        self.safety_kerf_edit = QtWidgets.QLineEdit("0.0")
+
+        form_safety.addRow(self.safety_enable_checkbox)
+        form_safety.addRow("Safety policy:", self.safety_policy_combo)
+        form_safety.addRow("Min web (mm):", self.safety_min_web_edit)
+        form_safety.addRow("Mount keepout (mm):", self.safety_mount_keepout_edit)
+        form_safety.addRow("Max open ratio (0..1):", self.safety_max_open_ratio_edit)
+        form_safety.addRow("Kerf (mm):", self.safety_kerf_edit)
+
         layout.addWidget(grp)
+        layout.addWidget(grp_mode)
+        layout.addWidget(grp_safety)
         layout.addStretch(1)
 
         self._add_settings_page("right", "halftone", "Halftone", tab)
         self.on_size_step_mode_changed(self.size_step_combo.currentText())
+        self._apply_mode_controls_state()
 
     def _build_tab_mounting(self):
         # Wrapped in QScrollArea so the dock can scroll when the screen is
@@ -366,11 +414,34 @@ class TabsMixin:
         self.export_mode_combo = QtWidgets.QComboBox()
         self.export_mode_combo.addItems([EXPORT_MODE_ONE_FILE, EXPORT_MODE_MULTI_FILES])
 
+        self.export_validation_profile_combo = QtWidgets.QComboBox()
+        self.export_validation_profile_combo.addItems(["Design", "Production"])
+        self.export_validation_profile_combo.setToolTip(
+            "Design: warning-only validation report. "
+            "Production: blocks export if safety violations are found."
+        )
+
+        self.sheet_layout_mode_combo = QtWidgets.QComboBox()
+        self.sheet_layout_mode_combo.addItems(["Facade Grid", "Save Material"])
+        self.sheet_layout_mode_combo.setToolTip(
+            "Facade Grid keeps original row/col placement. "
+            "Save Material packs panel rectangles on a stock sheet."
+        )
+        self.sheet_width_edit = QtWidgets.QLineEdit("3000")
+        self.sheet_height_edit = QtWidgets.QLineEdit("1500")
+        self.sheet_allow_rotate_checkbox = QtWidgets.QCheckBox("Allow 90° rotation")
+        self.sheet_allow_rotate_checkbox.setChecked(True)
+
         self.spacing_edit = QtWidgets.QLineEdit("100")
 
         form.addRow("Output Dir:", out_dir_layout)
         form.addRow("Format:", self.export_format_combo)
         form.addRow("Mode:", self.export_mode_combo)
+        form.addRow("Validation profile:", self.export_validation_profile_combo)
+        form.addRow("Sheet layout:", self.sheet_layout_mode_combo)
+        form.addRow("Sheet width (mm):", self.sheet_width_edit)
+        form.addRow("Sheet height (mm):", self.sheet_height_edit)
+        form.addRow(self.sheet_allow_rotate_checkbox)
         form.addRow("Spacing (mm):", self.spacing_edit)
 
         layout.addWidget(grp)

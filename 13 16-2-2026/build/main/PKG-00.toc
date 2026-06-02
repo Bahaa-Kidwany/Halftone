@@ -58,65 +58,17 @@
   ('python313.dll',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\python313.dll',
    'BINARY'),
-  ('PySide6\\plugins\\imageformats\\qtga.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qtga.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\imageformats\\qwebp.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qwebp.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\platforms\\qwindows.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforms\\qwindows.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\imageformats\\qwbmp.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qwbmp.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\iconengines\\qsvgicon.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\iconengines\\qsvgicon.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\imageformats\\qsvg.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qsvg.dll',
-   'BINARY'),
   ('PySide6\\plugins\\imageformats\\qpdf.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qpdf.dll',
    'BINARY'),
-  ('PySide6\\plugins\\platforms\\qoffscreen.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforms\\qoffscreen.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\platforms\\qdirect2d.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforms\\qdirect2d.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\imageformats\\qicns.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qicns.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\platforminputcontexts\\qtvirtualkeyboardplugin.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforminputcontexts\\qtvirtualkeyboardplugin.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\imageformats\\qtiff.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qtiff.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\imageformats\\qico.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qico.dll',
-   'BINARY'),
-  ('PySide6\\plugins\\imageformats\\qjpeg.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qjpeg.dll',
-   'BINARY'),
   ('PySide6\\plugins\\generic\\qtuiotouchplugin.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\generic\\qtuiotouchplugin.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\imageformats\\qsvg.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qsvg.dll',
    'BINARY'),
   ('PySide6\\plugins\\imageformats\\qgif.dll',
    'D:\\HalfTone\\Halftone\\13 '
@@ -125,6 +77,54 @@
   ('PySide6\\plugins\\platforms\\qminimal.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforms\\qminimal.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\imageformats\\qtga.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qtga.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\platforms\\qwindows.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforms\\qwindows.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\iconengines\\qsvgicon.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\iconengines\\qsvgicon.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\imageformats\\qwebp.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qwebp.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\imageformats\\qicns.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qicns.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\imageformats\\qjpeg.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qjpeg.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\imageformats\\qwbmp.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qwbmp.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\imageformats\\qtiff.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qtiff.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\platforms\\qdirect2d.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforms\\qdirect2d.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\platforminputcontexts\\qtvirtualkeyboardplugin.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforminputcontexts\\qtvirtualkeyboardplugin.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\imageformats\\qico.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\imageformats\\qico.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\platforms\\qoffscreen.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\platforms\\qoffscreen.dll',
    'BINARY'),
   ('numpy.libs\\libscipy_openblas64_-63c857e738469261263c764a36be9436.dll',
    'D:\\HalfTone\\Halftone\\13 '
@@ -142,12 +142,12 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\opengl32sw.dll',
    'BINARY'),
-  ('PySide6\\plugins\\tls\\qschannelbackend.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\tls\\qschannelbackend.dll',
-   'BINARY'),
   ('libssl-3-x64.dll',
    'C:\\Program Files\\Git\\mingw64\\bin\\libssl-3-x64.dll',
+   'BINARY'),
+  ('PySide6\\plugins\\tls\\qcertonlybackend.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\tls\\qcertonlybackend.dll',
    'BINARY'),
   ('PySide6\\plugins\\networkinformation\\qnetworklistmanager.dll',
    'D:\\HalfTone\\Halftone\\13 '
@@ -157,9 +157,9 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\tls\\qopensslbackend.dll',
    'BINARY'),
-  ('PySide6\\plugins\\tls\\qcertonlybackend.dll',
+  ('PySide6\\plugins\\tls\\qschannelbackend.dll',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\tls\\qcertonlybackend.dll',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\plugins\\tls\\qschannelbackend.dll',
    'BINARY'),
   ('libcrypto-3-x64.dll',
    'C:\\Program Files\\Git\\mingw64\\bin\\libcrypto-3-x64.dll',
@@ -199,6 +199,12 @@
    'EXTENSION'),
   ('_queue.pyd',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\DLLs\\_queue.pyd',
+   'EXTENSION'),
+  ('_overlapped.pyd',
+   'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\DLLs\\_overlapped.pyd',
+   'EXTENSION'),
+  ('_asyncio.pyd',
+   'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\DLLs\\_asyncio.pyd',
    'EXTENSION'),
   ('PySide6\\QtOpenGLWidgets.pyd',
    'D:\\HalfTone\\Halftone\\13 '
@@ -246,12 +252,6 @@
    'EXTENSION'),
   ('_wmi.pyd',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\DLLs\\_wmi.pyd',
-   'EXTENSION'),
-  ('_overlapped.pyd',
-   'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\DLLs\\_overlapped.pyd',
-   'EXTENSION'),
-  ('_asyncio.pyd',
-   'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\DLLs\\_asyncio.pyd',
    'EXTENSION'),
   ('_elementtree.pyd',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\DLLs\\_elementtree.pyd',
@@ -359,6 +359,13 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\QtNetwork.pyd',
    'EXTENSION'),
+  ('api-ms-win-crt-math-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-math-l1-1-0.dll',
+   'BINARY'),
+  ('VCRUNTIME140_1.dll',
+   'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\VCRUNTIME140_1.dll',
+   'BINARY'),
   ('VCRUNTIME140.dll',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\VCRUNTIME140.dll',
    'BINARY'),
@@ -366,48 +373,25 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\shiboken6\\MSVCP140.dll',
    'BINARY'),
-  ('VCRUNTIME140_1.dll',
-   'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\VCRUNTIME140_1.dll',
-   'BINARY'),
-  ('api-ms-win-crt-heap-l1-1-0.dll',
+  ('api-ms-win-crt-runtime-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-heap-l1-1-0.dll',
+   'Toolkit\\api-ms-win-crt-runtime-l1-1-0.dll',
    'BINARY'),
   ('api-ms-win-crt-string-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-crt-string-l1-1-0.dll',
    'BINARY'),
-  ('api-ms-win-crt-math-l1-1-0.dll',
+  ('api-ms-win-crt-heap-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-math-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-crt-runtime-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-runtime-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-crt-conio-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-conio-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-crt-environment-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-environment-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-crt-time-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-time-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-crt-stdio-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-stdio-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-crt-convert-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-convert-l1-1-0.dll',
+   'Toolkit\\api-ms-win-crt-heap-l1-1-0.dll',
    'BINARY'),
   ('api-ms-win-crt-locale-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-crt-locale-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-stdio-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-stdio-l1-1-0.dll',
    'BINARY'),
   ('api-ms-win-crt-process-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
@@ -417,33 +401,49 @@
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-crt-filesystem-l1-1-0.dll',
    'BINARY'),
-  ('PySide6\\Qt6Gui.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Gui.dll',
+  ('api-ms-win-crt-time-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-time-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-environment-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-environment-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-conio-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-conio-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-convert-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-convert-l1-1-0.dll',
    'BINARY'),
   ('PySide6\\Qt6Core.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Core.dll',
    'BINARY'),
-  ('api-ms-win-crt-utility-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-crt-utility-l1-1-0.dll',
+  ('PySide6\\Qt6Pdf.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Pdf.dll',
+   'BINARY'),
+  ('PySide6\\Qt6Gui.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Gui.dll',
+   'BINARY'),
+  ('PySide6\\Qt6Network.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Network.dll',
    'BINARY'),
   ('PySide6\\Qt6Svg.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Svg.dll',
    'BINARY'),
-  ('PySide6\\Qt6Pdf.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Pdf.dll',
+  ('api-ms-win-crt-utility-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-utility-l1-1-0.dll',
    'BINARY'),
   ('PySide6\\Qt6VirtualKeyboard.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6VirtualKeyboard.dll',
-   'BINARY'),
-  ('PySide6\\Qt6Network.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Network.dll',
    'BINARY'),
   ('api-ms-win-crt-private-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
@@ -466,14 +466,6 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6OpenGLWidgets.dll',
    'BINARY'),
-  ('shiboken6\\shiboken6.abi3.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\shiboken6\\shiboken6.abi3.dll',
-   'BINARY'),
-  ('PySide6\\VCRUNTIME140_1.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\VCRUNTIME140_1.dll',
-   'BINARY'),
   ('PySide6\\MSVCP140.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\MSVCP140.dll',
@@ -486,6 +478,14 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\pyside6.abi3.dll',
    'BINARY'),
+  ('PySide6\\VCRUNTIME140_1.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\VCRUNTIME140_1.dll',
+   'BINARY'),
+  ('shiboken6\\shiboken6.abi3.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\shiboken6\\shiboken6.abi3.dll',
+   'BINARY'),
   ('python3.dll',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\python3.dll',
    'BINARY'),
@@ -493,13 +493,13 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6OpenGL.dll',
    'BINARY'),
-  ('shiboken6\\VCRUNTIME140.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\shiboken6\\VCRUNTIME140.dll',
-   'BINARY'),
   ('shiboken6\\VCRUNTIME140_1.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\shiboken6\\VCRUNTIME140_1.dll',
+   'BINARY'),
+  ('shiboken6\\VCRUNTIME140.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\shiboken6\\VCRUNTIME140.dll',
    'BINARY'),
   ('PySide6\\MSVCP140_2.dll',
    'D:\\HalfTone\\Halftone\\13 '
@@ -525,85 +525,57 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6Quick.dll',
    'BINARY'),
-  ('api-ms-win-core-processenvironment-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-processenvironment-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-datetime-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-datetime-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-localization-l1-2-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-localization-l1-2-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-handle-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-handle-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-console-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-console-l1-1-0.dll',
-   'BINARY'),
   ('api-ms-win-core-timezone-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-core-timezone-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-errorhandling-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-errorhandling-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-file-l1-2-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-file-l1-2-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-debug-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-debug-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-memory-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-memory-l1-1-0.dll',
    'BINARY'),
   ('api-ms-win-core-synch-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-core-synch-l1-1-0.dll',
    'BINARY'),
-  ('api-ms-win-core-heap-l1-1-0.dll',
+  ('api-ms-win-core-debug-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-heap-l1-1-0.dll',
+   'Toolkit\\api-ms-win-core-debug-l1-1-0.dll',
    'BINARY'),
-  ('api-ms-win-core-profile-l1-1-0.dll',
+  ('api-ms-win-core-interlocked-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-profile-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-file-l2-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-file-l2-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-processthreads-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-processthreads-l1-1-0.dll',
+   'Toolkit\\api-ms-win-core-interlocked-l1-1-0.dll',
    'BINARY'),
   ('api-ms-win-core-file-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-core-file-l1-1-0.dll',
    'BINARY'),
+  ('api-ms-win-core-processthreads-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-processthreads-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-localization-l1-2-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-localization-l1-2-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-file-l2-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-file-l2-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-string-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-string-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-handle-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-handle-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-util-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-util-l1-1-0.dll',
+   'BINARY'),
   ('api-ms-win-core-processthreads-l1-1-1.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-core-processthreads-l1-1-1.dll',
    'BINARY'),
-  ('api-ms-win-core-sysinfo-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-sysinfo-l1-1-0.dll',
-   'BINARY'),
   ('api-ms-win-core-namedpipe-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-core-namedpipe-l1-1-0.dll',
-   'BINARY'),
-  ('api-ms-win-core-interlocked-l1-1-0.dll',
-   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-interlocked-l1-1-0.dll',
    'BINARY'),
   ('api-ms-win-core-rtlsupport-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
@@ -613,21 +585,49 @@
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
    'Toolkit\\api-ms-win-core-libraryloader-l1-1-0.dll',
    'BINARY'),
-  ('api-ms-win-core-util-l1-1-0.dll',
+  ('api-ms-win-core-heap-l1-1-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-util-l1-1-0.dll',
+   'Toolkit\\api-ms-win-core-heap-l1-1-0.dll',
    'BINARY'),
-  ('api-ms-win-core-string-l1-1-0.dll',
+  ('api-ms-win-core-file-l1-2-0.dll',
    'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
-   'Toolkit\\api-ms-win-core-string-l1-1-0.dll',
+   'Toolkit\\api-ms-win-core-file-l1-2-0.dll',
    'BINARY'),
-  ('PySide6\\Qt6QmlMeta.dll',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6QmlMeta.dll',
+  ('api-ms-win-core-errorhandling-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-errorhandling-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-profile-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-profile-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-console-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-console-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-sysinfo-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-sysinfo-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-memory-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-memory-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-datetime-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-datetime-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-processenvironment-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-processenvironment-l1-1-0.dll',
    'BINARY'),
   ('PySide6\\Qt6QmlModels.dll',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6QmlModels.dll',
+   'BINARY'),
+  ('PySide6\\Qt6QmlMeta.dll',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\Qt6QmlMeta.dll',
    'BINARY'),
   ('PySide6\\Qt6QmlWorkerScript.dll',
    'D:\\HalfTone\\Halftone\\13 '
@@ -662,485 +662,485 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\assets\\viewer3d\\shaders\\panel.vert',
    'DATA'),
-  ('PySide6\\translations\\qtbase_bg.qm',
+  ('PySide6\\translations\\qt_help_gl.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_bg.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_ca.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ca.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_cs.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_cs.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_pl.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_pl.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_bg.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_bg.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_de.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_de.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_ko.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ko.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_nn.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_nn.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_en.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_en.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_gl.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_gl.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_de.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_de.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_lg.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_lg.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_lv.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_lv.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_ca.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ca.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_ka.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ka.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_pt_BR.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_pt_BR.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_de.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_de.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_fr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_fr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_ar.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ar.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_zh_TW.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_zh_TW.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_pt_PT.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_pt_PT.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_nn.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_nn.qm',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_gl.qm',
    'DATA'),
   ('PySide6\\translations\\qt_pl.qm',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_pl.qm',
    'DATA'),
-  ('PySide6\\translations\\qt_help_ca.qm',
+  ('PySide6\\translations\\qt_help_ko.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ca.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_hu.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_hu.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_it.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_it.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_hr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_hr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_uk.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_uk.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_it.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_it.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_tr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_tr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_pt_BR.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_pt_BR.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_zh_CN.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_zh_CN.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_nl.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_nl.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_ru.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ru.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_tr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_tr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_nl.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_nl.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_ru.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ru.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_fr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_fr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_ka.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ka.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_sl.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_sl.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_ja.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ja.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_ka.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ka.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_fa.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_fa.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_uk.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_uk.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_hu.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_hu.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_ko.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ko.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_zh_CN.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_zh_CN.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_ar.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ar.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_sv.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_sv.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_sv.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_sv.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_sk.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_sk.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_sv.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_sv.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_gd.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_gd.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_zh_CN.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_zh_CN.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_sk.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_sk.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_fa.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_fa.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_en.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_en.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_zh_TW.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_zh_TW.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_lv.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_lv.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_fi.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_fi.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_hu.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_hu.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_fi.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_fi.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_fr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_fr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_gd.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_gd.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_en.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_en.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_cs.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_cs.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_pl.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_pl.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_he.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_he.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_ja.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ja.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_ja.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ja.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_ru.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ru.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_bg.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_bg.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_tr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_tr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_sk.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_sk.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_es.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_es.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_ar.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ar.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_da.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_da.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_ko.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ko.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_hr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_hr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_he.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_he.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_lg.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_lg.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_da.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_da.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_hr.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_hr.qm',
-   'DATA'),
-  ('PySide6\\translations\\qtbase_nl.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_nl.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_sl.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_sl.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_it.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_it.qm',
-   'DATA'),
-  ('PySide6\\translations\\qt_help_uk.qm',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_uk.qm',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ko.qm',
    'DATA'),
   ('PySide6\\translations\\qtbase_da.qm',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_da.qm',
    'DATA'),
+  ('PySide6\\translations\\qt_help_en.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_en.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_he.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_he.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_nl.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_nl.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_ru.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ru.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_fa.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_fa.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_ka.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ka.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_hr.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_hr.qm',
+   'DATA'),
   ('PySide6\\translations\\qtbase_pt_BR.qm',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_pt_BR.qm',
    'DATA'),
-  ('PySide6\\translations\\qt_help_es.qm',
+  ('PySide6\\translations\\qt_he.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_es.qm',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_he.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_en.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_en.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_zh_CN.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_zh_CN.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_uk.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_uk.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_sl.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_sl.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_ja.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ja.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_ru.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ru.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_de.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_de.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_bg.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_bg.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_nn.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_nn.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_lv.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_lv.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_pt_BR.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_pt_BR.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_hr.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_hr.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_nl.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_nl.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_nl.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_nl.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_pl.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_pl.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_sl.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_sl.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_hr.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_hr.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_ka.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ka.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_bg.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_bg.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_zh_CN.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_zh_CN.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_fr.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_fr.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_fr.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_fr.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_ja.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ja.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_pt_PT.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_pt_PT.qm',
    'DATA'),
   ('PySide6\\translations\\qt_help_cs.qm',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_cs.qm',
    'DATA'),
-  ('PySide6\\translations\\qtbase_zh_TW.qm',
+  ('PySide6\\translations\\qt_da.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_zh_TW.qm',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_da.qm',
    'DATA'),
-  ('PySide6\\translations\\qt_lt.qm',
+  ('PySide6\\translations\\qt_lg.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_lt.qm',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_lg.qm',
    'DATA'),
-  ('PySide6\\translations\\qt_help_gl.qm',
+  ('PySide6\\translations\\qtbase_ka.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_gl.qm',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ka.qm',
    'DATA'),
-  ('PySide6\\translations\\qtbase_es.qm',
+  ('PySide6\\translations\\qtbase_bg.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_es.qm',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_bg.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_pl.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_pl.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_hu.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_hu.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_zh_TW.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_zh_TW.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_it.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_it.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_zh_TW.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_zh_TW.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_sv.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_sv.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_gd.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_gd.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_es.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_es.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_hu.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_hu.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_de.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_de.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_fa.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_fa.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_nn.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_nn.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_ca.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ca.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_uk.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_uk.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_lv.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_lv.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_uk.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_uk.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_sv.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_sv.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_sv.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_sv.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_fr.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_fr.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_ca.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ca.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_ja.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ja.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_ru.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ru.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_ko.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ko.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_tr.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_tr.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_gl.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_gl.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_en.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_en.qm',
    'DATA'),
   ('PySide6\\translations\\qt_nn.qm',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_nn.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md',
+  ('PySide6\\translations\\qtbase_lg.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_lg.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md',
+  ('PySide6\\translations\\qt_es.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_es.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\LICENSE.md',
+  ('PySide6\\translations\\qtbase_it.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\LICENSE.md',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_it.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\WHEEL',
+  ('PySide6\\translations\\qtbase_sk.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\WHEEL',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_sk.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\DELVEWHEEL',
+  ('PySide6\\translations\\qt_sk.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\DELVEWHEEL',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_sk.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt',
+  ('PySide6\\translations\\qtbase_es.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_es.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md',
+  ('PySide6\\translations\\qt_help_ar.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_ar.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE',
+  ('PySide6\\translations\\qt_help_da.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_da.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\INSTALLER',
+  ('PySide6\\translations\\qt_tr.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\INSTALLER',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_tr.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt',
+  ('PySide6\\translations\\qt_cs.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_cs.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\ma\\LICENSE',
+  ('PySide6\\translations\\qtbase_hu.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\ma\\LICENSE',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_hu.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md',
+  ('PySide6\\translations\\qt_help_pt_BR.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_pt_BR.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING',
+  ('PySide6\\translations\\qtbase_fi.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_fi.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\LICENSE.txt',
+  ('PySide6\\translations\\qt_lt.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\LICENSE.txt',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_lt.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt',
+  ('PySide6\\translations\\qtbase_cs.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_cs.qm',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md',
+  ('PySide6\\translations\\qt_ko.qm',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md',
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ko.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_zh_TW.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_zh_TW.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_gd.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_gd.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_it.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_it.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_ar.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ar.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_ar.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_ar.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_ca.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_ca.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_tr.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_tr.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_fi.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_fi.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_help_sk.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_help_sk.qm',
+   'DATA'),
+  ('PySide6\\translations\\qtbase_de.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qtbase_de.qm',
+   'DATA'),
+  ('PySide6\\translations\\qt_zh_CN.qm',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\PySide6\\translations\\qt_zh_CN.qm',
    'DATA'),
   ('numpy-2.4.6.dist-info\\RECORD',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\RECORD',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\entry_points.txt',
+  ('numpy-2.4.6.dist-info\\licenses\\LICENSE.txt',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\entry_points.txt',
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\LICENSE.txt',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md',
+  ('numpy-2.4.6.dist-info\\REQUESTED',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md',
-   'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md',
-   'DATA'),
-  ('numpy-2.4.6.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md',
-   'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md',
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\REQUESTED',
    'DATA'),
   ('numpy-2.4.6.dist-info\\METADATA',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\METADATA',
    'DATA'),
+  ('numpy-2.4.6.dist-info\\entry_points.txt',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\entry_points.txt',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\ma\\LICENSE',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\ma\\LICENSE',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\WHEEL',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\WHEEL',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\INSTALLER',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\INSTALLER',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\DELVEWHEEL',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\DELVEWHEEL',
+   'DATA'),
   ('numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\umath\\svml\\LICENSE',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\_core\\src\\umath\\svml\\LICENSE',
    'DATA'),
-  ('numpy-2.4.6.dist-info\\REQUESTED',
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\LICENSE.md',
    'D:\\HalfTone\\Halftone\\13 '
-   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\REQUESTED',
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\numpy-2.4.6.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md',
    'DATA'),
   ('base_library.zip',
    'D:\\HalfTone\\Halftone\\13 16-2-2026\\build\\main\\base_library.zip',

@@ -419,6 +419,10 @@
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\app_ui\\app\\services\\export_service.py',
    'PYMODULE'),
+  ('app_ui.app.services.halftone_modes',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\app_ui\\app\\services\\halftone_modes.py',
+   'PYMODULE'),
   ('app_ui.app.services.mounting_service',
    'D:\\HalfTone\\Halftone\\13 '
    '16-2-2026\\app_ui\\app\\services\\mounting_service.py',
@@ -3277,6 +3281,14 @@
   ('opcode',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\opcode.py',
    'PYMODULE'),
+  ('packaging',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\packaging\\__init__.py',
+   'PYMODULE'),
+  ('packaging.version',
+   'D:\\HalfTone\\Halftone\\13 '
+   '16-2-2026\\.venv\\Lib\\site-packages\\packaging\\version.py',
+   'PYMODULE'),
   ('panels', 'D:\\HalfTone\\Halftone\\13 16-2-2026\\panels.py', 'PYMODULE'),
   ('pathlib',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\pathlib\\__init__.py',
@@ -3488,6 +3500,7 @@
   ('unittest.util',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\unittest\\util.py',
    'PYMODULE'),
+  ('updater', 'D:\\HalfTone\\Halftone\\13 16-2-2026\\updater.py', 'PYMODULE'),
   ('urllib',
    'C:\\Users\\Kidwany\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\urllib\\__init__.py',
    'PYMODULE'),
