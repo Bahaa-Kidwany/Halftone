@@ -72,6 +72,7 @@ class ShellMixin:
         self._last_3d_full_panels = None
         self._last_3d_full_grid = None
         self._open_3d_dialogs: list[QtWidgets.QDialog] = []
+        self._auto_halftone_settings = None
         self._ui_state_save_timer = QtCore.QTimer(self)
         self._ui_state_save_timer.setSingleShot(True)
         self._ui_state_save_timer.setInterval(300)
@@ -91,6 +92,7 @@ class ShellMixin:
 
         # أول لوج
         self.log("Ready.")
+        QtCore.QTimer.singleShot(0, self.prompt_for_startup_image)
 
     def _set_app_icon(self):
         pixmap = QtGui.QPixmap(64, 64)
@@ -726,6 +728,12 @@ class ShellMixin:
         self.addDockWidget(QtCore.Qt.DockWidgetArea.TopDockWidgetArea, self.ribbon_dock)
 
     def reset_view(self):
+        auto_settings = getattr(self, "_auto_halftone_settings", None)
+        if auto_settings is not None and hasattr(self, "_apply_auto_halftone_settings"):
+            self._apply_auto_halftone_settings(auto_settings, trigger_preview=True)
+            self.status.showMessage("Reset to auto image settings")
+            if hasattr(self, "log_text"):
+                self.log("Reset applied: auto image settings")
         self.preview_view.resetTransform()
         self.fit_preview()
         self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))

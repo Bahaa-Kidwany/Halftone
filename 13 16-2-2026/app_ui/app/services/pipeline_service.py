@@ -127,8 +127,6 @@ def collect_pipeline_config(app) -> PipelineConfig:
         mode_selected = str(app.mode_select_combo.currentText() or "Balanced")
         feature_flags_enabled = True
         feature_flag_mode_system_v1 = True
-        if auto_select and not mode_lock:
-            mode_selected = "Balanced"
     else:
         feature_flags_enabled = bool(getattr(app, "_feature_flags_enabled", False))
         feature_flag_mode_system_v1 = bool(getattr(app, "_feature_flag_mode_system_v1", False))

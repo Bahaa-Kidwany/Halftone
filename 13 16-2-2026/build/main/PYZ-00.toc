@@ -413,6 +413,10 @@
    'D:\\Bahaa\\project\\Halftone\\Halftone\\13 '
    '16-2-2026\\app_ui\\app\\services\\__init__.py',
    'PYMODULE'),
+  ('app_ui.app.services.auto_settings',
+   'D:\\Bahaa\\project\\Halftone\\Halftone\\13 '
+   '16-2-2026\\app_ui\\app\\services\\auto_settings.py',
+   'PYMODULE'),
   ('app_ui.app.services.constraint_validator',
    'D:\\Bahaa\\project\\Halftone\\Halftone\\13 '
    '16-2-2026\\app_ui\\app\\services\\constraint_validator.py',
@@ -501,6 +505,10 @@
   ('app_ui.widgets',
    'D:\\Bahaa\\project\\Halftone\\Halftone\\13 '
    '16-2-2026\\app_ui\\widgets\\__init__.py',
+   'PYMODULE'),
+  ('app_ui.widgets.image_crop_dialog',
+   'D:\\Bahaa\\project\\Halftone\\Halftone\\13 '
+   '16-2-2026\\app_ui\\widgets\\image_crop_dialog.py',
    'PYMODULE'),
   ('app_ui.widgets.preview_view',
    'D:\\Bahaa\\project\\Halftone\\Halftone\\13 '
