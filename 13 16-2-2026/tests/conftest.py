@@ -253,6 +253,7 @@ def mock_app():
     app.custom_panel_h_edit = FakeLineEdit("2.0")
     app.panel_thickness_edit = FakeLineEdit("2.0")
     app.flange_all_edit = FakeLineEdit("50")
+    app.image_fit_mode_combo = FakeComboBox(["Stretch/Squeeze", "Crop"], 0)
     app.cell_size_edit = FakeLineEdit("25")
     app.min_size_edit = FakeLineEdit("3")
     app.max_size_edit = FakeLineEdit("20")

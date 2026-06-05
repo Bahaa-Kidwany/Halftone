@@ -68,6 +68,13 @@ class TestPipelineUnitConversions:
         assert abs(cfg.offset_x_m - 0.015) < 1e-9
         assert abs(cfg.offset_y_m - 0.020) < 1e-9
 
+    def test_image_fit_mode_is_collected(self, mock_app):
+        from app_ui.app.services.pipeline_service import collect_pipeline_config
+
+        mock_app.image_fit_mode_combo.setCurrentText("Crop")
+        cfg = collect_pipeline_config(mock_app)
+        assert cfg.image_fit_mode == "Crop"
+
     def test_panel_thickness_mm_to_m(self, mock_app):
         from app_ui.app.services.pipeline_service import panel_thickness_m
 

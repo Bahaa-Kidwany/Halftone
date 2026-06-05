@@ -7,6 +7,8 @@ import uuid
 from PIL import Image, ImageOps
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from image_processing import load_and_fit_image_to_facade, meters_to_pixels
+
 
 IMAGE_FILE_FILTER = "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
@@ -86,6 +88,65 @@ class ImageOpenDialog(QtWidgets.QDialog):
             self.accept()
             return
         super().dropEvent(event)
+
+
+class FootprintDialog(QtWidgets.QDialog):
+    def __init__(
+        self,
+        parent=None,
+        default_width_m: float = 1.0,
+        default_height_m: float = 1.0,
+    ):
+        super().__init__(parent)
+        self.setWindowTitle("Step 1: Final footprint")
+        self.resize(520, 220)
+        self.footprint_width_m = max(float(default_width_m), 0.001)
+        self.footprint_height_m = max(float(default_height_m), 0.001)
+
+        root = QtWidgets.QVBoxLayout(self)
+        root.setContentsMargins(20, 20, 20, 20)
+        root.setSpacing(14)
+
+        note = QtWidgets.QLabel(
+            "Enter the final footprint size first. The next windows will use this footprint as the guide."
+        )
+        note.setWordWrap(True)
+        note.setStyleSheet("QLabel { color: #4B5563; }")
+        root.addWidget(note)
+
+        form = QtWidgets.QFormLayout()
+        self.width_edit = QtWidgets.QLineEdit(f"{self.footprint_width_m:.6f}")
+        self.height_edit = QtWidgets.QLineEdit(f"{self.footprint_height_m:.6f}")
+        validator = QtGui.QDoubleValidator(bottom=0.001, top=1e9, decimals=6, parent=self)
+        validator.setNotation(QtGui.QDoubleValidator.Notation.StandardNotation)
+        self.width_edit.setValidator(validator)
+        self.height_edit.setValidator(validator)
+        form.addRow("Footprint width (m):", self.width_edit)
+        form.addRow("Footprint height (m):", self.height_edit)
+        root.addLayout(form)
+
+        buttons = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        root.addWidget(buttons)
+
+    def _dimensions(self) -> tuple[float, float]:
+        width = float(self.width_edit.text().strip())
+        height = float(self.height_edit.text().strip())
+        if width <= 0 or height <= 0:
+            raise ValueError("Footprint width and height must be greater than 0.")
+        return width, height
+
+    def accept(self) -> None:
+        try:
+            self.footprint_width_m, self.footprint_height_m = self._dimensions()
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, "Invalid footprint", str(exc))
+            return
+        super().accept()
 
 
 class CropRectItem(QtWidgets.QGraphicsRectItem):
@@ -262,7 +323,73 @@ class CropRectItem(QtWidgets.QGraphicsRectItem):
         painter.restore()
 
 
-class ImageCropDialog(QtWidgets.QDialog):
+class FootprintFrameItem(QtWidgets.QGraphicsRectItem):
+    def __init__(self, rect: QtCore.QRectF, label: str = "Footprint"):
+        super().__init__(rect)
+        self.setZValue(-10)
+        self.setBrush(QtGui.QColor(255, 255, 255, 18))
+        pen = QtGui.QPen(QtGui.QColor("#8CA0B3"))
+        pen.setStyle(QtCore.Qt.PenStyle.DashLine)
+        pen.setWidthF(1.6)
+        self.setPen(pen)
+
+        self._label = QtWidgets.QGraphicsSimpleTextItem(label, self)
+        self._label.setBrush(QtGui.QBrush(QtGui.QColor("#A9B4C0")))
+        font = self._label.font()
+        font.setPointSizeF(max(7.0, font.pointSizeF() - 0.5))
+        self._label.setFont(font)
+        self._label.setPos(8.0, 4.0)
+
+
+def _qimage_from_grayscale_pil(img: Image.Image) -> QtGui.QImage:
+    gray = img.convert("L")
+    qimage = QtGui.QImage(
+        gray.tobytes(),
+        gray.width,
+        gray.height,
+        gray.width,
+        QtGui.QImage.Format.Format_Grayscale8,
+    )
+    return qimage.copy()
+
+
+def _scene_rect_for_items(*rects: QtCore.QRectF, padding: float = 24.0) -> QtCore.QRectF:
+    combined = QtCore.QRectF()
+    for rect in rects:
+        if rect is None or rect.isNull():
+            continue
+        if combined.isNull():
+            combined = QtCore.QRectF(rect)
+        else:
+            combined = combined.united(rect)
+    if combined.isNull():
+        combined = QtCore.QRectF(0.0, 0.0, 1.0, 1.0)
+    combined.adjust(-padding, -padding, padding, padding)
+    return combined
+
+
+class _FootprintSceneMixin:
+    def _add_footprint_frame(
+        self,
+        scene: QtWidgets.QGraphicsScene,
+        footprint_w_px: float,
+        footprint_h_px: float,
+        *,
+        center: QtCore.QPointF,
+        label: str = "Footprint",
+    ) -> FootprintFrameItem:
+        rect = QtCore.QRectF(
+            center.x() - footprint_w_px * 0.5,
+            center.y() - footprint_h_px * 0.5,
+            footprint_w_px,
+            footprint_h_px,
+        )
+        item = FootprintFrameItem(rect, label=label)
+        scene.addItem(item)
+        return item
+
+
+class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
     def __init__(
         self,
         image_path: str,
@@ -272,34 +399,31 @@ class ImageCropDialog(QtWidgets.QDialog):
         dpi: float = 30.0,
     ):
         super().__init__(parent)
-        self.setWindowTitle("Select image area")
+        self.setWindowTitle("Step 2: Crop image")
         self.resize(900, 700)
         self.image_path = image_path
         self.crop_path = ""
         self._default_width_m = max(float(default_width_m), 0.001)
         self._default_height_m = max(float(default_height_m), 0.001)
         self._dpi = max(float(dpi), 0.001)
-        self.selected_width_m = self._default_width_m
-        self.selected_height_m = self._default_height_m
+        self.footprint_width_m = self._default_width_m
+        self.footprint_height_m = self._default_height_m
+        self.selected_width_m = self.footprint_width_m
+        self.selected_height_m = self.footprint_height_m
+        self.crop_width_m = self.footprint_width_m
+        self.crop_height_m = self.footprint_height_m
 
         self._image = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
         self._image_w, self._image_h = self._image.size
 
         root = QtWidgets.QVBoxLayout(self)
 
-        controls = QtWidgets.QHBoxLayout()
-        self.width_edit = QtWidgets.QLineEdit(f"{self._default_width_m:.6f}")
-        self.height_edit = QtWidgets.QLineEdit(f"{self._default_height_m:.6f}")
-        validator = QtGui.QDoubleValidator(bottom=0.001, top=1e9, decimals=6, parent=self)
-        validator.setNotation(QtGui.QDoubleValidator.Notation.StandardNotation)
-        self.width_edit.setValidator(validator)
-        self.height_edit.setValidator(validator)
-        controls.addWidget(QtWidgets.QLabel("Width (m):"))
-        controls.addWidget(self.width_edit)
-        controls.addWidget(QtWidgets.QLabel("Height (m):"))
-        controls.addWidget(self.height_edit)
-        controls.addStretch(1)
-        root.addLayout(controls)
+        note = QtWidgets.QLabel(
+            "Crop is optional. The dashed frame shows the final footprint guide behind the image."
+        )
+        note.setWordWrap(True)
+        note.setStyleSheet("QLabel { color: #4B5563; }")
+        root.addWidget(note)
 
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
@@ -311,6 +435,22 @@ class ImageCropDialog(QtWidgets.QDialog):
         self.view.setBackgroundBrush(QtGui.QBrush(QtGui.QColor("#20242A")))
         root.addWidget(self.view, 1)
 
+        self.image_rect = QtCore.QRectF(0, 0, self._image_w, self._image_h)
+        footprint_w_px = max(1.0, meters_to_pixels(self._default_width_m, self._dpi))
+        footprint_h_px = max(1.0, meters_to_pixels(self._default_height_m, self._dpi))
+        scene_rect = _scene_rect_for_items(
+            self.image_rect,
+            QtCore.QRectF(0.0, 0.0, footprint_w_px, footprint_h_px),
+        )
+        self.scene.setSceneRect(scene_rect)
+        self._add_footprint_frame(
+            self.scene,
+            footprint_w_px,
+            footprint_h_px,
+            center=self.image_rect.center(),
+            label="Footprint",
+        )
+
         qimage = QtGui.QImage(
             self._image.tobytes(),
             self._image_w,
@@ -319,10 +459,14 @@ class ImageCropDialog(QtWidgets.QDialog):
             QtGui.QImage.Format.Format_RGB888,
         ).copy()
         self.pixmap_item = self.scene.addPixmap(QtGui.QPixmap.fromImage(qimage))
+        self.pixmap_item.setZValue(5)
         self.image_rect = QtCore.QRectF(0, 0, self._image_w, self._image_h)
         self.crop_item = CropRectItem(self.image_rect, self._sync_fields_from_crop_rect)
         self.scene.addItem(self.crop_item)
-        self.scene.setSceneRect(self.image_rect)
+        self.crop_item.setZValue(15)
+
+        self.full_image_button = QtWidgets.QPushButton("Use Full Image")
+        self.full_image_button.clicked.connect(self._use_full_image)
 
         buttons = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.StandardButton.Ok
@@ -330,11 +474,24 @@ class ImageCropDialog(QtWidgets.QDialog):
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
+        buttons.addButton(self.full_image_button, QtWidgets.QDialogButtonBox.ButtonRole.ActionRole)
         root.addWidget(buttons)
 
-        self.width_edit.editingFinished.connect(self._update_crop_rect_for_size)
-        self.height_edit.editingFinished.connect(self._update_crop_rect_for_size)
-        self._update_crop_rect_for_size()
+        self._init_crop_rect()
+        self._sync_fields_from_crop_rect()
+
+    def _init_crop_rect(self) -> None:
+        ratio = max(1e-9, float(self._default_width_m) / float(self._default_height_m))
+        crop_w = max(1.0, float(self._image_w) * 0.75)
+        crop_h = crop_w / ratio
+        if crop_h > float(self._image_h):
+            crop_h = max(1.0, float(self._image_h) * 0.75)
+            crop_w = crop_h * ratio
+        crop_w = min(crop_w, float(self._image_w))
+        crop_h = min(crop_h, float(self._image_h))
+        x = max(0.0, (float(self._image_w) - crop_w) / 2.0)
+        y = max(0.0, (float(self._image_h) - crop_h) / 2.0)
+        self.crop_item._set_scene_rect(QtCore.QRectF(x, y, crop_w, crop_h))
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:
         super().showEvent(event)
@@ -343,58 +500,20 @@ class ImageCropDialog(QtWidgets.QDialog):
     def _fit_view(self) -> None:
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
 
-    def _dimensions(self) -> tuple[float, float]:
-        width = float(self.width_edit.text().strip())
-        height = float(self.height_edit.text().strip())
-        if width <= 0 or height <= 0:
-            raise ValueError("Width and height must be greater than 0.")
-        return width, height
-
-    def _crop_rect_dimensions_m(self) -> tuple[float, float]:
-        rect = self.crop_item.sceneBoundingRect().intersected(self.image_rect)
-        width_m = (rect.width() / self._dpi) * 0.0254
-        height_m = (rect.height() / self._dpi) * 0.0254
-        return max(width_m, 0.001), max(height_m, 0.001)
-
     def _sync_fields_from_crop_rect(self) -> None:
-        width_m, height_m = self._crop_rect_dimensions_m()
-        self.selected_width_m = width_m
-        self.selected_height_m = height_m
-        width_blocked = self.width_edit.blockSignals(True)
-        height_blocked = self.height_edit.blockSignals(True)
-        try:
-            self.width_edit.setText(f"{width_m:.6f}")
-            self.height_edit.setText(f"{height_m:.6f}")
-        finally:
-            self.width_edit.blockSignals(width_blocked)
-            self.height_edit.blockSignals(height_blocked)
+        rect = self.crop_item.sceneBoundingRect().intersected(self.image_rect)
+        self.crop_width_m = max(0.001, (rect.width() / self._dpi) * 0.0254)
+        self.crop_height_m = max(0.001, (rect.height() / self._dpi) * 0.0254)
 
-    def _update_crop_rect_for_size(self) -> None:
-        try:
-            width, height = self._dimensions()
-        except Exception:
-            return
-        crop_w = (width / 0.0254) * self._dpi
-        crop_h = (height / 0.0254) * self._dpi
-        crop_w = min(max(1.0, crop_w), float(self._image_w))
-        crop_h = min(max(1.0, crop_h), float(self._image_h))
-        old_center = self.crop_item.sceneBoundingRect().center()
-        if old_center.isNull():
-            old_center = self.image_rect.center()
-        rect = QtCore.QRectF(0, 0, crop_w, crop_h)
-        x = old_center.x() - crop_w / 2.0
-        y = old_center.y() - crop_h / 2.0
-        rect.moveTo(
-            min(max(x, 0.0), self._image_w - crop_w),
-            min(max(y, 0.0), self._image_h - crop_h),
-        )
-        self.crop_item._set_scene_rect(rect)
+    def _use_full_image(self) -> None:
+        self.crop_item._set_scene_rect(self.image_rect)
+        self._sync_fields_from_crop_rect()
 
     def accept(self) -> None:
         try:
-            self.selected_width_m, self.selected_height_m = self._crop_rect_dimensions_m()
+            self._sync_fields_from_crop_rect()
         except Exception as exc:
-            QtWidgets.QMessageBox.warning(self, "Invalid dimensions", str(exc))
+            QtWidgets.QMessageBox.warning(self, "Invalid crop", str(exc))
             return
 
         rect = self.crop_item.sceneBoundingRect().intersected(self.image_rect)
@@ -410,4 +529,102 @@ class ImageCropDialog(QtWidgets.QDialog):
         os.makedirs(crop_dir, exist_ok=True)
         self.crop_path = os.path.join(crop_dir, f"crop_{uuid.uuid4().hex}.png")
         self._image.crop((left, top, right, bottom)).save(self.crop_path)
+        super().accept()
+
+
+class ImageFitDialog(QtWidgets.QDialog, _FootprintSceneMixin):
+    def __init__(
+        self,
+        image_path: str,
+        parent=None,
+        footprint_w_m: float = 1.0,
+        footprint_h_m: float = 1.0,
+        dpi: float = 30.0,
+        fit_mode: str = "Stretch/Squeeze",
+    ):
+        super().__init__(parent)
+        self.setWindowTitle("Step 3: Fit image")
+        self.resize(980, 740)
+        self.image_path = image_path
+        self.footprint_w_m = max(float(footprint_w_m), 0.001)
+        self.footprint_h_m = max(float(footprint_h_m), 0.001)
+        self._dpi = max(float(dpi), 0.001)
+        self.fit_mode = str(fit_mode or "Stretch/Squeeze")
+
+        root = QtWidgets.QVBoxLayout(self)
+        note = QtWidgets.QLabel(
+            "Choose how the image should fit the footprint. The preview updates live."
+        )
+        note.setWordWrap(True)
+        note.setStyleSheet("QLabel { color: #4B5563; }")
+        root.addWidget(note)
+
+        controls = QtWidgets.QHBoxLayout()
+        self.fit_mode_combo = QtWidgets.QComboBox()
+        self.fit_mode_combo.addItems(["Stretch/Squeeze", "Crop"])
+        self.fit_mode_combo.setCurrentText(
+            self.fit_mode if self.fit_mode in {"Stretch/Squeeze", "Crop"} else "Stretch/Squeeze"
+        )
+        controls.addWidget(QtWidgets.QLabel("Fit mode:"))
+        controls.addWidget(self.fit_mode_combo)
+        controls.addStretch(1)
+        root.addLayout(controls)
+
+        self.scene = QtWidgets.QGraphicsScene(self)
+        self.view = QtWidgets.QGraphicsView(self.scene)
+        self.view.setRenderHints(
+            QtGui.QPainter.RenderHint.Antialiasing
+            | QtGui.QPainter.RenderHint.SmoothPixmapTransform
+        )
+        self.view.setDragMode(QtWidgets.QGraphicsView.DragMode.NoDrag)
+        self.view.setBackgroundBrush(QtGui.QBrush(QtGui.QColor("#20242A")))
+        root.addWidget(self.view, 1)
+
+        buttons = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        root.addWidget(buttons)
+
+        self.fit_mode_combo.currentTextChanged.connect(self._refresh_preview)
+        self._refresh_preview()
+
+    def showEvent(self, event: QtGui.QShowEvent) -> None:
+        super().showEvent(event)
+        QtCore.QTimer.singleShot(0, self._fit_view)
+
+    def _fit_view(self) -> None:
+        self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+
+    def _refresh_preview(self, *_args) -> None:
+        self.fit_mode = self.fit_mode_combo.currentText()
+        preview = load_and_fit_image_to_facade(
+            self.image_path,
+            facade_w_m=self.footprint_w_m,
+            facade_h_m=self.footprint_h_m,
+            dpi=self._dpi,
+            fit_mode=self.fit_mode,
+        )
+
+        self.scene.clear()
+        footprint_w_px = max(1.0, meters_to_pixels(self.footprint_w_m, self._dpi))
+        footprint_h_px = max(1.0, meters_to_pixels(self.footprint_h_m, self._dpi))
+        footprint_rect = QtCore.QRectF(0.0, 0.0, footprint_w_px, footprint_h_px)
+        self.scene.setSceneRect(footprint_rect.adjusted(-24.0, -24.0, 24.0, 24.0))
+        self._add_footprint_frame(
+            self.scene,
+            footprint_w_px,
+            footprint_h_px,
+            center=footprint_rect.center(),
+            label="Footprint",
+        )
+
+        qimage = _qimage_from_grayscale_pil(preview)
+        self.preview_item = self.scene.addPixmap(QtGui.QPixmap.fromImage(qimage))
+        self.preview_item.setZValue(5)
+
+    def accept(self) -> None:
+        self.fit_mode = self.fit_mode_combo.currentText()
         super().accept()

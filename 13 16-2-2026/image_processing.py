@@ -22,11 +22,15 @@ def load_and_fit_image_to_facade(
     dpi: float,
     offset_x_m: float = 0.0,
     offset_y_m: float = 0.0,
+    fit_mode: str = "Stretch/Squeeze",
 ) -> Image.Image:
     """
-    يحمّل الصورة ويحوّلها لجراي سكيل،
-    يسكّلها بنمط COVER (يعني تملأ الواجهة بالكامل مع احتمال قص من الأطراف)،
-    ثم يقص نافذة الواجهة حسب الأوفست.
+    Load the source image and fit it into the target facade footprint.
+
+    Fit modes:
+    - Stretch/Squeeze: resize directly to the target footprint.
+    - Crop: preserve aspect ratio, scale to cover the target footprint,
+      then crop the centered window.
     """
 
     if facade_w_m <= 0 or facade_h_m <= 0:
@@ -38,14 +42,18 @@ def load_and_fit_image_to_facade(
     img = ImageOps.exif_transpose(img)
     img = img.convert("L")
 
-    img_w_px, img_h_px = img.size
-
     facade_w_px = meters_to_pixels(facade_w_m, dpi)
     facade_h_px = meters_to_pixels(facade_h_m, dpi)
     if facade_w_px <= 0 or facade_h_px <= 0:
         raise ValueError("Facade pixel size is invalid. Check facade size and DPI.")
 
-    # COVER scale
+    mode = str(fit_mode or "Stretch/Squeeze").strip().lower()
+    if mode in {"stretch", "stretch/squeeze", "squeeze", "stretch and squeeze"}:
+        return img.resize((facade_w_px, facade_h_px), Image.LANCZOS)
+
+    img_w_px, img_h_px = img.size
+
+    # COVER scale.
     scale = max(facade_w_px / img_w_px, facade_h_px / img_h_px)
 
     new_w = int(round(img_w_px * scale))
@@ -79,5 +87,4 @@ def load_and_fit_image_to_facade(
         bottom = new_h
         top = new_h - facade_h_px
 
-    facade_img = img_scaled.crop((int(left), int(top), int(right), int(bottom)))
-    return facade_img
+    return img_scaled.crop((int(left), int(top), int(right), int(bottom)))

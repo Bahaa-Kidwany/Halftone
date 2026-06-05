@@ -39,6 +39,7 @@ class ShellMixin:
             self._theme_mode = "light"
 
         self.image_path = ""
+        self._source_image_path = ""
         self.PREVIEW_SCALE = 1500.0
         self._offset_x_m = 0.0
         self._offset_y_m = 0.0
@@ -145,6 +146,7 @@ class ShellMixin:
             self.custom_panel_w_edit,
             self.custom_panel_h_edit,
             self.panel_thickness_edit,
+            self.image_fit_mode_combo,
             self.cell_size_edit,
             self.min_size_edit,
             self.max_size_edit,
@@ -638,6 +640,10 @@ class ShellMixin:
 
         self.facade_w_edit.setToolTip("meters (m)")
         self.facade_h_edit.setToolTip("meters (m)")
+        self.image_fit_mode_combo.setToolTip(
+            "Stretch/Squeeze resizes the crop to the chosen footprint. "
+            "Crop preserves aspect ratio and trims overflow."
+        )
         self.offset_x_edit.setToolTip("millimeters (mm)")
         self.offset_y_edit.setToolTip("millimeters (mm)")
         self.custom_panel_w_edit.setToolTip("meters (m)")

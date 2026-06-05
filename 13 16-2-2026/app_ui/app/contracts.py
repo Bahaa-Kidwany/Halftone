@@ -14,6 +14,7 @@ class PipelineConfig:
     dpi: float
     offset_x_m: float
     offset_y_m: float
+    image_fit_mode: str
     panel_mode: str
     std_w: float
     std_h: float

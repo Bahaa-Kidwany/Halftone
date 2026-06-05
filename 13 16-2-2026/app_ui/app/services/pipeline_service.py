@@ -91,6 +91,11 @@ def collect_pipeline_config(app) -> PipelineConfig:
     offset_y_mm = app._f(app.offset_y_edit, "Offset Y (mm)")
     offset_x_m = offset_x_mm / 1000.0
     offset_y_m = offset_y_mm / 1000.0
+    image_fit_mode = (
+        app.image_fit_mode_combo.currentText()
+        if hasattr(app, "image_fit_mode_combo")
+        else str(getattr(app, "_image_fit_mode", "Stretch/Squeeze"))
+    )
 
     cell_size_mm = app._f(app.cell_size_edit, "Cell size (mm)")
     min_size_mm = app._f(app.min_size_edit, "Min size (mm)")
@@ -155,6 +160,7 @@ def collect_pipeline_config(app) -> PipelineConfig:
         dpi=dpi,
         offset_x_m=offset_x_m,
         offset_y_m=offset_y_m,
+        image_fit_mode=image_fit_mode,
         panel_mode=panel_mode,
         std_w=std_w,
         std_h=std_h,
@@ -300,6 +306,7 @@ def build_panels_with_halftone_from_config(
         cfg.dpi,
         cfg.offset_x_m,
         cfg.offset_y_m,
+        cfg.image_fit_mode,
     )
 
     if preview_mode and cfg.fast_preview:

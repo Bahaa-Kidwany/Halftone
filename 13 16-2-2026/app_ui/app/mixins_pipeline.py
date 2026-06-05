@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from PySide6 import QtWidgets, QtCore
 
 from app_ui.app.contracts import PipelineConfig, ScenePacket
@@ -15,7 +17,13 @@ from app_ui.app.services.auto_settings import (
     AutoHalftoneSettings,
     recommend_auto_halftone_settings,
 )
-from app_ui.widgets.image_crop_dialog import IMAGE_FILE_FILTER, ImageCropDialog, ImageOpenDialog
+from app_ui.widgets.image_crop_dialog import (
+    IMAGE_FILE_FILTER,
+    FootprintDialog,
+    ImageCropDialog,
+    ImageFitDialog,
+    ImageOpenDialog,
+)
 
 
 class PipelineMixin:
@@ -171,11 +179,45 @@ class PipelineMixin:
         return True
 
     def browse_image(self):
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Select image", "", IMAGE_FILE_FILTER
-        )
-        if path:
-            self._accept_new_image_path(path, source="selected")
+        dialog = ImageOpenDialog(self)
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        if dialog.selected_path:
+            self._accept_new_image_path(dialog.selected_path, source="selected")
+
+    def _apply_image_sizing_result(
+        self,
+        *,
+        source_path: str,
+        crop_path: str,
+        footprint_w_m: float,
+        footprint_h_m: float,
+        fit_mode: str,
+        source: str,
+    ) -> None:
+        self._source_image_path = source_path
+        self.image_path = crop_path
+        self.img_path_edit.setText(crop_path)
+
+        self.facade_w_edit.setText(f"{footprint_w_m:.6g}")
+        self.facade_h_edit.setText(f"{footprint_h_m:.6g}")
+        if hasattr(self, "image_fit_mode_combo"):
+            self.image_fit_mode_combo.setCurrentText(fit_mode)
+        self._image_fit_mode = fit_mode
+
+        self._offset_x_m = 0.0
+        self._offset_y_m = 0.0
+        self.offset_x_edit.setText("0")
+        self.offset_y_edit.setText("0")
+        self.move_image_checkbox.setChecked(False)
+        self.move_image_checkbox.setEnabled(False)
+        self.offset_x_edit.setEnabled(False)
+        self.offset_y_edit.setEnabled(False)
+        self.log(f"Image {source}: {source_path}")
+        self.log(f"Crop applied: {crop_path}")
+        self.log(f"Fit mode: {fit_mode}")
+        self._build_and_apply_auto_halftone_settings(crop_path, footprint_w_m, footprint_h_m)
+        self.update_preview_only()
 
     def prompt_for_startup_image(self) -> None:
         dialog = ImageOpenDialog(self)
@@ -194,40 +236,120 @@ class PipelineMixin:
             default_w = 1.0
             default_h = 1.0
             dpi = 30.0
+        footprint_dialog = FootprintDialog(
+            self,
+            default_width_m=max(default_w, 0.001),
+            default_height_m=max(default_h, 0.001),
+        )
+        if footprint_dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            self.status.showMessage("Image selection canceled")
+            return False
+
+        footprint_w_m = footprint_dialog.footprint_width_m
+        footprint_h_m = footprint_dialog.footprint_height_m
 
         dialog = ImageCropDialog(
             path,
             self,
-            default_width_m=max(default_w, 0.001),
-            default_height_m=max(default_h, 0.001),
+            default_width_m=footprint_w_m,
+            default_height_m=footprint_h_m,
             dpi=max(dpi, 0.001),
         )
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
-            self.status.showMessage("Image selection canceled")
+            self.status.showMessage("Crop step canceled")
             return False
 
-        self.image_path = dialog.crop_path
-        self.img_path_edit.setText(dialog.crop_path)
-        selected_w_m = dialog.selected_width_m
-        selected_h_m = dialog.selected_height_m
-        self.facade_w_edit.setText(f"{selected_w_m:.6g}")
-        self.facade_h_edit.setText(f"{selected_h_m:.6g}")
-        self._offset_x_m = 0.0
-        self._offset_y_m = 0.0
-        self.offset_x_edit.setText("0")
-        self.offset_y_edit.setText("0")
-        self.move_image_checkbox.setChecked(False)
-        self.move_image_checkbox.setEnabled(False)
-        self.offset_x_edit.setEnabled(False)
-        self.offset_y_edit.setEnabled(False)
-        self.log(f"Image {source}: {path}")
-        self.log(f"Crop applied: {dialog.crop_path}")
-        self._build_and_apply_auto_halftone_settings(
-            dialog.crop_path,
-            selected_w_m,
-            selected_h_m,
+        fit_mode = (
+            self.image_fit_mode_combo.currentText()
+            if hasattr(self, "image_fit_mode_combo")
+            else "Stretch/Squeeze"
         )
-        self.update_preview_only()
+        fit_dialog = ImageFitDialog(
+            dialog.crop_path,
+            self,
+            footprint_w_m=footprint_w_m,
+            footprint_h_m=footprint_h_m,
+            dpi=max(dpi, 0.001),
+            fit_mode=fit_mode,
+        )
+        if fit_dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            self.status.showMessage("Fit step canceled")
+            return False
+
+        self._apply_image_sizing_result(
+            source_path=path,
+            crop_path=dialog.crop_path,
+            footprint_w_m=footprint_w_m,
+            footprint_h_m=footprint_h_m,
+            fit_mode=fit_dialog.fit_mode,
+            source=source,
+        )
+        return True
+
+    def edit_crop(self) -> bool:
+        source_path = str(getattr(self, "_source_image_path", "") or "").strip()
+        if not source_path:
+            source_path = self.img_path_edit.text().strip()
+        if not source_path or not os.path.isfile(source_path):
+            self.status.showMessage("Select an image first")
+            return False
+
+        try:
+            default_w = self._f(self.facade_w_edit, "Footprint width (m)")
+            default_h = self._f(self.facade_h_edit, "Footprint height (m)")
+            dpi = self._f(self.dpi_edit, "DPI")
+        except Exception:
+            default_w = 1.0
+            default_h = 1.0
+            dpi = 30.0
+        footprint_dialog = FootprintDialog(
+            self,
+            default_width_m=max(default_w, 0.001),
+            default_height_m=max(default_h, 0.001),
+        )
+        if footprint_dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            self.status.showMessage("Crop edit canceled")
+            return False
+
+        footprint_w_m = footprint_dialog.footprint_width_m
+        footprint_h_m = footprint_dialog.footprint_height_m
+
+        dialog = ImageCropDialog(
+            source_path,
+            self,
+            default_width_m=footprint_w_m,
+            default_height_m=footprint_h_m,
+            dpi=max(dpi, 0.001),
+        )
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            self.status.showMessage("Crop edit canceled")
+            return False
+
+        fit_mode = (
+            self.image_fit_mode_combo.currentText()
+            if hasattr(self, "image_fit_mode_combo")
+            else "Stretch/Squeeze"
+        )
+        fit_dialog = ImageFitDialog(
+            dialog.crop_path,
+            self,
+            footprint_w_m=footprint_w_m,
+            footprint_h_m=footprint_h_m,
+            dpi=max(dpi, 0.001),
+            fit_mode=fit_mode,
+        )
+        if fit_dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            self.status.showMessage("Fit edit canceled")
+            return False
+
+        self._apply_image_sizing_result(
+            source_path=source_path,
+            crop_path=dialog.crop_path,
+            footprint_w_m=footprint_w_m,
+            footprint_h_m=footprint_h_m,
+            fit_mode=fit_dialog.fit_mode,
+            source="edited",
+        )
         return True
 
     def browse_output(self):

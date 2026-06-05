@@ -109,6 +109,20 @@ class PreviewRenderMixin:
                 discrete_counts,
             )
 
+        layout_w_m = max(0.0, (grid.cols * pw) + max(0, grid.cols - 1) * spacing_m)
+        layout_h_m = max(0.0, (grid.rows * ph) + max(0, grid.rows - 1) * spacing_m)
+        outline_pen = QtGui.QPen(QtGui.QColor("#6B7280"))
+        outline_pen.setWidthF(1.5)
+        outline_pen.setStyle(QtCore.Qt.PenStyle.DashLine)
+        self.preview_scene.addRect(
+            0.0,
+            0.0,
+            layout_w_m * m_to_px,
+            layout_h_m * m_to_px,
+            pen=outline_pen,
+            brush=QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush),
+        )
+
         draw_size_legend(
             self.preview_scene,
             render_mode=render_mode,

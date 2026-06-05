@@ -30,7 +30,7 @@ class TabsMixin:
         tab = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(tab)
 
-        grp = QtWidgets.QGroupBox("Facade")
+        grp = QtWidgets.QGroupBox("Crop & Footprint")
         form = QtWidgets.QFormLayout(grp)
 
         self.facade_w_edit = QtWidgets.QLineEdit("8.0")
@@ -38,12 +38,19 @@ class TabsMixin:
         self.dpi_edit = QtWidgets.QLineEdit("30")
         self.offset_x_edit = QtWidgets.QLineEdit("0")
         self.offset_y_edit = QtWidgets.QLineEdit("0")
+        self.image_fit_mode_combo = QtWidgets.QComboBox()
+        self.image_fit_mode_combo.addItems(["Stretch/Squeeze", "Crop"])
+        self.image_fit_mode_combo.setCurrentText("Stretch/Squeeze")
+        self.edit_crop_button = QtWidgets.QPushButton("Edit Crop...")
+        self.edit_crop_button.clicked.connect(self.edit_crop)
 
-        form.addRow("Width (m):", self.facade_w_edit)
-        form.addRow("Height (m):", self.facade_h_edit)
+        form.addRow("Footprint W (m):", self.facade_w_edit)
+        form.addRow("Footprint H (m):", self.facade_h_edit)
+        form.addRow("Fit mode:", self.image_fit_mode_combo)
         form.addRow("DPI:", self.dpi_edit)
         form.addRow("Offset X (mm):", self.offset_x_edit)
         form.addRow("Offset Y (mm):", self.offset_y_edit)
+        form.addRow(self.edit_crop_button)
 
         self.move_image_checkbox = QtWidgets.QCheckBox("Move image (no halftone)")
         self.move_image_checkbox.setChecked(False)
