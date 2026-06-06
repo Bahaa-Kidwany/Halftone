@@ -199,7 +199,7 @@ def main() -> int:
 
         _apply_scenario(win, img_path, scenario)
         cfg = win._collect_pipeline_config()
-        panels, grid, _logs = win._build_panels_with_halftone_from_config(cfg, preview_mode=False)
+        panels, grid, _logs, _image_info = win._build_panels_with_halftone_from_config(cfg, preview_mode=False)
         current = {
             "grid": {"rows": int(grid.rows), "cols": int(grid.cols)},
             "metrics": _collect_metrics(panels),

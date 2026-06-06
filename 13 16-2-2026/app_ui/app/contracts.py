@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from image_processing import ImageFitInfo
 from panels import MountingSpec, PanelGrid
 
 
@@ -109,6 +110,7 @@ class PreviewResult:
     grid: PanelGrid | None = None
     logs: list[str] = field(default_factory=list)
     cfg: PipelineConfig | None = None
+    image_info: ImageFitInfo | None = None
 
 
 @dataclass(slots=True)

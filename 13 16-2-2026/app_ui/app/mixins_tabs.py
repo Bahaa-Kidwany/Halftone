@@ -38,15 +38,11 @@ class TabsMixin:
         self.dpi_edit = QtWidgets.QLineEdit("30")
         self.offset_x_edit = QtWidgets.QLineEdit("0")
         self.offset_y_edit = QtWidgets.QLineEdit("0")
-        self.image_fit_mode_combo = QtWidgets.QComboBox()
-        self.image_fit_mode_combo.addItems(["Stretch/Squeeze", "Crop"])
-        self.image_fit_mode_combo.setCurrentText("Stretch/Squeeze")
         self.edit_crop_button = QtWidgets.QPushButton("Edit Crop...")
         self.edit_crop_button.clicked.connect(self.edit_crop)
 
         form.addRow("Footprint W (m):", self.facade_w_edit)
         form.addRow("Footprint H (m):", self.facade_h_edit)
-        form.addRow("Fit mode:", self.image_fit_mode_combo)
         form.addRow("DPI:", self.dpi_edit)
         form.addRow("Offset X (mm):", self.offset_x_edit)
         form.addRow("Offset Y (mm):", self.offset_y_edit)
@@ -128,9 +124,6 @@ class TabsMixin:
 
         self.edge_margin_edit = QtWidgets.QLineEdit("10")  # mm
 
-        self.fast_preview_checkbox = QtWidgets.QCheckBox("Fast preview (crop)")
-        self.fast_preview_checkbox.setChecked(False)
-
         self.size_step_combo = QtWidgets.QComboBox()
         self.size_step_combo.addItems(["Free", "1.0 mm", "2.0 mm", "Custom"])
         self.size_step_combo.currentTextChanged.connect(self.on_size_step_mode_changed)
@@ -166,7 +159,6 @@ class TabsMixin:
         form.addRow("Shape strategy:", self.shape_strategy_combo)
         form.addRow("Solid:", solid_layout)
         form.addRow("Edge margin (mm):", self.edge_margin_edit)
-        form.addRow(self.fast_preview_checkbox)
         form.addRow("Size step:", self.size_step_combo)
         form.addRow("Custom step (mm):", self.size_step_custom_edit)
 

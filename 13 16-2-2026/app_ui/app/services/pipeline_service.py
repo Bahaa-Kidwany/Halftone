@@ -4,8 +4,15 @@ import hashlib
 import json
 import os
 import time
+from typing import Any
 
-from image_processing import load_and_fit_image_to_facade
+from PIL import Image
+from image_processing import (
+    DEFAULT_PREVIEW_MAX_PIXELS,
+    ImageFitInfo,
+    load_and_fit_image_to_facade,
+)
+from halftone_core import OperationCancelled
 from panels import (
     Flange,
     PanelGrid,
@@ -20,6 +27,7 @@ from app_ui.app.services.halftone_modes import (
     ModeResolver,
 )
 from app_ui.app.services.constraint_validator import validate_and_apply
+from preview_performance import GrayImageSampler
 
 
 def _signature_value(value):
@@ -59,6 +67,90 @@ def panel_thickness_m(app) -> float:
     return thickness_mm / 1000.0
 
 
+def _format_pixels(value: int) -> str:
+    return f"{int(value):,}"
+
+
+def _cancel_requested(cancelled) -> bool:
+    if cancelled is None:
+        return False
+    if callable(cancelled):
+        return bool(cancelled())
+    return bool(cancelled)
+
+
+def _preview_image_cache_key(cfg: PipelineConfig, preview_mode: bool) -> tuple[Any, ...]:
+    image_token = (False, 0, 0)
+    if cfg.img_path and os.path.isfile(cfg.img_path):
+        try:
+            stat = os.stat(cfg.img_path)
+            image_token = (
+                True,
+                int(getattr(stat, "st_mtime_ns", int(stat.st_mtime * 1e9))),
+                int(stat.st_size),
+            )
+        except OSError:
+            image_token = (True, 0, 0)
+    return (
+        preview_mode,
+        image_token,
+        str(cfg.img_path or ""),
+        float(cfg.facade_w_m),
+        float(cfg.facade_h_m),
+        float(cfg.dpi),
+        float(cfg.offset_x_m),
+        float(cfg.offset_y_m),
+        str(cfg.image_fit_mode or ""),
+        int(DEFAULT_PREVIEW_MAX_PIXELS if preview_mode else 0),
+    )
+
+
+def _load_facade_image_for_pipeline(
+    app,
+    cfg: PipelineConfig,
+    *,
+    preview_mode: bool,
+) -> tuple[Image.Image, ImageFitInfo, GrayImageSampler, bool, float]:
+    started = time.perf_counter()
+    cache_key = _preview_image_cache_key(cfg, preview_mode)
+    cached_key = getattr(app, "_preview_facade_image_cache_key", None)
+    cached_image = getattr(app, "_preview_facade_image_cache_image", None)
+    cached_info = getattr(app, "_preview_facade_image_cache_info", None)
+    cached_sampler = getattr(app, "_preview_facade_image_cache_sampler", None)
+    if (
+        app is not None
+        and cached_key == cache_key
+        and cached_image is not None
+        and cached_info is not None
+        and cached_sampler is not None
+    ):
+        return cached_image, cached_info, cached_sampler, True, 0.0
+
+    max_pixels = DEFAULT_PREVIEW_MAX_PIXELS if preview_mode else None
+    image, info = load_and_fit_image_to_facade(
+        cfg.img_path,
+        cfg.facade_w_m,
+        cfg.facade_h_m,
+        cfg.dpi,
+        cfg.offset_x_m,
+        cfg.offset_y_m,
+        cfg.image_fit_mode,
+        max_pixels=max_pixels,
+    )
+    sampler = GrayImageSampler(image)
+    if app is not None:
+        try:
+            app._preview_facade_image_cache_key = cache_key
+            app._preview_facade_image_cache_image = image
+            app._preview_facade_image_cache_info = info
+            app._preview_facade_image_cache_sampler = sampler
+        except Exception:
+            # Cache must never block rendering.
+            pass
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    return image, info, sampler, False, elapsed_ms
+
+
 def collect_pipeline_config(app) -> PipelineConfig:
     facade_w_m = app._f(app.facade_w_edit, "Facade width (m)")
     facade_h_m = app._f(app.facade_h_edit, "Facade height (m)")
@@ -91,11 +183,7 @@ def collect_pipeline_config(app) -> PipelineConfig:
     offset_y_mm = app._f(app.offset_y_edit, "Offset Y (mm)")
     offset_x_m = offset_x_mm / 1000.0
     offset_y_m = offset_y_mm / 1000.0
-    image_fit_mode = (
-        app.image_fit_mode_combo.currentText()
-        if hasattr(app, "image_fit_mode_combo")
-        else str(getattr(app, "_image_fit_mode", "Stretch/Squeeze"))
-    )
+    image_fit_mode = "Stretch/Squeeze"
 
     cell_size_mm = app._f(app.cell_size_edit, "Cell size (mm)")
     min_size_mm = app._f(app.min_size_edit, "Min size (mm)")
@@ -179,7 +267,8 @@ def collect_pipeline_config(app) -> PipelineConfig:
         edge_margin_m=edge_margin_m,
         size_step_mm=app._parse_size_step_mm(),
         solid_threshold=app.solid_threshold_slider.value() / 100.0,
-        fast_preview=app.fast_preview_checkbox.isChecked(),
+        # Preview and export always sample the same fitted image.
+        fast_preview=False,
         spacing_m=spacing_m,
         panel_thickness_m=panel_thickness_m(app),
         view_mode=app.view_mode,
@@ -245,13 +334,18 @@ def build_panels_geometry_only_from_config(cfg: PipelineConfig) -> tuple[list, P
 def build_panels_with_halftone_from_config(
     cfg: PipelineConfig,
     preview_mode: bool = False,
-) -> tuple[list, PanelGrid, list[str]]:
+    app=None,
+    cancelled=None,
+) -> tuple[list, PanelGrid, list[str], ImageFitInfo | None]:
     t0 = time.perf_counter()
     logs: list[str] = []
     if not cfg.img_path:
         raise ValueError("Please select an image first.")
     if not os.path.isfile(cfg.img_path):
         raise FileNotFoundError("Image file not found.")
+
+    if _cancel_requested(cancelled):
+        raise RuntimeError("Halftone generation canceled")
 
     mode_trace = ModeResolver().resolve(cfg)
     cfg.mode_effective = mode_trace.effective_mode
@@ -277,6 +371,9 @@ def build_panels_with_halftone_from_config(
         f"mode_system_v1={int(bool(cfg.feature_flag_mode_system_v1))}"
     )
 
+    if _cancel_requested(cancelled):
+        raise RuntimeError("Halftone generation canceled")
+
     mount_result = generate_mounting_features_for_panels(panels, cfg.mount_spec)
     if cfg.mount_spec.enabled:
         logs.append(
@@ -299,36 +396,65 @@ def build_panels_with_halftone_from_config(
     if min_size_mm > max_size_mm:
         raise ValueError("Min size must be less than or equal to max size.")
 
-    facade_img = load_and_fit_image_to_facade(
-        cfg.img_path,
-        cfg.facade_w_m,
-        cfg.facade_h_m,
-        cfg.dpi,
-        cfg.offset_x_m,
-        cfg.offset_y_m,
-        cfg.image_fit_mode,
+    facade_img, image_info, image_sampler, cache_hit, image_ms = _load_facade_image_for_pipeline(
+        app,
+        cfg,
+        preview_mode=preview_mode,
     )
-
-    if preview_mode and cfg.fast_preview:
-        w, h = facade_img.size
-        crop_box = (0, 0, int(w * 0.6), int(h * 0.6))
-        facade_img = facade_img.crop(crop_box)
+    if _cancel_requested(cancelled):
+        raise RuntimeError("Halftone generation canceled")
+    logs.append(
+        "Image -> "
+        f"source={_format_pixels(image_info.source_pixels)} px "
+        f"({image_info.source_width_px}x{image_info.source_height_px}), "
+        f"preview={_format_pixels(image_info.fitted_pixels)} px "
+        f"({image_info.fitted_width_px}x{image_info.fitted_height_px})"
+    )
+    if image_info.pixel_budget is not None:
+        logs.append(
+            "Pillow warning threshold -> "
+            f"{_format_pixels(image_info.pixel_budget)} px; "
+            f"actual fitted sampling image={_format_pixels(image_info.fitted_pixels)} px; "
+            "no resize or cap applied"
+        )
+    if image_info.decompression_bomb_threshold_exceeded:
+        logs.append(
+            "WARNING: image exceeds Pillow's decompression-bomb warning threshold "
+            f"(source={_format_pixels(image_info.source_pixels)} px, "
+            f"fitted={_format_pixels(image_info.fitted_pixels)} px, "
+            f"warning starts at={_format_pixels(DEFAULT_PREVIEW_MAX_PIXELS)} px). "
+            "The full fitted image is still used; this threshold does not limit export output."
+        )
+    logs.append(
+        "Image sampling -> "
+        f"cache_hit={int(cache_hit)}, integral={int(image_sampler.uses_integral_image)}, "
+        f"prepare_ms={image_ms:.1f}"
+    )
 
     logs.append("Generating halftone...")
     strategy = HalftoneStrategyRegistry().get(cfg.mode_effective)
-    run_report = strategy.generate(
-        facade_img=facade_img,
-        panels=panels,
-        cfg=cfg,
-        min_size_mm=min_size_mm,
-        max_size_mm=max_size_mm,
-    )
+    generation_started = time.perf_counter()
+    try:
+        run_report = strategy.generate(
+            facade_img=facade_img,
+            panels=panels,
+            cfg=cfg,
+            min_size_mm=min_size_mm,
+            max_size_mm=max_size_mm,
+            cancelled=cancelled,
+            image_sampler=image_sampler,
+        )
+    except OperationCancelled as exc:
+        raise RuntimeError("Halftone generation canceled") from exc
     logs.append(
         "Strategy -> "
-        f"id={run_report.strategy_id}, candidates={run_report.candidate_count}"
+        f"id={run_report.strategy_id}, candidates={run_report.candidate_count}, "
+        f"elapsed_ms={(time.perf_counter() - generation_started) * 1000.0:.1f}"
     )
     logs.append("Halftone generation done.")
-    validation = validate_and_apply(panels, cfg)
+    validation_started = time.perf_counter()
+    validation = validate_and_apply(panels, cfg, cancelled=cancelled)
+    validation_ms = (time.perf_counter() - validation_started) * 1000.0
     if cfg.safety_enabled:
         logs.append(
             "Safety -> "
@@ -347,9 +473,10 @@ def build_panels_with_halftone_from_config(
     logs.append(
         "Baseline metrics -> "
         f"panels={len(panels)}, holes={total_holes}, "
-        f"elapsed_ms={elapsed_ms:.1f}, preview_mode={int(bool(preview_mode))}"
+        f"elapsed_ms={elapsed_ms:.1f}, validation_ms={validation_ms:.1f}, "
+        f"preview_mode={int(bool(preview_mode))}"
     )
-    return panels, grid, logs
+    return panels, grid, logs, image_info
 
 
 def build_panel_boxes_from_fold_meta(

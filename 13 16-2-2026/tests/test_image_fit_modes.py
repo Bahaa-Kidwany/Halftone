@@ -20,14 +20,14 @@ def test_stretch_and_crop_fit_modes(tmp_path):
     src = tmp_path / "source.png"
     _make_source_image(src)
 
-    stretch = load_and_fit_image_to_facade(
+    stretch, stretch_info = load_and_fit_image_to_facade(
         str(src),
         facade_w_m=0.1,
         facade_h_m=0.1,
         dpi=10,
         fit_mode="Stretch/Squeeze",
     )
-    crop = load_and_fit_image_to_facade(
+    crop, crop_info = load_and_fit_image_to_facade(
         str(src),
         facade_w_m=0.1,
         facade_h_m=0.1,
@@ -42,6 +42,69 @@ def test_stretch_and_crop_fit_modes(tmp_path):
     assert crop.getpixel((38, 19)) < 220
     assert crop.getpixel((0, 19)) > stretch.getpixel((0, 19)) + 10
     assert crop.getpixel((38, 19)) < stretch.getpixel((38, 19)) - 10
+    assert stretch_info.source_pixels == crop_info.source_pixels == 8
+    assert stretch_info.capped is False
+    assert crop_info.capped is False
+
+
+def test_preview_pixel_budget_reports_without_downscaling(tmp_path):
+    from image_processing import DEFAULT_PREVIEW_MAX_PIXELS, load_and_fit_image_to_facade
+
+    src = tmp_path / "source.png"
+    _make_source_image(src)
+
+    preview, info = load_and_fit_image_to_facade(
+        str(src),
+        facade_w_m=0.1,
+        facade_h_m=0.1,
+        dpi=10,
+        fit_mode="Stretch/Squeeze",
+        max_pixels=DEFAULT_PREVIEW_MAX_PIXELS,
+    )
+
+    assert preview.size == (39, 39)
+    assert info.capped is False
+    assert info.pixel_budget == DEFAULT_PREVIEW_MAX_PIXELS
+    assert info.fitted_pixels == preview.size[0] * preview.size[1]
+
+
+def test_compose_image_in_footprint_clips_and_fills_white():
+    from image_processing import compose_image_in_footprint
+
+    source = Image.new("RGB", (2, 2), (200, 10, 20))
+    result = compose_image_in_footprint(
+        source,
+        output_size=(6, 4),
+        destination_rect=(-2, 1, 4, 2),
+    )
+
+    assert result.size == (6, 4)
+    assert result.getpixel((0, 1)) == (200, 10, 20)
+    assert result.getpixel((1, 2)) == (200, 10, 20)
+    assert result.getpixel((2, 1)) == (255, 255, 255)
+    assert result.getpixel((5, 3)) == (255, 255, 255)
+
+
+def test_compose_image_in_footprint_stretches_axes_independently():
+    from image_processing import compose_image_in_footprint
+
+    source = Image.new("RGB", (2, 1))
+    source.putpixel((0, 0), (0, 0, 0))
+    source.putpixel((1, 0), (255, 255, 255))
+
+    result = compose_image_in_footprint(
+        source,
+        output_size=(8, 6),
+        destination_rect=(1, 2, 6, 2),
+    )
+
+    assert result.size == (8, 6)
+    assert result.getpixel((0, 2)) == (255, 255, 255)
+    assert result.getpixel((1, 2))[0] < 30
+    assert result.getpixel((6, 2))[0] > 225
+    assert result.getpixel((7, 2)) == (255, 255, 255)
+    assert result.getpixel((3, 1)) == (255, 255, 255)
+    assert result.getpixel((3, 4)) == (255, 255, 255)
 
 
 def test_panel_grid_scales_with_final_footprint(mock_app):

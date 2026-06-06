@@ -1,11 +1,11 @@
 from typing import List, Literal
 
 import math
-import numpy as np
 from PIL import Image
 
 from image_processing import meters_to_pixels
 from panels import PanelData, HalftoneShape
+from preview_performance import GrayImageSampler
 
 CurveType = Literal["linear", "gamma", "s_curve"]
 GridMode = Literal["square", "staggered"]
@@ -14,6 +14,18 @@ ShapeStrategy = Literal["single", "by_brightness", "random"]
 
 def _clamp(v: float, v_min: float, v_max: float) -> float:
     return max(v_min, min(v_max, v))
+
+
+class OperationCancelled(RuntimeError):
+    pass
+
+
+def _cancel_requested(cancelled) -> bool:
+    if cancelled is None:
+        return False
+    if callable(cancelled):
+        return bool(cancelled())
+    return bool(cancelled)
 
 
 def gray_to_normalized(g: float) -> float:
@@ -193,6 +205,8 @@ def generate_halftone_for_facade(
     edge_margin_m: float = 0.0,
     size_step_mm: float = 0.0,
     solid_threshold: float = 1.0,
+    cancelled=None,
+    image_sampler: GrayImageSampler | None = None,
 ) -> None:
     """
     يبني الهالف تون على كامل الواجهة، ويملأ panel.shapes لكل لوح.
@@ -220,7 +234,7 @@ def generate_halftone_for_facade(
     cell_w_px = max(1, meters_to_pixels(cell_size_m, dpi))
     cell_h_px = cell_w_px
 
-    arr = np.array(facade_img, dtype=np.uint8)
+    sampler = image_sampler or GrayImageSampler(facade_img)
 
     if grid_mode == "staggered":
         grid_iter = _generate_grid_indices_staggered(
@@ -238,14 +252,15 @@ def generate_halftone_for_facade(
     solid_threshold = _clamp(solid_threshold, 0.0, 1.0)
 
     for row_start, col_start in grid_iter:
+        if _cancel_requested(cancelled):
+            raise OperationCancelled("Halftone generation canceled")
         row_end = min(facade_h_px, row_start + cell_h_px)
         col_end = min(facade_w_px, col_start + cell_w_px)
 
-        cell = arr[row_start:row_end, col_start:col_end]
-        if cell.size == 0:
+        if row_end <= row_start or col_end <= col_start:
             continue
 
-        g = float(cell.mean())
+        g = sampler.mean(col_start, row_start, col_end, row_end)
 
         # تطبيق عتبة المصمت
         t_norm = gray_to_normalized(g)

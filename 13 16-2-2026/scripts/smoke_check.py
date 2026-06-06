@@ -70,7 +70,7 @@ def main() -> int:
         # Smoke 1: preview pipeline with image.
         _configure_defaults(win, img_path)
         cfg = win._collect_pipeline_config()
-        panels, grid, _logs = win._build_panels_with_halftone_from_config(cfg, preview_mode=True)
+        panels, grid, _logs, _image_info = win._build_panels_with_halftone_from_config(cfg, preview_mode=True)
         win._render_preview_scene(panels, grid, cfg)
         if not win.preview_scene.items():
             raise RuntimeError("Preview scene should not be empty with image scenario.")

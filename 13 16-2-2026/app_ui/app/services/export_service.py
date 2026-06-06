@@ -57,7 +57,7 @@ def build_3d_scene_payload(app, cfg: PipelineConfig, token) -> dict[str, Any]:
             grid = cached_grid
             logs.append("3D view: reused cached full-detail data.")
         else:
-            panels, grid, build_logs = app._build_panels_with_halftone_from_config(
+            panels, grid, build_logs, _image_info = app._build_panels_with_halftone_from_config(
                 cfg,
                 preview_mode=False,
             )
@@ -139,12 +139,16 @@ def run_export_job(app, req: ExportRequest, token) -> ExportResult:
     is_production = profile_norm.startswith("prod")
 
     cfg_for_export = dataclasses.replace(req.cfg)
-    cfg_for_export.safety_enabled = True
-    cfg_for_export.safety_policy = "Fail" if is_production else "Warn"
+    if is_production:
+        # Production may block unsafe geometry, but it must not silently
+        # generate a pattern different from the preview.
+        cfg_for_export.safety_enabled = True
+        cfg_for_export.safety_policy = "Fail"
 
-    panels, _grid, logs = app._build_panels_with_halftone_from_config(
+    panels, _grid, logs, _image_info = app._build_panels_with_halftone_from_config(
         cfg_for_export,
         preview_mode=False,
+        cancelled=lambda: token.cancelled,
     )
     if token.cancelled:
         return ExportResult(cancelled=True)
@@ -160,7 +164,11 @@ def run_export_job(app, req: ExportRequest, token) -> ExportResult:
     # Export session validation artifact (always generated for traceability).
     report_cfg = dataclasses.replace(cfg_for_export)
     report_cfg.safety_policy = "Warn"
-    report = validate_and_apply(panels, report_cfg)
+    report = validate_and_apply(
+        panels,
+        report_cfg,
+        cancelled=lambda: token.cancelled,
+    )
     report_payload = {
         "profile": cfg_for_export.export_validation_profile,
         "policy_for_export": cfg_for_export.safety_policy,

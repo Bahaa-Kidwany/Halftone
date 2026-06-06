@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from math import pi, sqrt
+from math import floor, pi, sqrt
 
 
 @dataclass(slots=True)
@@ -23,6 +23,19 @@ class ValidationResult:
     blocked: bool = False
 
 
+def _cancel_requested(cancelled) -> bool:
+    if cancelled is None:
+        return False
+    if callable(cancelled):
+        return bool(cancelled())
+    return bool(cancelled)
+
+
+def _check_cancelled(cancelled) -> None:
+    if _cancel_requested(cancelled):
+        raise RuntimeError("Safety validation canceled")
+
+
 def _shape_radius_m(shape, kerf_m: float) -> float:
     return max(0.0, (float(shape.size_m) + max(0.0, kerf_m)) * 0.5)
 
@@ -38,7 +51,7 @@ def _mount_radius_m(feature) -> float:
     return max(0.0, float(feature.tab_w_m) * 0.5, float(feature.tab_h_m) * 0.5)
 
 
-def _violations_for_panel(panel, cfg) -> list[ValidationIssue]:
+def _violations_for_panel(panel, cfg, cancelled=None) -> list[ValidationIssue]:
     out: list[ValidationIssue] = []
     shapes = panel.shapes
     net = panel.net_rect
@@ -48,7 +61,9 @@ def _violations_for_panel(panel, cfg) -> list[ValidationIssue]:
     edge_clear_m = max(0.0, float(cfg.edge_margin_m))
 
     # Edge and size checks.
-    for s in shapes:
+    for shape_index, s in enumerate(shapes):
+        if shape_index % 256 == 0:
+            _check_cancelled(cancelled)
         sid = id(s)
         r = _shape_radius_m(s, kerf_m)
         left_ok = (s.x_m - r) >= (net.x_m + edge_clear_m)
@@ -77,30 +92,47 @@ def _violations_for_panel(panel, cfg) -> list[ValidationIssue]:
                 )
             )
 
-    # Hole spacing check.
-    for i in range(len(shapes)):
-        a = shapes[i]
-        ra = _shape_radius_m(a, kerf_m)
-        for j in range(i + 1, len(shapes)):
-            b = shapes[j]
-            rb = _shape_radius_m(b, kerf_m)
-            dx = float(a.x_m) - float(b.x_m)
-            dy = float(a.y_m) - float(b.y_m)
-            d = sqrt(dx * dx + dy * dy)
-            if d + 1e-12 < (ra + rb + min_web_m):
-                out.append(
-                    ValidationIssue(
-                        rule="min_web",
-                        panel_row=panel.row,
-                        panel_col=panel.col,
-                        message="Hole spacing below minimum web distance.",
-                        shape_ids=[id(a), id(b)],
-                    )
+    # Hole spacing check. Spatial buckets preserve the exact distance test
+    # while avoiding an O(n^2) scan for dense previews.
+    radii = [_shape_radius_m(shape, kerf_m) for shape in shapes]
+    max_radius_m = max(radii, default=0.0)
+    bucket_size_m = max(1e-9, (2.0 * max_radius_m) + min_web_m)
+    buckets: dict[tuple[int, int], list[int]] = {}
+    for i, a in enumerate(shapes):
+        if i % 256 == 0:
+            _check_cancelled(cancelled)
+        bucket_x = floor(float(a.x_m) / bucket_size_m)
+        bucket_y = floor(float(a.y_m) / bucket_size_m)
+        ra = radii[i]
+        for offset_y in (-1, 0, 1):
+            for offset_x in (-1, 0, 1):
+                candidate_ids = buckets.get(
+                    (bucket_x + offset_x, bucket_y + offset_y),
+                    (),
                 )
+                for j in candidate_ids:
+                    b = shapes[j]
+                    rb = radii[j]
+                    dx = float(a.x_m) - float(b.x_m)
+                    dy = float(a.y_m) - float(b.y_m)
+                    d = sqrt(dx * dx + dy * dy)
+                    if d + 1e-12 < (ra + rb + min_web_m):
+                        out.append(
+                            ValidationIssue(
+                                rule="min_web",
+                                panel_row=panel.row,
+                                panel_col=panel.col,
+                                message="Hole spacing below minimum web distance.",
+                                shape_ids=[id(b), id(a)],
+                            )
+                        )
+        buckets.setdefault((bucket_x, bucket_y), []).append(i)
 
     # Mounting keepout check.
     if keepout_m > 0.0 and getattr(panel, "mount_features", None):
-        for s in shapes:
+        for shape_index, s in enumerate(shapes):
+            if shape_index % 256 == 0:
+                _check_cancelled(cancelled)
             sid = id(s)
             rs = _shape_radius_m(s, kerf_m)
             for m in panel.mount_features:
@@ -122,7 +154,9 @@ def _violations_for_panel(panel, cfg) -> list[ValidationIssue]:
     # Panel open-area ratio.
     net_area = max(1e-12, float(net.w_m) * float(net.h_m))
     open_area = 0.0
-    for s in shapes:
+    for shape_index, s in enumerate(shapes):
+        if shape_index % 256 == 0:
+            _check_cancelled(cancelled)
         r = _shape_radius_m(s, kerf_m)
         open_area += pi * r * r
     ratio = open_area / net_area
@@ -140,18 +174,21 @@ def _violations_for_panel(panel, cfg) -> list[ValidationIssue]:
     return out
 
 
-def _evaluate_all(panels: list, cfg) -> list[ValidationIssue]:
+def _evaluate_all(panels: list, cfg, cancelled=None) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
     for panel in panels:
-        issues.extend(_violations_for_panel(panel, cfg))
+        _check_cancelled(cancelled)
+        issues.extend(_violations_for_panel(panel, cfg, cancelled))
     return issues
 
 
-def _remove_by_shape_ids(panels: list, shape_ids: set[int]) -> int:
+def _remove_by_shape_ids(panels: list, shape_ids: set[int], cancelled=None) -> int:
     removed = 0
     for panel in panels:
         keep = []
-        for s in panel.shapes:
+        for shape_index, s in enumerate(panel.shapes):
+            if shape_index % 256 == 0:
+                _check_cancelled(cancelled)
             if id(s) in shape_ids:
                 removed += 1
                 continue
@@ -160,24 +197,32 @@ def _remove_by_shape_ids(panels: list, shape_ids: set[int]) -> int:
     return removed
 
 
-def _shrink_by_shape_ids(panels: list, shape_ids: set[int], factor: float = 0.9) -> int:
+def _shrink_by_shape_ids(
+    panels: list,
+    shape_ids: set[int],
+    factor: float = 0.9,
+    cancelled=None,
+) -> int:
     touched = 0
     for panel in panels:
-        for s in panel.shapes:
+        for shape_index, s in enumerate(panel.shapes):
+            if shape_index % 256 == 0:
+                _check_cancelled(cancelled)
             if id(s) in shape_ids:
                 s.size_m = max(0.0, float(s.size_m) * factor)
                 touched += 1
     return touched
 
 
-def validate_and_apply(panels: list, cfg) -> ValidationResult:
+def validate_and_apply(panels: list, cfg, cancelled=None) -> ValidationResult:
     policy = str(getattr(cfg, "safety_policy", "Warn") or "Warn")
     result = ValidationResult(policy=policy)
 
     if not bool(getattr(cfg, "safety_enabled", False)):
         return result
 
-    issues = _evaluate_all(panels, cfg)
+    _check_cancelled(cancelled)
+    issues = _evaluate_all(panels, cfg, cancelled)
     if not issues:
         return result
 
@@ -196,8 +241,8 @@ def validate_and_apply(panels: list, cfg) -> ValidationResult:
         ids: set[int] = set()
         for v in issues:
             ids.update(v.shape_ids)
-        result.removed_count = _remove_by_shape_ids(panels, ids)
-        result.violations = _evaluate_all(panels, cfg)
+        result.removed_count = _remove_by_shape_ids(panels, ids, cancelled)
+        result.violations = _evaluate_all(panels, cfg, cancelled)
         result.warnings = [f"Removed {result.removed_count} unsafe holes."]
         return result
 
@@ -211,8 +256,13 @@ def validate_and_apply(panels: list, cfg) -> ValidationResult:
             ids.update(v.shape_ids)
         if not ids:
             break
-        total_shrunk += _shrink_by_shape_ids(panels, ids, factor=0.9)
-        pending = _evaluate_all(panels, cfg)
+        total_shrunk += _shrink_by_shape_ids(
+            panels,
+            ids,
+            factor=0.9,
+            cancelled=cancelled,
+        )
+        pending = _evaluate_all(panels, cfg, cancelled)
         if not pending:
             break
     result.shrunk_count = total_shrunk
@@ -220,12 +270,11 @@ def validate_and_apply(panels: list, cfg) -> ValidationResult:
         ids: set[int] = set()
         for v in pending:
             ids.update(v.shape_ids)
-        result.removed_count = _remove_by_shape_ids(panels, ids)
-        pending = _evaluate_all(panels, cfg)
+        result.removed_count = _remove_by_shape_ids(panels, ids, cancelled)
+        pending = _evaluate_all(panels, cfg, cancelled)
     result.violations = pending
     result.warnings = [
         f"Shrunk {result.shrunk_count} holes.",
         f"Removed {result.removed_count} holes after shrink pass.",
     ]
     return result
-

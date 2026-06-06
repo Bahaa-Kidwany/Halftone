@@ -3,12 +3,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-import numpy as np
 from PIL import Image
 
-from halftone_core import apply_tone_curve, generate_halftone_for_facade, gray_to_normalized, gray_to_size
+from halftone_core import (
+    OperationCancelled,
+    apply_tone_curve,
+    generate_halftone_for_facade,
+    gray_to_normalized,
+    gray_to_size,
+)
 from image_processing import meters_to_pixels
 from panels import HalftoneShape
+from preview_performance import GrayImageSampler
 
 
 @dataclass(slots=True)
@@ -35,6 +41,14 @@ class ModeDecisionTrace:
     reason: str
 
 
+def _cancel_requested(cancelled) -> bool:
+    if cancelled is None:
+        return False
+    if callable(cancelled):
+        return bool(cancelled())
+    return bool(cancelled)
+
+
 class HalftoneStrategy(Protocol):
     strategy_id: str
 
@@ -46,6 +60,8 @@ class HalftoneStrategy(Protocol):
         cfg,
         min_size_mm: float,
         max_size_mm: float,
+        cancelled=None,
+        image_sampler: GrayImageSampler | None = None,
     ) -> HalftoneRunReport:
         ...
 
@@ -61,6 +77,8 @@ class GridVariableSizeStrategy:
         cfg,
         min_size_mm: float,
         max_size_mm: float,
+        cancelled=None,
+        image_sampler: GrayImageSampler | None = None,
     ) -> HalftoneRunReport:
         generate_halftone_for_facade(
             facade_img=facade_img,
@@ -80,6 +98,8 @@ class GridVariableSizeStrategy:
             edge_margin_m=cfg.edge_margin_m,
             size_step_mm=cfg.size_step_mm,
             solid_threshold=cfg.solid_threshold,
+            cancelled=cancelled,
+            image_sampler=image_sampler,
         )
         candidate_count = sum(len(p.shapes) for p in panels)
         return HalftoneRunReport(
@@ -140,6 +160,8 @@ class SmoothPhotoStrategy:
         cfg,
         min_size_mm: float,
         max_size_mm: float,
+        cancelled=None,
+        image_sampler: GrayImageSampler | None = None,
     ) -> HalftoneRunReport:
         if cfg.facade_w_m <= 0 or cfg.facade_h_m <= 0:
             raise ValueError("Facade width/height must be greater than 0.")
@@ -152,7 +174,7 @@ class SmoothPhotoStrategy:
         cell_px = max(1, meters_to_pixels(cfg.cell_size_m, cfg.dpi))
         px_to_m_x = cfg.facade_w_m / float(w_px)
         px_to_m_y = cfg.facade_h_m / float(h_px)
-        arr = np.array(facade_img, dtype=np.uint8)
+        sampler = image_sampler or GrayImageSampler(facade_img)
         rows = max(1, (h_px + cell_px - 1) // cell_px)
         cols = max(1, (w_px + cell_px - 1) // cell_px)
 
@@ -162,7 +184,11 @@ class SmoothPhotoStrategy:
         jitter_amp = 0.42 * float(cell_px)
 
         for r in range(rows):
+            if _cancel_requested(cancelled):
+                raise OperationCancelled("Halftone generation canceled")
             for c in range(cols):
+                if _cancel_requested(cancelled) and c % 4 == 0:
+                    raise OperationCancelled("Halftone generation canceled")
                 base_x = (c + 0.5) * cell_px
                 base_y = (r + 0.5) * cell_px
                 jx = (self._hash01(r, c, 11) - 0.5) * 2.0 * jitter_amp
@@ -177,10 +203,9 @@ class SmoothPhotoStrategy:
                 x1 = min(w_px, ix + s + 1)
                 y0 = max(0, iy - s)
                 y1 = min(h_px, iy + s + 1)
-                patch = arr[y0:y1, x0:x1]
-                if patch.size == 0:
+                if x1 <= x0 or y1 <= y0:
                     continue
-                g = float(patch.mean())
+                g = sampler.mean(x0, y0, x1, y1)
 
                 t_norm = gray_to_normalized(g)
                 if solid_threshold < 1.0 and t_norm >= solid_threshold:
@@ -312,6 +337,8 @@ class ExactToneStrategy:
         cfg,
         min_size_mm: float,
         max_size_mm: float,
+        cancelled=None,
+        image_sampler: GrayImageSampler | None = None,
     ) -> HalftoneRunReport:
         if cfg.facade_w_m <= 0 or cfg.facade_h_m <= 0:
             raise ValueError("Facade width/height must be greater than 0.")
@@ -324,22 +351,25 @@ class ExactToneStrategy:
         cell_px = max(1, meters_to_pixels(cfg.cell_size_m, cfg.dpi))
         px_to_m_x = cfg.facade_w_m / float(w_px)
         px_to_m_y = cfg.facade_h_m / float(h_px)
-        arr = np.array(facade_img, dtype=np.uint8)
+        sampler = image_sampler or GrayImageSampler(facade_img)
         rows = max(1, (h_px + cell_px - 1) // cell_px)
         cols = max(1, (w_px + cell_px - 1) // cell_px)
         solid_threshold = self._clamp(float(cfg.solid_threshold), 0.0, 1.0)
         allowed_sizes_m = self._allowed_sizes_m(min_size_mm, max_size_mm, float(cfg.size_step_mm))
 
         for r in range(rows):
+            if _cancel_requested(cancelled):
+                raise OperationCancelled("Halftone generation canceled")
             y0 = r * cell_px
             y1 = min(h_px, y0 + cell_px)
             for c in range(cols):
+                if _cancel_requested(cancelled) and c % 4 == 0:
+                    raise OperationCancelled("Halftone generation canceled")
                 x0 = c * cell_px
                 x1 = min(w_px, x0 + cell_px)
-                cell = arr[y0:y1, x0:x1]
-                if cell.size == 0:
+                if x1 <= x0 or y1 <= y0:
                     continue
-                g = float(cell.mean())
+                g = sampler.mean(x0, y0, x1, y1)
                 t_norm = gray_to_normalized(g)
                 if solid_threshold < 1.0 and t_norm >= solid_threshold:
                     continue

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 import os
 import tempfile
 import uuid
@@ -7,7 +8,7 @@ import uuid
 from PIL import Image, ImageOps
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from image_processing import load_and_fit_image_to_facade, meters_to_pixels
+from image_processing import compose_image_in_footprint, meters_to_pixels
 
 
 IMAGE_FILE_FILTER = "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"
@@ -149,31 +150,90 @@ class FootprintDialog(QtWidgets.QDialog):
         super().accept()
 
 
-class CropRectItem(QtWidgets.QGraphicsRectItem):
-    _HANDLE = 8.0
-    _MIN_SIZE = 1.0
+@dataclass(frozen=True, slots=True)
+class ImagePlacementState:
+    source_path: str
+    x_ratio: float
+    y_ratio: float
+    width_ratio: float
+    height_ratio: float
+    footprint_width_m: float
+    footprint_height_m: float
 
-    def __init__(self, image_rect: QtCore.QRectF, on_changed=None):
+
+class ImagePlacementItem(QtWidgets.QGraphicsItem):
+    def __init__(
+        self,
+        color_pixmap: QtGui.QPixmap,
+        grayscale_pixmap: QtGui.QPixmap,
+        footprint_rect: QtCore.QRectF,
+        workspace_rect: QtCore.QRectF,
+        on_changed=None,
+    ):
         super().__init__()
-        self.image_rect = QtCore.QRectF(image_rect)
+        self.color_pixmap = color_pixmap
+        self.grayscale_pixmap = grayscale_pixmap
+        self.footprint_rect = QtCore.QRectF(footprint_rect)
+        self.workspace_rect = QtCore.QRectF(workspace_rect)
         self.on_changed = on_changed
+        self._width = 1.0
+        self._height = 1.0
+        self._handle = max(6.0, min(footprint_rect.width(), footprint_rect.height()) * 0.025)
+        self._min_size = max(12.0, min(footprint_rect.width(), footprint_rect.height()) * 0.06)
         self._drag_mode = ""
         self._press_scene_pos = QtCore.QPointF()
         self._press_scene_rect = QtCore.QRectF()
         self.setAcceptHoverEvents(True)
         self.setFlag(QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
-        self.setBrush(QtGui.QColor(56, 132, 255, 45))
-        pen = QtGui.QPen(QtGui.QColor("#1B65D8"))
-        pen.setWidth(3)
-        self.setPen(pen)
-        self.setZValue(10)
+        self.setZValue(5)
+
+    def boundingRect(self) -> QtCore.QRectF:
+        margin = self._handle * 0.75
+        return QtCore.QRectF(
+            -margin,
+            -margin,
+            self._width + margin * 2.0,
+            self._height + margin * 2.0,
+        )
+
+    def image_rect(self) -> QtCore.QRectF:
+        return QtCore.QRectF(0.0, 0.0, self._width, self._height)
+
+    def scene_image_rect(self) -> QtCore.QRectF:
+        return QtCore.QRectF(self.pos().x(), self.pos().y(), self._width, self._height)
+
+    def set_scene_rect(self, rect: QtCore.QRectF) -> None:
+        rect = rect.normalized()
+        width = max(self._min_size, rect.width())
+        height = max(self._min_size, rect.height())
+        self.prepareGeometryChange()
+        self._width = width
+        self._height = height
+        self.setPos(rect.left(), rect.top())
+        self.update()
+        if self.on_changed is not None:
+            self.on_changed()
+
+    def _handle_points(self) -> list[QtCore.QPointF]:
+        rect = self.image_rect()
+        return [
+            rect.topLeft(),
+            QtCore.QPointF(rect.center().x(), rect.top()),
+            rect.topRight(),
+            QtCore.QPointF(rect.right(), rect.center().y()),
+            rect.bottomRight(),
+            QtCore.QPointF(rect.center().x(), rect.bottom()),
+            rect.bottomLeft(),
+            QtCore.QPointF(rect.left(), rect.center().y()),
+        ]
 
     def _hit_mode(self, pos: QtCore.QPointF) -> str:
-        rect = self.rect()
-        left = abs(pos.x() - rect.left()) <= self._HANDLE
-        right = abs(pos.x() - rect.right()) <= self._HANDLE
-        top = abs(pos.y() - rect.top()) <= self._HANDLE
-        bottom = abs(pos.y() - rect.bottom()) <= self._HANDLE
+        rect = self.image_rect()
+        tolerance = self._handle
+        left = abs(pos.x() - rect.left()) <= tolerance
+        right = abs(pos.x() - rect.right()) <= tolerance
+        top = abs(pos.y() - rect.top()) <= tolerance
+        bottom = abs(pos.y() - rect.bottom()) <= tolerance
         if top and left:
             return "top_left"
         if top and right:
@@ -182,19 +242,20 @@ class CropRectItem(QtWidgets.QGraphicsRectItem):
             return "bottom_left"
         if bottom and right:
             return "bottom_right"
-        if left:
+        if left and rect.top() <= pos.y() <= rect.bottom():
             return "left"
-        if right:
+        if right and rect.top() <= pos.y() <= rect.bottom():
             return "right"
-        if top:
+        if top and rect.left() <= pos.x() <= rect.right():
             return "top"
-        if bottom:
+        if bottom and rect.left() <= pos.x() <= rect.right():
             return "bottom"
         if rect.contains(pos):
             return "move"
         return ""
 
-    def _cursor_for_mode(self, mode: str) -> QtCore.Qt.CursorShape:
+    @staticmethod
+    def _cursor_for_mode(mode: str) -> QtCore.Qt.CursorShape:
         if mode in {"top_left", "bottom_right"}:
             return QtCore.Qt.CursorShape.SizeFDiagCursor
         if mode in {"top_right", "bottom_left"}:
@@ -207,26 +268,45 @@ class CropRectItem(QtWidgets.QGraphicsRectItem):
             return QtCore.Qt.CursorShape.SizeAllCursor
         return QtCore.Qt.CursorShape.ArrowCursor
 
-    def _set_scene_rect(self, scene_rect: QtCore.QRectF) -> None:
-        scene_rect = scene_rect.normalized()
-        scene_rect = scene_rect.intersected(self.image_rect)
-        if scene_rect.width() < self._MIN_SIZE:
-            scene_rect.setWidth(self._MIN_SIZE)
-        if scene_rect.height() < self._MIN_SIZE:
-            scene_rect.setHeight(self._MIN_SIZE)
-        if scene_rect.right() > self.image_rect.right():
-            scene_rect.moveRight(self.image_rect.right())
-        if scene_rect.bottom() > self.image_rect.bottom():
-            scene_rect.moveBottom(self.image_rect.bottom())
-        if scene_rect.left() < self.image_rect.left():
-            scene_rect.moveLeft(self.image_rect.left())
-        if scene_rect.top() < self.image_rect.top():
-            scene_rect.moveTop(self.image_rect.top())
-        self.prepareGeometryChange()
-        self.setPos(scene_rect.topLeft())
-        self.setRect(0.0, 0.0, scene_rect.width(), scene_rect.height())
-        if self.on_changed is not None:
-            self.on_changed()
+    def _clamp_move(self, rect: QtCore.QRectF) -> QtCore.QRectF:
+        visible = self._handle * 2.0
+        min_left = self.workspace_rect.left() - rect.width() + visible
+        max_left = self.workspace_rect.right() - visible
+        min_top = self.workspace_rect.top() - rect.height() + visible
+        max_top = self.workspace_rect.bottom() - visible
+        rect.moveLeft(max(min_left, min(max_left, rect.left())))
+        rect.moveTop(max(min_top, min(max_top, rect.top())))
+        return rect
+
+    def _resize_from_drag(self, delta: QtCore.QPointF) -> QtCore.QRectF:
+        rect = QtCore.QRectF(self._press_scene_rect)
+        mode = self._drag_mode
+        if mode in {"left", "right", "top", "bottom"}:
+            if mode == "left":
+                rect.setLeft(min(rect.right() - self._min_size, rect.left() + delta.x()))
+            elif mode == "right":
+                rect.setRight(max(rect.left() + self._min_size, rect.right() + delta.x()))
+            elif mode == "top":
+                rect.setTop(min(rect.bottom() - self._min_size, rect.top() + delta.y()))
+            else:
+                rect.setBottom(max(rect.top() + self._min_size, rect.bottom() + delta.y()))
+            return rect
+
+        anchor_x = rect.right() if "left" in mode else rect.left()
+        anchor_y = rect.bottom() if "top" in mode else rect.top()
+        dragged_x = rect.left() + delta.x() if "left" in mode else rect.right() + delta.x()
+        dragged_y = rect.top() + delta.y() if "top" in mode else rect.bottom() + delta.y()
+        width_from_x = abs(anchor_x - dragged_x)
+        height_from_y = abs(anchor_y - dragged_y)
+        scale_x = width_from_x / max(1e-9, rect.width())
+        scale_y = height_from_y / max(1e-9, rect.height())
+        scale = scale_x if abs(scale_x - 1.0) >= abs(scale_y - 1.0) else scale_y
+        scale = max(scale, self._min_size / rect.width(), self._min_size / rect.height())
+        width = rect.width() * scale
+        height = rect.height() * scale
+        left = anchor_x - width if "left" in mode else anchor_x
+        top = anchor_y - height if "top" in mode else anchor_y
+        return QtCore.QRectF(left, top, width, height)
 
     def hoverMoveEvent(self, event: QtWidgets.QGraphicsSceneHoverEvent) -> None:
         self.setCursor(self._cursor_for_mode(self._hit_mode(event.pos())))
@@ -235,56 +315,26 @@ class CropRectItem(QtWidgets.QGraphicsRectItem):
     def mousePressEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent) -> None:
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
             self._drag_mode = self._hit_mode(event.pos())
-            self._press_scene_pos = event.scenePos()
-            self._press_scene_rect = self.sceneBoundingRect()
-            self.setCursor(self._cursor_for_mode(self._drag_mode))
-            event.accept()
-            return
+            if self._drag_mode:
+                self._press_scene_pos = event.scenePos()
+                self._press_scene_rect = self.scene_image_rect()
+                self.setCursor(self._cursor_for_mode(self._drag_mode))
+                event.accept()
+                return
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent) -> None:
         if not self._drag_mode:
             super().mouseMoveEvent(event)
             return
-
         delta = event.scenePos() - self._press_scene_pos
-        rect = QtCore.QRectF(self._press_scene_rect)
         if self._drag_mode == "move":
+            rect = QtCore.QRectF(self._press_scene_rect)
             rect.translate(delta)
-            if rect.left() < self.image_rect.left():
-                rect.moveLeft(self.image_rect.left())
-            if rect.top() < self.image_rect.top():
-                rect.moveTop(self.image_rect.top())
-            if rect.right() > self.image_rect.right():
-                rect.moveRight(self.image_rect.right())
-            if rect.bottom() > self.image_rect.bottom():
-                rect.moveBottom(self.image_rect.bottom())
+            rect = self._clamp_move(rect)
         else:
-            if "left" in self._drag_mode:
-                rect.setLeft(rect.left() + delta.x())
-            if "right" in self._drag_mode:
-                rect.setRight(rect.right() + delta.x())
-            if "top" in self._drag_mode:
-                rect.setTop(rect.top() + delta.y())
-            if "bottom" in self._drag_mode:
-                rect.setBottom(rect.bottom() + delta.y())
-
-            rect.setLeft(max(rect.left(), self.image_rect.left()))
-            rect.setTop(max(rect.top(), self.image_rect.top()))
-            rect.setRight(min(rect.right(), self.image_rect.right()))
-            rect.setBottom(min(rect.bottom(), self.image_rect.bottom()))
-            if rect.width() < self._MIN_SIZE:
-                if "left" in self._drag_mode:
-                    rect.setLeft(rect.right() - self._MIN_SIZE)
-                else:
-                    rect.setRight(rect.left() + self._MIN_SIZE)
-            if rect.height() < self._MIN_SIZE:
-                if "top" in self._drag_mode:
-                    rect.setTop(rect.bottom() - self._MIN_SIZE)
-                else:
-                    rect.setBottom(rect.top() + self._MIN_SIZE)
-
-        self._set_scene_rect(rect)
+            rect = self._resize_from_drag(delta)
+        self.set_scene_rect(rect)
         event.accept()
 
     def mouseReleaseEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent) -> None:
@@ -295,60 +345,65 @@ class CropRectItem(QtWidgets.QGraphicsRectItem):
         super().mouseReleaseEvent(event)
 
     def paint(self, painter: QtGui.QPainter, option, widget=None) -> None:
-        super().paint(painter, option, widget)
-        rect = self.rect()
-        handle = self._HANDLE
-        points = [
-            rect.topLeft(),
-            QtCore.QPointF(rect.center().x(), rect.top()),
-            rect.topRight(),
-            QtCore.QPointF(rect.right(), rect.center().y()),
-            rect.bottomRight(),
-            QtCore.QPointF(rect.center().x(), rect.bottom()),
-            rect.bottomLeft(),
-            QtCore.QPointF(rect.left(), rect.center().y()),
-        ]
+        target = self.image_rect()
+        source = QtCore.QRectF(self.grayscale_pixmap.rect())
+        painter.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
+        painter.drawPixmap(target, self.grayscale_pixmap, source)
+
         painter.save()
+        painter.setClipRect(
+            self.mapRectFromScene(self.footprint_rect),
+            QtCore.Qt.ClipOperation.IntersectClip,
+        )
+        painter.drawPixmap(target, self.color_pixmap, QtCore.QRectF(self.color_pixmap.rect()))
+        painter.restore()
+
+        pen_width = max(1.0, self._handle * 0.16)
+        painter.setPen(QtGui.QPen(QtGui.QColor("#1B65D8"), pen_width))
+        painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        painter.drawRect(target)
         painter.setBrush(QtGui.QColor("#FFFFFF"))
-        painter.setPen(QtGui.QPen(QtGui.QColor("#1B65D8"), 1))
-        for point in points:
+        for point in self._handle_points():
             painter.drawRect(
                 QtCore.QRectF(
-                    point.x() - handle / 2.0,
-                    point.y() - handle / 2.0,
-                    handle,
-                    handle,
+                    point.x() - self._handle / 2.0,
+                    point.y() - self._handle / 2.0,
+                    self._handle,
+                    self._handle,
                 )
             )
-        painter.restore()
 
 
 class FootprintFrameItem(QtWidgets.QGraphicsRectItem):
     def __init__(self, rect: QtCore.QRectF, label: str = "Footprint"):
         super().__init__(rect)
-        self.setZValue(-10)
-        self.setBrush(QtGui.QColor(255, 255, 255, 18))
-        pen = QtGui.QPen(QtGui.QColor("#8CA0B3"))
+        self.setZValue(10)
+        self.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        pen = QtGui.QPen(QtGui.QColor("#F2C94C"))
         pen.setStyle(QtCore.Qt.PenStyle.DashLine)
-        pen.setWidthF(1.6)
+        pen.setWidthF(max(2.0, min(rect.width(), rect.height()) * 0.006))
         self.setPen(pen)
 
         self._label = QtWidgets.QGraphicsSimpleTextItem(label, self)
-        self._label.setBrush(QtGui.QBrush(QtGui.QColor("#A9B4C0")))
+        self._label.setBrush(QtGui.QBrush(QtGui.QColor("#F2C94C")))
         font = self._label.font()
-        font.setPointSizeF(max(7.0, font.pointSizeF() - 0.5))
+        font.setPointSizeF(max(8.0, font.pointSizeF()))
         self._label.setFont(font)
-        self._label.setPos(8.0, 4.0)
+        self._label.setFlag(
+            QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations,
+            True,
+        )
+        self._label.setPos(8.0, 6.0)
 
 
-def _qimage_from_grayscale_pil(img: Image.Image) -> QtGui.QImage:
-    gray = img.convert("L")
+def _qimage_from_pil(img: Image.Image) -> QtGui.QImage:
+    rgb = img.convert("RGB")
     qimage = QtGui.QImage(
-        gray.tobytes(),
-        gray.width,
-        gray.height,
-        gray.width,
-        QtGui.QImage.Format.Format_Grayscale8,
+        rgb.tobytes(),
+        rgb.width,
+        rgb.height,
+        rgb.width * 3,
+        QtGui.QImage.Format.Format_RGB888,
     )
     return qimage.copy()
 
@@ -397,29 +452,46 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
         default_width_m: float = 1.0,
         default_height_m: float = 1.0,
         dpi: float = 30.0,
+        placement_state: ImagePlacementState | None = None,
     ):
         super().__init__(parent)
-        self.setWindowTitle("Step 2: Crop image")
-        self.resize(900, 700)
+        self.setWindowTitle("Step 2: Position and resize image")
+        self.resize(760, 560)
         self.image_path = image_path
         self.crop_path = ""
+        self.placement_state: ImagePlacementState | None = None
+        self._restore_state = placement_state
         self._default_width_m = max(float(default_width_m), 0.001)
         self._default_height_m = max(float(default_height_m), 0.001)
         self._dpi = max(float(dpi), 0.001)
         self.footprint_width_m = self._default_width_m
         self.footprint_height_m = self._default_height_m
-        self.selected_width_m = self.footprint_width_m
-        self.selected_height_m = self.footprint_height_m
-        self.crop_width_m = self.footprint_width_m
-        self.crop_height_m = self.footprint_height_m
 
         self._image = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
         self._image_w, self._image_h = self._image.size
+        self._footprint_w_px = max(1, meters_to_pixels(self._default_width_m, self._dpi))
+        self._footprint_h_px = max(1, meters_to_pixels(self._default_height_m, self._dpi))
+        self.footprint_rect = QtCore.QRectF(
+            0.0,
+            0.0,
+            float(self._footprint_w_px),
+            float(self._footprint_h_px),
+        )
+        self.workspace_rect = self.footprint_rect.adjusted(
+            -self.footprint_rect.width() * 2.0,
+            -self.footprint_rect.height() * 2.0,
+            self.footprint_rect.width() * 2.0,
+            self.footprint_rect.height() * 2.0,
+        )
 
         root = QtWidgets.QVBoxLayout(self)
+        root.setContentsMargins(12, 12, 12, 12)
+        root.setSpacing(10)
 
         note = QtWidgets.QLabel(
-            "Crop is optional. The dashed frame shows the final footprint guide behind the image."
+            "Drag the image to position it. Drag side handles to stretch or squeeze it; "
+            "drag corner handles to resize proportionally. Only the area inside the "
+            "yellow footprint border will be used."
         )
         note.setWordWrap(True)
         note.setStyleSheet("QLabel { color: #4B5563; }")
@@ -433,40 +505,37 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
         )
         self.view.setDragMode(QtWidgets.QGraphicsView.DragMode.NoDrag)
         self.view.setBackgroundBrush(QtGui.QBrush(QtGui.QColor("#20242A")))
+        self.view.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        self.view.setSceneRect(self.workspace_rect)
         root.addWidget(self.view, 1)
 
-        self.image_rect = QtCore.QRectF(0, 0, self._image_w, self._image_h)
-        footprint_w_px = max(1.0, meters_to_pixels(self._default_width_m, self._dpi))
-        footprint_h_px = max(1.0, meters_to_pixels(self._default_height_m, self._dpi))
-        scene_rect = _scene_rect_for_items(
-            self.image_rect,
-            QtCore.QRectF(0.0, 0.0, footprint_w_px, footprint_h_px),
+        background = self.scene.addRect(
+            self.footprint_rect,
+            QtGui.QPen(QtCore.Qt.PenStyle.NoPen),
+            QtGui.QBrush(QtGui.QColor("#FFFFFF")),
         )
-        self.scene.setSceneRect(scene_rect)
+        background.setZValue(0)
+
+        color_qimage = _qimage_from_pil(self._image)
+        grayscale_qimage = _qimage_from_pil(ImageOps.grayscale(self._image))
+        self.image_item = ImagePlacementItem(
+            QtGui.QPixmap.fromImage(color_qimage),
+            QtGui.QPixmap.fromImage(grayscale_qimage),
+            self.footprint_rect,
+            self.workspace_rect,
+            on_changed=self._update_scene_bounds,
+        )
+        self.scene.addItem(self.image_item)
         self._add_footprint_frame(
             self.scene,
-            footprint_w_px,
-            footprint_h_px,
-            center=self.image_rect.center(),
+            self.footprint_rect.width(),
+            self.footprint_rect.height(),
+            center=self.footprint_rect.center(),
             label="Footprint",
         )
 
-        qimage = QtGui.QImage(
-            self._image.tobytes(),
-            self._image_w,
-            self._image_h,
-            self._image_w * 3,
-            QtGui.QImage.Format.Format_RGB888,
-        ).copy()
-        self.pixmap_item = self.scene.addPixmap(QtGui.QPixmap.fromImage(qimage))
-        self.pixmap_item.setZValue(5)
-        self.image_rect = QtCore.QRectF(0, 0, self._image_w, self._image_h)
-        self.crop_item = CropRectItem(self.image_rect, self._sync_fields_from_crop_rect)
-        self.scene.addItem(self.crop_item)
-        self.crop_item.setZValue(15)
-
-        self.full_image_button = QtWidgets.QPushButton("Use Full Image")
-        self.full_image_button.clicked.connect(self._use_full_image)
+        self.reset_button = QtWidgets.QPushButton("Reset Image")
+        self.reset_button.clicked.connect(self._reset_image)
 
         buttons = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.StandardButton.Ok
@@ -474,157 +543,91 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        buttons.addButton(self.full_image_button, QtWidgets.QDialogButtonBox.ButtonRole.ActionRole)
+        buttons.addButton(self.reset_button, QtWidgets.QDialogButtonBox.ButtonRole.ActionRole)
         root.addWidget(buttons)
 
-        self._init_crop_rect()
-        self._sync_fields_from_crop_rect()
-
-    def _init_crop_rect(self) -> None:
-        ratio = max(1e-9, float(self._default_width_m) / float(self._default_height_m))
-        crop_w = max(1.0, float(self._image_w) * 0.75)
-        crop_h = crop_w / ratio
-        if crop_h > float(self._image_h):
-            crop_h = max(1.0, float(self._image_h) * 0.75)
-            crop_w = crop_h * ratio
-        crop_w = min(crop_w, float(self._image_w))
-        crop_h = min(crop_h, float(self._image_h))
-        x = max(0.0, (float(self._image_w) - crop_w) / 2.0)
-        y = max(0.0, (float(self._image_h) - crop_h) / 2.0)
-        self.crop_item._set_scene_rect(QtCore.QRectF(x, y, crop_w, crop_h))
+        self._restore_or_reset_image()
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:
         super().showEvent(event)
+        screen = self.screen()
+        if screen is not None:
+            available = screen.availableGeometry()
+            self.resize(
+                min(self.width(), max(1, int(available.width() * 0.9))),
+                min(self.height(), max(1, int(available.height() * 0.9))),
+            )
         QtCore.QTimer.singleShot(0, self._fit_view)
 
     def _fit_view(self) -> None:
-        self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+        margin_x = self.footprint_rect.width() * 0.14
+        margin_y = self.footprint_rect.height() * 0.14
+        target = self.footprint_rect.adjusted(-margin_x, -margin_y, margin_x, margin_y)
+        self.view.fitInView(target, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
 
-    def _sync_fields_from_crop_rect(self) -> None:
-        rect = self.crop_item.sceneBoundingRect().intersected(self.image_rect)
-        self.crop_width_m = max(0.001, (rect.width() / self._dpi) * 0.0254)
-        self.crop_height_m = max(0.001, (rect.height() / self._dpi) * 0.0254)
+    def _default_image_rect(self) -> QtCore.QRectF:
+        scale = max(
+            self.footprint_rect.width() / max(1.0, float(self._image_w)),
+            self.footprint_rect.height() / max(1.0, float(self._image_h)),
+        )
+        width = float(self._image_w) * scale
+        height = float(self._image_h) * scale
+        return QtCore.QRectF(
+            self.footprint_rect.center().x() - width * 0.5,
+            self.footprint_rect.center().y() - height * 0.5,
+            width,
+            height,
+        )
 
-    def _use_full_image(self) -> None:
-        self.crop_item._set_scene_rect(self.image_rect)
-        self._sync_fields_from_crop_rect()
+    def _update_scene_bounds(self) -> None:
+        if not hasattr(self, "image_item"):
+            return
+        bounds = self.workspace_rect.united(self.image_item.scene_image_rect())
+        handle_margin = max(self.image_item._handle * 2.0, 12.0)
+        self.scene.setSceneRect(
+            bounds.adjusted(-handle_margin, -handle_margin, handle_margin, handle_margin)
+        )
+
+    def _restore_or_reset_image(self) -> None:
+        state = self._restore_state
+        if state is None or os.path.abspath(state.source_path) != os.path.abspath(self.image_path):
+            self._reset_image()
+            return
+        self.image_item.set_scene_rect(
+            QtCore.QRectF(
+                state.x_ratio * self.footprint_rect.width(),
+                state.y_ratio * self.footprint_rect.height(),
+                state.width_ratio * self.footprint_rect.width(),
+                state.height_ratio * self.footprint_rect.height(),
+            )
+        )
+
+    def _reset_image(self) -> None:
+        self.image_item.set_scene_rect(self._default_image_rect())
 
     def accept(self) -> None:
+        rect = self.image_item.scene_image_rect()
         try:
-            self._sync_fields_from_crop_rect()
+            output = compose_image_in_footprint(
+                self._image,
+                (self._footprint_w_px, self._footprint_h_px),
+                (rect.left(), rect.top(), rect.width(), rect.height()),
+            )
+            crop_dir = os.path.join(tempfile.gettempdir(), "halftone_image_crops")
+            os.makedirs(crop_dir, exist_ok=True)
+            self.crop_path = os.path.join(crop_dir, f"crop_{uuid.uuid4().hex}.png")
+            output.save(self.crop_path)
         except Exception as exc:
-            QtWidgets.QMessageBox.warning(self, "Invalid crop", str(exc))
+            QtWidgets.QMessageBox.warning(self, "Unable to prepare image", str(exc))
             return
 
-        rect = self.crop_item.sceneBoundingRect().intersected(self.image_rect)
-        left = int(round(rect.left()))
-        top = int(round(rect.top()))
-        right = int(round(rect.right()))
-        bottom = int(round(rect.bottom()))
-        if right <= left or bottom <= top:
-            QtWidgets.QMessageBox.warning(self, "Invalid crop", "Selected area is empty.")
-            return
-
-        crop_dir = os.path.join(tempfile.gettempdir(), "halftone_image_crops")
-        os.makedirs(crop_dir, exist_ok=True)
-        self.crop_path = os.path.join(crop_dir, f"crop_{uuid.uuid4().hex}.png")
-        self._image.crop((left, top, right, bottom)).save(self.crop_path)
-        super().accept()
-
-
-class ImageFitDialog(QtWidgets.QDialog, _FootprintSceneMixin):
-    def __init__(
-        self,
-        image_path: str,
-        parent=None,
-        footprint_w_m: float = 1.0,
-        footprint_h_m: float = 1.0,
-        dpi: float = 30.0,
-        fit_mode: str = "Stretch/Squeeze",
-    ):
-        super().__init__(parent)
-        self.setWindowTitle("Step 3: Fit image")
-        self.resize(980, 740)
-        self.image_path = image_path
-        self.footprint_w_m = max(float(footprint_w_m), 0.001)
-        self.footprint_h_m = max(float(footprint_h_m), 0.001)
-        self._dpi = max(float(dpi), 0.001)
-        self.fit_mode = str(fit_mode or "Stretch/Squeeze")
-
-        root = QtWidgets.QVBoxLayout(self)
-        note = QtWidgets.QLabel(
-            "Choose how the image should fit the footprint. The preview updates live."
+        self.placement_state = ImagePlacementState(
+            source_path=self.image_path,
+            x_ratio=rect.left() / self.footprint_rect.width(),
+            y_ratio=rect.top() / self.footprint_rect.height(),
+            width_ratio=rect.width() / self.footprint_rect.width(),
+            height_ratio=rect.height() / self.footprint_rect.height(),
+            footprint_width_m=self.footprint_width_m,
+            footprint_height_m=self.footprint_height_m,
         )
-        note.setWordWrap(True)
-        note.setStyleSheet("QLabel { color: #4B5563; }")
-        root.addWidget(note)
-
-        controls = QtWidgets.QHBoxLayout()
-        self.fit_mode_combo = QtWidgets.QComboBox()
-        self.fit_mode_combo.addItems(["Stretch/Squeeze", "Crop"])
-        self.fit_mode_combo.setCurrentText(
-            self.fit_mode if self.fit_mode in {"Stretch/Squeeze", "Crop"} else "Stretch/Squeeze"
-        )
-        controls.addWidget(QtWidgets.QLabel("Fit mode:"))
-        controls.addWidget(self.fit_mode_combo)
-        controls.addStretch(1)
-        root.addLayout(controls)
-
-        self.scene = QtWidgets.QGraphicsScene(self)
-        self.view = QtWidgets.QGraphicsView(self.scene)
-        self.view.setRenderHints(
-            QtGui.QPainter.RenderHint.Antialiasing
-            | QtGui.QPainter.RenderHint.SmoothPixmapTransform
-        )
-        self.view.setDragMode(QtWidgets.QGraphicsView.DragMode.NoDrag)
-        self.view.setBackgroundBrush(QtGui.QBrush(QtGui.QColor("#20242A")))
-        root.addWidget(self.view, 1)
-
-        buttons = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Ok
-            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        root.addWidget(buttons)
-
-        self.fit_mode_combo.currentTextChanged.connect(self._refresh_preview)
-        self._refresh_preview()
-
-    def showEvent(self, event: QtGui.QShowEvent) -> None:
-        super().showEvent(event)
-        QtCore.QTimer.singleShot(0, self._fit_view)
-
-    def _fit_view(self) -> None:
-        self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
-
-    def _refresh_preview(self, *_args) -> None:
-        self.fit_mode = self.fit_mode_combo.currentText()
-        preview = load_and_fit_image_to_facade(
-            self.image_path,
-            facade_w_m=self.footprint_w_m,
-            facade_h_m=self.footprint_h_m,
-            dpi=self._dpi,
-            fit_mode=self.fit_mode,
-        )
-
-        self.scene.clear()
-        footprint_w_px = max(1.0, meters_to_pixels(self.footprint_w_m, self._dpi))
-        footprint_h_px = max(1.0, meters_to_pixels(self.footprint_h_m, self._dpi))
-        footprint_rect = QtCore.QRectF(0.0, 0.0, footprint_w_px, footprint_h_px)
-        self.scene.setSceneRect(footprint_rect.adjusted(-24.0, -24.0, 24.0, 24.0))
-        self._add_footprint_frame(
-            self.scene,
-            footprint_w_px,
-            footprint_h_px,
-            center=footprint_rect.center(),
-            label="Footprint",
-        )
-
-        qimage = _qimage_from_grayscale_pil(preview)
-        self.preview_item = self.scene.addPixmap(QtGui.QPixmap.fromImage(qimage))
-        self.preview_item.setZValue(5)
-
-    def accept(self) -> None:
-        self.fit_mode = self.fit_mode_combo.currentText()
         super().accept()

@@ -49,7 +49,16 @@ class ShellMixin:
         self._running_tasks: dict[str, CancelToken] = {}
         self._active_workers: dict[str, TaskWorker] = {}
         self._action_controls: list[QtGui.QAction] = []
+        self._active_busy_tasks: dict[str, dict[str, Any]] = {}
+        self._busy_icon_angle = 0
+        self._busy_icon_source: QtGui.QPixmap | None = None
+        self._busy_icon_timer = QtCore.QTimer(self)
+        self._busy_icon_timer.setInterval(90)
+        self._busy_icon_timer.timeout.connect(self._advance_busy_icon)
+        self._toolbar_busy_icon: QtWidgets.QLabel | None = None
         self._toolbar_busy_label: QtWidgets.QLabel | None = None
+        self._status_busy_icon: QtWidgets.QLabel | None = None
+        self._status_busy_label: QtWidgets.QLabel | None = None
         self._progress_dialog: QtWidgets.QProgressDialog | None = None
         self._preview_seq_counter = 0
         self._preview_latest_seq_requested = 0
@@ -62,13 +71,20 @@ class ShellMixin:
         self._preview_drag_timer.setSingleShot(True)
         self._preview_drag_timer.timeout.connect(self._flush_drag_preview_request)
         self._live_preview_enabled = False
-        self._live_preview_debounce_ms = 180
+        self._live_preview_debounce_ms = 300
         self._live_preview_timer = QtCore.QTimer(self)
         self._live_preview_timer.setSingleShot(True)
         self._live_preview_timer.timeout.connect(self._trigger_live_preview_update)
         self._last_preview_cfg_signature: str | None = None
         self._last_preview_panels = None
         self._last_preview_grid = None
+        self._preview_facade_image_cache_key = None
+        self._preview_facade_image_cache_image = None
+        self._preview_facade_image_cache_info = None
+        self._preview_facade_image_cache_sampler = None
+        self._preview_auto_cell_size_mm = None
+        self._preview_guard_warning = ""
+        self._last_preview_guard_log_key = None
         self._last_3d_full_cfg_signature: str | None = None
         self._last_3d_full_panels = None
         self._last_3d_full_grid = None
@@ -146,7 +162,6 @@ class ShellMixin:
             self.custom_panel_w_edit,
             self.custom_panel_h_edit,
             self.panel_thickness_edit,
-            self.image_fit_mode_combo,
             self.cell_size_edit,
             self.min_size_edit,
             self.max_size_edit,
@@ -157,7 +172,6 @@ class ShellMixin:
             self.gamma_edit,
             self.grid_mode_combo,
             self.shape_strategy_combo,
-            self.fast_preview_checkbox,
             self.size_step_combo,
             self.size_step_custom_edit,
             self.solid_threshold_slider,
@@ -192,8 +206,9 @@ class ShellMixin:
             self.export_validation_profile_combo,
         ]
 
-        # Heavy numeric QLineEdits: use editingFinished (fires on Enter / focus-out)
-        # to avoid an expensive recalculation on every single keystroke.
+        # Heavy numeric QLineEdits use the shared trailing debounce. This lets a
+        # newer typed value cancel obsolete work immediately without launching
+        # a preview for every keystroke.
         preview_widgets_slow = [
             self.offset_x_edit,
             self.offset_y_edit,
@@ -233,7 +248,13 @@ class ShellMixin:
                 widget.toggled.connect(self._request_live_preview_update)
 
         for widget in preview_widgets_slow:
-            widget.editingFinished.connect(self._request_live_preview_update)
+            widget.textChanged.connect(self._request_live_preview_update)
+
+        self._preview_numeric_edits = [
+            widget
+            for widget in (*preview_widgets_fast, *preview_widgets_slow)
+            if isinstance(widget, QtWidgets.QLineEdit)
+        ]
 
         # Wire dimension widgets inside both per-axis feature page dicts.
         for pages_attr in ("mount_v_feature_pages", "mount_h_feature_pages"):
@@ -242,7 +263,8 @@ class ShellMixin:
                     continue
                 for widget in pages.values():
                     if isinstance(widget, QtWidgets.QLineEdit):
-                        widget.editingFinished.connect(self._request_live_preview_update)
+                        self._preview_numeric_edits.append(widget)
+                        widget.textChanged.connect(self._request_live_preview_update)
                     elif isinstance(widget, QtWidgets.QComboBox):
                         widget.currentIndexChanged.connect(self._request_live_preview_update)
                     elif isinstance(widget, QtWidgets.QSlider):
@@ -254,12 +276,34 @@ class ShellMixin:
     def _request_live_preview_update(self, *_args) -> None:
         if not getattr(self, "_live_preview_enabled", False):
             return
+        if self._preview_running and self._preview_active_token is not None:
+            self._preview_active_token.cancel()
+            self._update_busy_task_message(
+                "Preview",
+                "Preview: cancelling outdated settings...",
+            )
+        if not self._preview_inputs_are_valid():
+            self._live_preview_timer.stop()
+            self.status.showMessage("Preview: waiting for valid numeric input")
+            return
         self._live_preview_timer.start(self._live_preview_debounce_ms)
 
     def _trigger_live_preview_update(self) -> None:
         if not getattr(self, "_live_preview_enabled", False):
             return
+        if not self._preview_inputs_are_valid():
+            return
         self.request_drag_preview_update(flush=True)
+
+    def _preview_inputs_are_valid(self) -> bool:
+        for edit in getattr(self, "_preview_numeric_edits", []):
+            if not edit.isEnabled():
+                continue
+            if edit.validator() is None:
+                continue
+            if not edit.text().strip() or not edit.hasAcceptableInput():
+                return False
+        return True
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         try:
@@ -352,10 +396,25 @@ class ShellMixin:
         self.status_selection.setObjectName("statusMono")
         self.status_mode = QtWidgets.QLabel("Mode: legacy/Balanced")
         self.status_mode.setObjectName("statusMono")
+        self.status_preview_pixels = QtWidgets.QLabel("Preview px: n/a")
+        self.status_preview_pixels.setObjectName("statusMono")
+        self.status_preview_warning = QtWidgets.QLabel("")
+        self.status_preview_warning.setObjectName("warningLabel")
+        self.status_preview_warning.setVisible(False)
+        self._status_busy_icon = QtWidgets.QLabel("")
+        self._status_busy_icon.setFixedSize(18, 18)
+        self._status_busy_icon.setVisible(False)
+        self._status_busy_label = QtWidgets.QLabel("")
+        self._status_busy_label.setObjectName("warningLabel")
+        self._status_busy_label.setVisible(False)
+        self.status.addPermanentWidget(self._status_busy_icon)
+        self.status.addPermanentWidget(self._status_busy_label)
         self.status.addPermanentWidget(self.status_coords)
         self.status.addPermanentWidget(self.status_zoom)
         self.status.addPermanentWidget(self.status_selection)
         self.status.addPermanentWidget(self.status_mode)
+        self.status.addPermanentWidget(self.status_preview_pixels)
+        self.status.addPermanentWidget(self.status_preview_warning)
 
     def _create_nav_dock(self, title: str):
         dock = QtWidgets.QDockWidget(title, self)
@@ -430,17 +489,91 @@ class ShellMixin:
             )
             setattr(self, handler_name, True)
 
-    def _set_ui_busy(self, busy: bool, message: str = "") -> None:
+    def _begin_busy_task(
+        self,
+        key: str,
+        message: str,
+        *,
+        disable_actions: bool,
+        cancellable: bool = True,
+    ) -> None:
+        self._active_busy_tasks[str(key)] = {
+            "message": str(message or "Working..."),
+            "disable_actions": bool(disable_actions),
+            "cancellable": bool(cancellable),
+        }
+        self._refresh_busy_ui()
+
+    def _end_busy_task(self, key: str) -> None:
+        self._active_busy_tasks.pop(str(key), None)
+        self._refresh_busy_ui()
+
+    def _update_busy_task_message(self, key: str, message: str) -> None:
+        task = self._active_busy_tasks.get(str(key))
+        if task is not None:
+            task["message"] = str(message or "Working...")
+            self._refresh_busy_ui()
+
+    def _refresh_busy_ui(self) -> None:
+        busy = bool(self._active_busy_tasks)
+        latest = next(reversed(self._active_busy_tasks.values()), None) if busy else None
+        message = str(latest.get("message", "Working...")) if latest else ""
+        disable_actions = any(
+            bool(task.get("disable_actions")) for task in self._active_busy_tasks.values()
+        )
+        cancellable = any(
+            bool(task.get("cancellable")) for task in self._active_busy_tasks.values()
+        )
+
         cancel_act = getattr(self, "act_cancel", None)
         for act in self._action_controls:
             if cancel_act is not None and act is cancel_act:
-                act.setEnabled(busy)
+                act.setEnabled(busy and cancellable)
             else:
-                act.setEnabled(not busy)
+                act.setEnabled(not disable_actions)
         if self._toolbar_busy_label is not None:
             self._toolbar_busy_label.setText(message if busy else "")
+            self._toolbar_busy_label.setVisible(busy)
+        if self._toolbar_busy_icon is not None:
+            self._toolbar_busy_icon.setVisible(busy)
+        if self._status_busy_label is not None:
+            self._status_busy_label.setText(message if busy else "")
+            self._status_busy_label.setVisible(busy)
+        if self._status_busy_icon is not None:
+            self._status_busy_icon.setVisible(busy)
         if busy:
+            if not self._busy_icon_timer.isActive():
+                self._busy_icon_timer.start()
+            self._advance_busy_icon()
             self.status.showMessage(message)
+        else:
+            self._busy_icon_timer.stop()
+            self._busy_icon_angle = 0
+
+    def _advance_busy_icon(self) -> None:
+        if self._busy_icon_source is None:
+            icon = self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_BrowserReload)
+            self._busy_icon_source = icon.pixmap(12, 12)
+        self._busy_icon_angle = (self._busy_icon_angle + 30) % 360
+        transform = QtGui.QTransform().rotate(self._busy_icon_angle)
+        pixmap = self._busy_icon_source.transformed(
+            transform,
+            QtCore.Qt.TransformationMode.SmoothTransformation,
+        )
+        for label in (self._toolbar_busy_icon, self._status_busy_icon):
+            if label is not None:
+                label.setPixmap(pixmap)
+
+    def _set_ui_busy(self, busy: bool, message: str = "") -> None:
+        if busy:
+            self._begin_busy_task(
+                "__legacy__",
+                message,
+                disable_actions=True,
+                cancellable=True,
+            )
+        else:
+            self._end_busy_task("__legacy__")
 
     def _build_toolbar(self):
         self.toolbar = QtWidgets.QToolBar("Main")
@@ -518,8 +651,13 @@ class ShellMixin:
         self.act_cancel.setEnabled(False)
 
         self.toolbar.addSeparator()
+        self._toolbar_busy_icon = QtWidgets.QLabel("")
+        self._toolbar_busy_icon.setFixedSize(18, 18)
+        self._toolbar_busy_icon.setVisible(False)
+        self.toolbar.addWidget(self._toolbar_busy_icon)
         self._toolbar_busy_label = QtWidgets.QLabel("")
         self._toolbar_busy_label.setObjectName("warningLabel")
+        self._toolbar_busy_label.setVisible(False)
         self.toolbar.addWidget(self._toolbar_busy_label)
         self._update_theme_action_text()
 
@@ -640,10 +778,6 @@ class ShellMixin:
 
         self.facade_w_edit.setToolTip("meters (m)")
         self.facade_h_edit.setToolTip("meters (m)")
-        self.image_fit_mode_combo.setToolTip(
-            "Stretch/Squeeze resizes the crop to the chosen footprint. "
-            "Crop preserves aspect ratio and trims overflow."
-        )
         self.offset_x_edit.setToolTip("millimeters (mm)")
         self.offset_y_edit.setToolTip("millimeters (mm)")
         self.custom_panel_w_edit.setToolTip("meters (m)")

@@ -24,6 +24,7 @@ def draw_panel(
     view_mode: str,
     size_mode_name: str,
     size_to_bin_color_fn,
+    draw_shapes: bool = True,
 ):
     gx = x_offset_m * m_to_px
     gy = y_offset_m * m_to_px
@@ -64,7 +65,7 @@ def draw_panel(
         text_item.setFont(font)
         text_item.setPos(gx, gy - 18)
 
-    for shape in panel.shapes:
+    for shape in panel.shapes if draw_shapes else ():
         cx_m = x_offset_m + (shape.x_m - panel.gross_rect.x_m)
         cy_m = y_offset_m + (shape.y_m - panel.gross_rect.y_m)
         half_m = shape.size_m / 2.0
@@ -104,4 +105,3 @@ def draw_panel(
         mark_item.setFont(font)
         mark_item.setDefaultTextColor(QtGui.QColor("#8A2BE2"))
         mark_item.setPos(mx_m * m_to_px, my_m * m_to_px)
-

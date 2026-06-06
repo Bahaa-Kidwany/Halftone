@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from app_ui.app.services.constraint_validator import validate_and_apply
 from panels import HalftoneShape, PanelData, RectM
 
@@ -58,3 +60,17 @@ def test_fail_policy_blocks_output():
     assert out.blocked is True
     assert len(out.violations) > 0
 
+
+def test_validation_honors_cancellation():
+    shapes = [
+        HalftoneShape(0.01 * index, 0.5, 0.008, "circle")
+        for index in range(1000)
+    ]
+    panel = _mk_panel(shapes)
+
+    with pytest.raises(RuntimeError, match="canceled"):
+        validate_and_apply(
+            [panel],
+            _mk_cfg(safety_policy="Warn"),
+            cancelled=lambda: True,
+        )

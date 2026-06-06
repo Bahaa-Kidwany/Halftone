@@ -21,9 +21,10 @@ from app_ui.widgets.image_crop_dialog import (
     IMAGE_FILE_FILTER,
     FootprintDialog,
     ImageCropDialog,
-    ImageFitDialog,
+    ImagePlacementState,
     ImageOpenDialog,
 )
+from preview_performance import recommend_preview_cell_size
 
 
 class PipelineMixin:
@@ -31,7 +32,77 @@ class PipelineMixin:
         return panel_thickness_m(self)
 
     def _collect_pipeline_config(self) -> PipelineConfig:
+        self._apply_preview_workload_guard()
         return collect_pipeline_config(self)
+
+    def _apply_preview_workload_guard(self) -> None:
+        try:
+            facade_w_m = self._f(self.facade_w_edit, "Facade width (m)")
+            facade_h_m = self._f(self.facade_h_edit, "Facade height (m)")
+            cell_size_mm = self._f(self.cell_size_edit, "Cell size (mm)")
+            dpi = self._f(self.dpi_edit, "DPI")
+            grid_mode = self.grid_mode_combo.currentText()
+        except Exception:
+            return
+
+        adjustment = recommend_preview_cell_size(
+            facade_w_m,
+            facade_h_m,
+            cell_size_mm,
+            grid_mode,
+            dpi=dpi,
+        )
+        if adjustment is None:
+            auto_value = getattr(self, "_preview_auto_cell_size_mm", None)
+            if auto_value is not None and abs(cell_size_mm - float(auto_value)) > 1e-9:
+                self._preview_auto_cell_size_mm = None
+                self._set_preview_guard_warning("")
+            return
+
+        blocker = QtCore.QSignalBlocker(self.cell_size_edit)
+        try:
+            self.cell_size_edit.setText(f"{adjustment.adjusted_cell_size_mm:.1f}")
+        finally:
+            del blocker
+
+        self._preview_auto_cell_size_mm = adjustment.adjusted_cell_size_mm
+        warning = (
+            f"Cell size adjusted {adjustment.original_cell_size_mm:.1f} -> "
+            f"{adjustment.adjusted_cell_size_mm:.1f} mm to keep preview at "
+            f"{adjustment.adjusted_cells:,} cells (limit {adjustment.max_cells:,}; "
+            f"requested {adjustment.original_cells:,})."
+        )
+        self._set_preview_guard_warning(warning)
+        warning_key = (
+            adjustment.original_cell_size_mm,
+            adjustment.adjusted_cell_size_mm,
+            adjustment.original_cells,
+        )
+        if getattr(self, "_last_preview_guard_log_key", None) != warning_key:
+            self._last_preview_guard_log_key = warning_key
+            self.log(f"WARNING: {warning}")
+
+    def _set_preview_guard_warning(self, message: str) -> None:
+        self._preview_guard_warning = str(message or "")
+        label = getattr(self, "status_preview_warning", None)
+        if label is not None:
+            label.setText(self._preview_guard_warning)
+            label.setVisible(bool(self._preview_guard_warning))
+        if self._preview_guard_warning and hasattr(self, "status"):
+            self.status.showMessage(self._preview_guard_warning)
+
+    def _create_with_busy_indicator(self, key: str, message: str, factory):
+        self._begin_busy_task(
+            key,
+            message,
+            disable_actions=False,
+            cancellable=False,
+        )
+        QtWidgets.QApplication.processEvents()
+        try:
+            return factory()
+        finally:
+            self._end_busy_task(key)
 
     def _build_panels_geometry_only_from_config(self, cfg: PipelineConfig):
         return build_panels_geometry_only_from_config(cfg)
@@ -40,8 +111,14 @@ class PipelineMixin:
         self,
         cfg: PipelineConfig,
         preview_mode: bool = False,
+        cancelled=None,
     ):
-        return build_panels_with_halftone_from_config(cfg, preview_mode=preview_mode)
+        return build_panels_with_halftone_from_config(
+            cfg,
+            preview_mode=preview_mode,
+            app=self,
+            cancelled=cancelled,
+        )
 
     def _build_panels_geometry_only(self):
         cfg = self._collect_pipeline_config()
@@ -192,18 +269,17 @@ class PipelineMixin:
         crop_path: str,
         footprint_w_m: float,
         footprint_h_m: float,
-        fit_mode: str,
+        placement_state: ImagePlacementState,
         source: str,
     ) -> None:
         self._source_image_path = source_path
+        self._image_placement_state = placement_state
         self.image_path = crop_path
         self.img_path_edit.setText(crop_path)
 
         self.facade_w_edit.setText(f"{footprint_w_m:.6g}")
         self.facade_h_edit.setText(f"{footprint_h_m:.6g}")
-        if hasattr(self, "image_fit_mode_combo"):
-            self.image_fit_mode_combo.setCurrentText(fit_mode)
-        self._image_fit_mode = fit_mode
+        self._image_fit_mode = "Stretch/Squeeze"
 
         self._offset_x_m = 0.0
         self._offset_y_m = 0.0
@@ -214,8 +290,7 @@ class PipelineMixin:
         self.offset_x_edit.setEnabled(False)
         self.offset_y_edit.setEnabled(False)
         self.log(f"Image {source}: {source_path}")
-        self.log(f"Crop applied: {crop_path}")
-        self.log(f"Fit mode: {fit_mode}")
+        self.log(f"Image placement applied: {crop_path}")
         self._build_and_apply_auto_halftone_settings(crop_path, footprint_w_m, footprint_h_m)
         self.update_preview_only()
 
@@ -248,32 +323,19 @@ class PipelineMixin:
         footprint_w_m = footprint_dialog.footprint_width_m
         footprint_h_m = footprint_dialog.footprint_height_m
 
-        dialog = ImageCropDialog(
-            path,
-            self,
-            default_width_m=footprint_w_m,
-            default_height_m=footprint_h_m,
-            dpi=max(dpi, 0.001),
+        dialog = self._create_with_busy_indicator(
+            "Image Crop",
+            "Loading image for crop...",
+            lambda: ImageCropDialog(
+                path,
+                self,
+                default_width_m=footprint_w_m,
+                default_height_m=footprint_h_m,
+                dpi=max(dpi, 0.001),
+            ),
         )
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
-            self.status.showMessage("Crop step canceled")
-            return False
-
-        fit_mode = (
-            self.image_fit_mode_combo.currentText()
-            if hasattr(self, "image_fit_mode_combo")
-            else "Stretch/Squeeze"
-        )
-        fit_dialog = ImageFitDialog(
-            dialog.crop_path,
-            self,
-            footprint_w_m=footprint_w_m,
-            footprint_h_m=footprint_h_m,
-            dpi=max(dpi, 0.001),
-            fit_mode=fit_mode,
-        )
-        if fit_dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
-            self.status.showMessage("Fit step canceled")
+            self.status.showMessage("Image placement canceled")
             return False
 
         self._apply_image_sizing_result(
@@ -281,7 +343,7 @@ class PipelineMixin:
             crop_path=dialog.crop_path,
             footprint_w_m=footprint_w_m,
             footprint_h_m=footprint_h_m,
-            fit_mode=fit_dialog.fit_mode,
+            placement_state=dialog.placement_state,
             source=source,
         )
         return True
@@ -314,32 +376,20 @@ class PipelineMixin:
         footprint_w_m = footprint_dialog.footprint_width_m
         footprint_h_m = footprint_dialog.footprint_height_m
 
-        dialog = ImageCropDialog(
-            source_path,
-            self,
-            default_width_m=footprint_w_m,
-            default_height_m=footprint_h_m,
-            dpi=max(dpi, 0.001),
+        dialog = self._create_with_busy_indicator(
+            "Image Crop",
+            "Loading image for crop...",
+            lambda: ImageCropDialog(
+                source_path,
+                self,
+                default_width_m=footprint_w_m,
+                default_height_m=footprint_h_m,
+                dpi=max(dpi, 0.001),
+                placement_state=getattr(self, "_image_placement_state", None),
+            ),
         )
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             self.status.showMessage("Crop edit canceled")
-            return False
-
-        fit_mode = (
-            self.image_fit_mode_combo.currentText()
-            if hasattr(self, "image_fit_mode_combo")
-            else "Stretch/Squeeze"
-        )
-        fit_dialog = ImageFitDialog(
-            dialog.crop_path,
-            self,
-            footprint_w_m=footprint_w_m,
-            footprint_h_m=footprint_h_m,
-            dpi=max(dpi, 0.001),
-            fit_mode=fit_mode,
-        )
-        if fit_dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
-            self.status.showMessage("Fit edit canceled")
             return False
 
         self._apply_image_sizing_result(
@@ -347,7 +397,7 @@ class PipelineMixin:
             crop_path=dialog.crop_path,
             footprint_w_m=footprint_w_m,
             footprint_h_m=footprint_h_m,
-            fit_mode=fit_dialog.fit_mode,
+            placement_state=dialog.placement_state,
             source="edited",
         )
         return True
@@ -363,7 +413,7 @@ class PipelineMixin:
         self._offset_x_m = float(cfg.offset_x_m)
         self._offset_y_m = float(cfg.offset_y_m)
         self._last_mounting_spec = cfg.mount_spec
-        panels, grid, logs = self._build_panels_with_halftone_from_config(
+        panels, grid, logs, _image_info = self._build_panels_with_halftone_from_config(
             cfg,
             preview_mode=preview_mode,
         )

@@ -17,8 +17,8 @@ class PreviewTasksMixin:
         self._preview_drag_pending_cfg = None
         self._preview_drag_timer.stop()
         self.status.showMessage("Cancelling running task...")
-        if self._toolbar_busy_label is not None:
-            self._toolbar_busy_label.setText("Cancelling...")
+        for key in list(self._active_busy_tasks):
+            self._update_busy_task_message(key, "Cancelling...")
 
     def _start_background_task(
         self,
@@ -43,10 +43,12 @@ class PreviewTasksMixin:
 
         token = CancelToken()
         self._running_tasks[key] = token
-        if set_ui_busy:
-            self._set_ui_busy(True, busy_message)
-        else:
-            self.status.showMessage(busy_message)
+        self._begin_busy_task(
+            key,
+            busy_message,
+            disable_actions=set_ui_busy,
+            cancellable=True,
+        )
         if show_modal_progress:
             self._progress_dialog = QtWidgets.QProgressDialog(
                 busy_message,
@@ -69,10 +71,7 @@ class PreviewTasksMixin:
         def _on_finished() -> None:
             self._running_tasks.pop(key, None)
             self._active_workers.pop(key, None)
-            if set_ui_busy:
-                self._set_ui_busy(False, "")
-            elif self._toolbar_busy_label is not None:
-                self._toolbar_busy_label.setText("")
+            self._end_busy_task(key)
             if self._progress_dialog is not None:
                 self._progress_dialog.blockSignals(True)
                 self._progress_dialog.close()
@@ -149,15 +148,25 @@ class PreviewTasksMixin:
         def _job(token: CancelToken) -> PreviewResult:
             if token.cancelled:
                 return PreviewResult(cancelled=True, seq_id=seq_id, source=source)
-            panels, grid, logs = self._build_panels_with_halftone_from_config(cfg, preview_mode=True)
+            try:
+                panels, grid, logs, image_info = self._build_panels_with_halftone_from_config(
+                    cfg,
+                    preview_mode=True,
+                    cancelled=lambda: token.cancelled,
+                )
+            except RuntimeError as exc:
+                if "canceled" in str(exc).strip().lower():
+                    return PreviewResult(cancelled=True, seq_id=seq_id, source=source)
+                raise
             return PreviewResult(
-                cancelled=token.cancelled,
+                cancelled=bool(token.cancelled),
                 panels=panels,
                 grid=grid,
                 logs=logs,
                 cfg=cfg,
                 seq_id=seq_id,
                 source=source,
+                image_info=image_info,
             )
 
         def _done(out: PreviewResult) -> None:
@@ -207,4 +216,3 @@ class PreviewTasksMixin:
         except Exception as exc:
             self.log(f"ERROR in preview: {exc}")
             self.status.showMessage("Preview: error")
-

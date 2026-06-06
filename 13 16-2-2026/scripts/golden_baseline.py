@@ -190,7 +190,7 @@ def main() -> int:
     for scenario in _scenario_definitions():
         _apply_scenario(win, img_path, scenario)
         cfg = win._collect_pipeline_config()
-        panels, grid, logs = win._build_panels_with_halftone_from_config(cfg, preview_mode=False)
+        panels, grid, logs, _image_info = win._build_panels_with_halftone_from_config(cfg, preview_mode=False)
 
         svg_path = out_dir / f"{scenario['name']}.svg"
         dxf_path = out_dir / f"{scenario['name']}.dxf"
