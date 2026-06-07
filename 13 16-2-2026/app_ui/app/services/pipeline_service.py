@@ -67,6 +67,15 @@ def panel_thickness_m(app) -> float:
     return thickness_mm / 1000.0
 
 
+def clamp_max_size_to_cell_size(cell_size_mm: float, max_size_mm: float) -> float:
+    """Keep the maximum halftone size within the current cell size."""
+    if cell_size_mm <= 0:
+        raise ValueError("Cell size must be greater than 0.")
+    if max_size_mm <= 0:
+        raise ValueError("Max size must be greater than 0.")
+    return min(float(max_size_mm), float(cell_size_mm))
+
+
 def _format_pixels(value: int) -> str:
     return f"{int(value):,}"
 
@@ -192,6 +201,7 @@ def collect_pipeline_config(app) -> PipelineConfig:
         raise ValueError("Cell size must be greater than 0.")
     if min_size_mm < 0 or max_size_mm <= 0:
         raise ValueError("Min/Max size must be non-negative, and max must be > 0.")
+    max_size_mm = clamp_max_size_to_cell_size(cell_size_mm, max_size_mm)
     if min_size_mm > max_size_mm:
         raise ValueError("Min size must be less than or equal to max size.")
 

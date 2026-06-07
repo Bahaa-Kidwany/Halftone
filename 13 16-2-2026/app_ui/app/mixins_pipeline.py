@@ -6,6 +6,7 @@ from PySide6 import QtWidgets, QtCore
 
 from app_ui.app.contracts import PipelineConfig, ScenePacket
 from app_ui.app.services.pipeline_service import (
+    clamp_max_size_to_cell_size,
     build_3d_scene_data,
     build_panels_geometry_only_from_config,
     build_panels_with_halftone_from_config,
@@ -81,6 +82,23 @@ class PipelineMixin:
         if getattr(self, "_last_preview_guard_log_key", None) != warning_key:
             self._last_preview_guard_log_key = warning_key
             self.log(f"WARNING: {warning}")
+
+    def _sync_halftone_size_bounds(self) -> None:
+        if not hasattr(self, "cell_size_edit") or not hasattr(self, "max_size_edit"):
+            return
+        try:
+            cell_size_mm = self._f(self.cell_size_edit, "Cell size (mm)")
+            max_size_mm = self._f(self.max_size_edit, "Max size (mm)")
+            clamped_max_mm = clamp_max_size_to_cell_size(cell_size_mm, max_size_mm)
+        except Exception:
+            return
+        if abs(clamped_max_mm - max_size_mm) <= 1e-9:
+            return
+        blocker = QtCore.QSignalBlocker(self.max_size_edit)
+        try:
+            self.max_size_edit.setText(f"{clamped_max_mm:.6g}")
+        finally:
+            del blocker
 
     def _set_preview_guard_warning(self, message: str) -> None:
         self._preview_guard_warning = str(message or "")
@@ -218,6 +236,7 @@ class PipelineMixin:
             if hasattr(self, "_live_preview_enabled"):
                 self._live_preview_enabled = live_was_enabled
 
+        self._sync_halftone_size_bounds()
         self.on_size_step_mode_changed(self.size_step_combo.currentText())
         self.on_solid_threshold_changed(self.solid_threshold_slider.value())
         self._apply_mode_controls_state()

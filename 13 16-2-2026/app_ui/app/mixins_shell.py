@@ -331,6 +331,9 @@ class ShellMixin:
             if isinstance(widget, QtWidgets.QLineEdit)
         ]
 
+        for widget in (self.cell_size_edit, self.max_size_edit):
+            widget.textChanged.connect(self._sync_halftone_size_bounds)
+
         # Wire dimension widgets inside both per-axis feature page dicts.
         for pages_attr in ("mount_v_feature_pages", "mount_h_feature_pages"):
             for pages in getattr(self, pages_attr, {}).values():

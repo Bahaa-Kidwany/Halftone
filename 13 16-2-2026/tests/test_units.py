@@ -59,6 +59,15 @@ class TestPipelineUnitConversions:
         cfg = collect_pipeline_config(mock_app)
         assert abs(cfg.cell_size_m - 0.025) < 1e-9
 
+    def test_max_size_clamped_to_cell_size(self, mock_app):
+        from app_ui.app.services.pipeline_service import collect_pipeline_config
+
+        mock_app.cell_size_edit.setText("10")
+        mock_app.max_size_edit.setText("15")
+        cfg = collect_pipeline_config(mock_app)
+        assert abs(cfg.cell_size_m - 0.010) < 1e-9
+        assert abs(cfg.max_size_mm - 10.0) < 1e-9
+
     def test_offset_xy_mm_to_m(self, mock_app):
         from app_ui.app.services.pipeline_service import collect_pipeline_config
 
