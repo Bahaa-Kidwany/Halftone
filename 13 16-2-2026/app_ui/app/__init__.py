@@ -1,5 +1,10 @@
 from __future__ import annotations
 
-from .window import HalftoneApp
+try:
+    from .window import HalftoneApp
+except ModuleNotFoundError as exc:
+    if getattr(exc, "name", "") != "PySide6":
+        raise
+    HalftoneApp = None
 
 __all__ = ["HalftoneApp"]

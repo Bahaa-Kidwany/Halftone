@@ -13,7 +13,7 @@ except Exception:  # pragma: no cover
 
 from .contracts import RenderStats, ScenePacket
 from .material_library import get_material_presets
-from .native_bridge import NativeViewerBridge
+from .native_bridge import NativeViewerBridge, native_renderer_enabled_by_default
 from .scene_adapter import build_panel_boxes_from_fold_meta
 
 
@@ -38,7 +38,7 @@ class InstallationCanvas(QOpenGLWidget):
         self._packet = ScenePacket()
         self._stats = RenderStats()
 
-        self._bridge = NativeViewerBridge()
+        self._bridge = NativeViewerBridge(enabled=native_renderer_enabled_by_default())
         self._native_active = bool(self._bridge.available)
         self._backend_name = "Native C++ OpenGL" if self._native_active else "CPU Fallback"
         self._stats.backend = self._backend_name

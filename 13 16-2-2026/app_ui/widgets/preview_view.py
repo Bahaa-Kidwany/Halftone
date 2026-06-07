@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from PySide6 import QtWidgets, QtCore, QtGui
+from PySide6 import QtCore, QtGui, QtWidgets
 
 
 class PreviewView(QtWidgets.QGraphicsView):
@@ -10,10 +10,11 @@ class PreviewView(QtWidgets.QGraphicsView):
     zoomChanged = QtCore.Signal(float)
 
     """
-    QGraphicsView مخصص:
-    - Zoom بالماوس ويل
-    - Pan بالزر الأوسط
-    - Move image (offset) بالزر الأيسر عندما Move image مفعّل
+    Preview interaction model:
+    - Ctrl + wheel = zoom
+    - Wheel = vertical scroll
+    - Shift + wheel = horizontal scroll
+    - Middle drag = pan viewport
     """
 
     def __init__(self, parent=None):
@@ -31,10 +32,6 @@ class PreviewView(QtWidgets.QGraphicsView):
         self.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
-        self._dragging_image = False
-        self._last_drag_pos = None
-
-        # سلوك أقرب لـ CAD
         self.setTransformationAnchor(QtWidgets.QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setResizeAnchor(QtWidgets.QGraphicsView.ViewportAnchor.AnchorViewCenter)
 
@@ -67,23 +64,36 @@ class PreviewView(QtWidgets.QGraphicsView):
         painter.restore()
 
     def wheelEvent(self, event: QtGui.QWheelEvent) -> None:
-        if event.angleDelta().y() > 0:
-            scale_factor = self._zoom_factor
-        else:
-            scale_factor = 1 / self._zoom_factor
-        self.scale(scale_factor, scale_factor)
-        self.zoomChanged.emit(float(self.transform().m11()))
+        modifiers = event.modifiers()
+        delta_y = event.angleDelta().y()
+        delta_x = event.angleDelta().x()
+
+        if modifiers & QtCore.Qt.KeyboardModifier.ControlModifier:
+            scale_factor = self._zoom_factor if delta_y > 0 else 1 / self._zoom_factor
+            self.scale(scale_factor, scale_factor)
+            self.zoomChanged.emit(float(self.transform().m11()))
+            event.accept()
+            return
+
+        if modifiers & QtCore.Qt.KeyboardModifier.ShiftModifier:
+            step = delta_y if delta_y != 0 else delta_x
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - step)
+            event.accept()
+            return
+
+        if delta_y != 0:
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - delta_y)
+            event.accept()
+            return
+
+        if delta_x != 0:
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - delta_x)
+            event.accept()
+            return
+
+        super().wheelEvent(event)
 
     def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:
-        app = self.window()
-
-        if event.button() == QtCore.Qt.MouseButton.LeftButton:
-            if hasattr(app, "move_image_checkbox") and app.move_image_checkbox.isChecked():
-                self._dragging_image = True
-                self._last_drag_pos = event.pos()
-                event.accept()
-                return
-
         if event.button() == QtCore.Qt.MouseButton.MiddleButton:
             self._panning = True
             self.setCursor(QtCore.Qt.CursorShape.ClosedHandCursor)
@@ -94,32 +104,6 @@ class PreviewView(QtWidgets.QGraphicsView):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent) -> None:
-        app = self.window()
-
-        if self._dragging_image and self._last_drag_pos is not None:
-            delta = event.pos() - self._last_drag_pos
-            self._last_drag_pos = event.pos()
-
-            # نفس مقياس الرسم المستخدم في update_preview_only
-            m_to_px = app.PREVIEW_SCALE
-            dx_m = -delta.x() / m_to_px
-            dy_m = -delta.y() / m_to_px
-
-            app._offset_x_m += dx_m
-            app._offset_y_m += dy_m
-
-            app.offset_x_edit.setText(f"{app._offset_x_m:.3f}")
-            app.offset_y_edit.setText(f"{app._offset_y_m:.3f}")
-
-            if hasattr(app, "request_drag_preview_update"):
-                app.request_drag_preview_update(flush=False)
-            else:
-                app.update_preview_only()
-            scene_pos = self.mapToScene(event.pos())
-            self.cursorWorldChanged.emit(scene_pos.x(), scene_pos.y())
-            event.accept()
-            return
-
         if self._panning:
             delta = event.pos() - self._pan_start
             self._pan_start = event.pos()
@@ -135,15 +119,6 @@ class PreviewView(QtWidgets.QGraphicsView):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:
-        if event.button() == QtCore.Qt.MouseButton.LeftButton and self._dragging_image:
-            app = self.window()
-            if hasattr(app, "request_drag_preview_update"):
-                app.request_drag_preview_update(flush=True)
-            self._dragging_image = False
-            self._last_drag_pos = None
-            event.accept()
-            return
-
         if event.button() == QtCore.Qt.MouseButton.MiddleButton and self._panning:
             self._panning = False
             self.setCursor(QtCore.Qt.CursorShape.ArrowCursor)
@@ -172,4 +147,3 @@ class PreviewView(QtWidgets.QGraphicsView):
             event.acceptProposedAction()
             return
         super().dropEvent(event)
-

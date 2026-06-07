@@ -256,7 +256,11 @@ class PipelineMixin:
         return True
 
     def browse_image(self):
-        dialog = ImageOpenDialog(self)
+        dialog = ImageOpenDialog(
+            self,
+            initial_dir=getattr(self, "_last_image_dir", ""),
+            recent_paths=getattr(self, "_recent_image_paths", []),
+        )
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return
         if dialog.selected_path:
@@ -289,13 +293,27 @@ class PipelineMixin:
         self.move_image_checkbox.setEnabled(False)
         self.offset_x_edit.setEnabled(False)
         self.offset_y_edit.setEnabled(False)
+        if hasattr(self, "act_edit_crop"):
+            self.act_edit_crop.setEnabled(True)
+        if hasattr(self, "act_reset_image_placement"):
+            self.act_reset_image_placement.setEnabled(True)
+        if hasattr(self, "_last_image_dir"):
+            self._last_image_dir = os.path.dirname(source_path)
+            self._settings.setValue("ui/last_image_dir", self._last_image_dir)
+        self._remember_recent_path("ui/recent_image_paths", "_recent_image_paths", source_path)
         self.log(f"Image {source}: {source_path}")
         self.log(f"Image placement applied: {crop_path}")
         self._build_and_apply_auto_halftone_settings(crop_path, footprint_w_m, footprint_h_m)
         self.update_preview_only()
 
     def prompt_for_startup_image(self) -> None:
-        dialog = ImageOpenDialog(self)
+        if self.img_path_edit.text().strip():
+            return
+        dialog = ImageOpenDialog(
+            self,
+            initial_dir=getattr(self, "_last_image_dir", ""),
+            recent_paths=getattr(self, "_recent_image_paths", []),
+        )
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             self.status.showMessage("No startup image selected")
             return
@@ -402,10 +420,58 @@ class PipelineMixin:
         )
         return True
 
+    def reset_image_placement(self) -> bool:
+        source_path = str(getattr(self, "_source_image_path", "") or "").strip()
+        if not source_path:
+            source_path = self.img_path_edit.text().strip()
+        if not source_path or not os.path.isfile(source_path):
+            self.status.showMessage("Select an image first")
+            return False
+
+        try:
+            footprint_w_m = self._f(self.facade_w_edit, "Footprint width (m)")
+            footprint_h_m = self._f(self.facade_h_edit, "Footprint height (m)")
+            dpi = self._f(self.dpi_edit, "DPI")
+        except Exception:
+            footprint_w_m = 1.0
+            footprint_h_m = 1.0
+            dpi = 30.0
+
+        dialog = self._create_with_busy_indicator(
+            "Image Crop",
+            "Loading image for crop...",
+            lambda: ImageCropDialog(
+                source_path,
+                self,
+                default_width_m=max(footprint_w_m, 0.001),
+                default_height_m=max(footprint_h_m, 0.001),
+                dpi=max(dpi, 0.001),
+                placement_state=None,
+            ),
+        )
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            self.status.showMessage("Placement reset canceled")
+            return False
+
+        self._apply_image_sizing_result(
+            source_path=source_path,
+            crop_path=dialog.crop_path,
+            footprint_w_m=footprint_w_m,
+            footprint_h_m=footprint_h_m,
+            placement_state=dialog.placement_state,
+            source="reset",
+        )
+        self.status.showMessage("Image placement reset")
+        return True
+
     def browse_output(self):
-        path = QtWidgets.QFileDialog.getExistingDirectory(self, "Select output folder", "")
+        start_dir = getattr(self, "_last_output_dir", "") or self.output_dir_edit.text().strip() or ""
+        path = QtWidgets.QFileDialog.getExistingDirectory(self, "Select output folder", start_dir)
         if path:
             self.output_dir_edit.setText(path)
+            self._last_output_dir = path
+            self._settings.setValue("ui/last_output_dir", path)
+            self._remember_recent_path("ui/recent_output_dirs", "_recent_output_dirs", path)
             self.log(f"Output dir: {path}")
 
     def _build_panels_with_halftone(self, preview_mode: bool = False):

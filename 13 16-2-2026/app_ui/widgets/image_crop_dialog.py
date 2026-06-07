@@ -16,11 +16,13 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
 
 
 class ImageOpenDialog(QtWidgets.QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, initial_dir: str = "", recent_paths: list[str] | None = None):
         super().__init__(parent)
         self.setWindowTitle("Insert image")
         self.resize(520, 260)
         self.selected_path = ""
+        self._initial_dir = str(initial_dir or "")
+        self._recent_paths = [str(path).strip() for path in (recent_paths or []) if str(path).strip()]
         self.setAcceptDrops(True)
 
         root = QtWidgets.QVBoxLayout(self)
@@ -35,6 +37,14 @@ class ImageOpenDialog(QtWidgets.QDialog):
             "background: #F6F8FA; color: #344054; font-size: 16px; }"
         )
         root.addWidget(self.drop_label)
+
+        if self._recent_paths:
+            recent = QtWidgets.QLabel(
+                "Recent: " + " | ".join(os.path.basename(path) for path in self._recent_paths[:3])
+            )
+            recent.setWordWrap(True)
+            recent.setStyleSheet("QLabel { color: #4B5563; }")
+            root.addWidget(recent)
 
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
@@ -62,7 +72,7 @@ class ImageOpenDialog(QtWidgets.QDialog):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self,
             "Select image",
-            "",
+            self._initial_dir or (os.path.dirname(self._recent_paths[0]) if self._recent_paths else ""),
             IMAGE_FILE_FILTER,
         )
         if path:

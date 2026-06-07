@@ -270,8 +270,9 @@ class PreviewRenderMixin:
             size_to_bin_color_fn=self._size_to_bin_color,
         )
 
-        self.status_selection.setText(f"Selection: {total_holes}")
-        self.fit_preview()
+        self.status_selection.setText(f"Holes: {total_holes}")
+        if getattr(self, "_preview_auto_fit_enabled", True):
+            self.fit_preview()
         self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))
         self._last_preview_render_ms = (time.perf_counter() - started) * 1000.0
         self._last_preview_render_mode = "raster" if dense_render else "vector"

@@ -171,6 +171,50 @@ def apply_app_theme(app: QtWidgets.QApplication, mode: str) -> str:
         QLabel#warningLabel {{
             color: {colors["warn"]};
         }}
+        QLabel#sectionTitle {{
+            color: {colors["text"]};
+            font-weight: 600;
+        }}
+        QLabel#sectionHint {{
+            color: {colors["muted"]};
+            padding-bottom: 2px;
+        }}
+        QLabel#sectionBadge {{
+            background: {colors["surface"]};
+            color: {colors["accent"]};
+            border: 1px solid {colors["accent"]};
+            border-radius: 9px;
+            padding: 1px 7px;
+            font-size: 8pt;
+            font-weight: 600;
+        }}
+        QLabel#dockTitleLabel {{
+            color: {colors["muted"]};
+            font-weight: 600;
+        }}
+        QToolButton#infoButton {{
+            min-width: 18px;
+            max-width: 18px;
+            min-height: 18px;
+            max-height: 18px;
+            padding: 0px;
+            border-radius: 9px;
+            font-weight: 700;
+        }}
+        QToolButton#sectionToggle {{
+            border: none;
+            background: transparent;
+            padding: 2px 0px;
+            font-weight: 600;
+        }}
+        QToolButton#sectionToggle:hover {{
+            border: none;
+            background: transparent;
+            color: {colors["accent"]};
+        }}
+        QToolButton#dockTitleButton {{
+            padding: 3px 8px;
+        }}
         QTextEdit#logOutput {{
             font-family: "{mono_family}";
             font-size: 9pt;

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from typing import Any
 
@@ -10,6 +11,7 @@ from panels import MountingSpec
 from app_ui.theme import apply_app_theme
 from app_ui.widgets.preview_view import PreviewView
 from app_ui.widgets.ribbon import RibbonWidget
+from app_ui.widgets.ui_helpers import DockTitleBar
 from app_ui.workers import CancelToken, TaskWorker
 from app_ui.app.services.ui_state_service import (
     apply_ui_state,
@@ -22,6 +24,7 @@ from app_ui.app.services.ui_state_service import (
 
 class ShellMixin:
     _IMAGE_DROP_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
+    _DOCK_STATE_VERSION = 2
 
     def __init__(self):
         super().__init__()
@@ -95,10 +98,27 @@ class ShellMixin:
         self._ui_state_save_timer.setInterval(300)
         self._ui_state_save_timer.timeout.connect(self._save_ui_state_now)
         self._ui_state_autosave_connected = False
+        self._dock_default_areas: dict[QtWidgets.QDockWidget, QtCore.Qt.DockWidgetArea] = {}
+        self._dock_content_widgets: dict[QtWidgets.QDockWidget, QtWidgets.QWidget] = {}
+        self._dock_title_bars: dict[QtWidgets.QDockWidget, DockTitleBar] = {}
+        self._dock_collapsed: dict[str, bool] = {}
+        self._preview_auto_fit_enabled = self._bool_setting(
+            self._settings.value("ui/preview_auto_fit", True),
+            True,
+        )
+        self._prompt_for_image_on_startup = self._bool_setting(
+            self._settings.value("ui/prompt_for_image_on_startup", True),
+            True,
+        )
+        self._recent_image_paths = self._load_recent_paths("ui/recent_image_paths")
+        self._recent_output_dirs = self._load_recent_paths("ui/recent_output_dirs")
+        self._last_image_dir = str(self._settings.value("ui/last_image_dir", "") or "").strip()
+        self._last_output_dir = str(self._settings.value("ui/last_output_dir", "") or "").strip()
 
         self._build_window()
         self._build_toolbar()
         self._apply_numeric_validators()
+        self._restore_dock_layout_state()
         self._restore_ui_state()
         self._wire_ui_state_autosave()
         self._wire_live_preview_autoupdate()
@@ -109,7 +129,8 @@ class ShellMixin:
 
         # أول لوج
         self.log("Ready.")
-        QtCore.QTimer.singleShot(0, self.prompt_for_startup_image)
+        if self._prompt_for_image_on_startup:
+            QtCore.QTimer.singleShot(0, self.prompt_for_startup_image)
 
     def _set_app_icon(self):
         pixmap = QtGui.QPixmap(64, 64)
@@ -122,10 +143,58 @@ class ShellMixin:
         painter.end()
         self.setWindowIcon(QtGui.QIcon(pixmap))
 
+    @staticmethod
+    def _bool_setting(value: Any, default: bool = False) -> bool:
+        if value is None:
+            return default
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+        return bool(value)
+
+    def _load_recent_paths(self, key: str) -> list[str]:
+        raw = self._settings.value(key, "[]")
+        if isinstance(raw, list):
+            return [str(item).strip() for item in raw if str(item).strip()]
+        try:
+            decoded = json.loads(str(raw))
+        except Exception:
+            return []
+        if not isinstance(decoded, list):
+            return []
+        return [str(item).strip() for item in decoded if str(item).strip()]
+
+    def _save_recent_paths(self, key: str, values: list[str]) -> None:
+        self._settings.setValue(key, json.dumps(values[:8], ensure_ascii=True))
+
+    def _remember_recent_path(self, key: str, values_attr: str, path: str) -> None:
+        normalized = str(path or "").strip()
+        if not normalized:
+            return
+        values = list(getattr(self, values_attr, []))
+        values = [item for item in values if item != normalized]
+        values.insert(0, normalized)
+        values = values[:8]
+        setattr(self, values_attr, values)
+        self._save_recent_paths(key, values)
+
+    def _refresh_image_workflow_actions(self) -> None:
+        has_source = bool(str(getattr(self, "_source_image_path", "") or "").strip())
+        if not has_source:
+            candidate = self.img_path_edit.text().strip() if hasattr(self, "img_path_edit") else ""
+            has_source = bool(candidate and os.path.isfile(candidate))
+        if hasattr(self, "act_edit_crop"):
+            self.act_edit_crop.setEnabled(has_source)
+        if hasattr(self, "act_reset_image_placement"):
+            self.act_reset_image_placement.setEnabled(has_source)
+
     def _restore_ui_state(self) -> None:
         try:
             state = load_ui_state(self._settings)
             apply_ui_state(self, state)
+            if hasattr(self, "output_dir_edit") and not self.output_dir_edit.text().strip():
+                if self._last_output_dir:
+                    self.output_dir_edit.setText(self._last_output_dir)
+            self._refresh_image_workflow_actions()
         except Exception as exc:
             self.status.showMessage("State restore skipped")
             if hasattr(self, "log_text"):
@@ -139,6 +208,12 @@ class ShellMixin:
         try:
             state = collect_ui_state(self)
             save_ui_state(self._settings, state)
+            self._save_dock_layout_state()
+            self._settings.setValue("ui/preview_auto_fit", self._preview_auto_fit_enabled)
+            self._settings.setValue(
+                "ui/prompt_for_image_on_startup",
+                self._prompt_for_image_on_startup,
+            )
         except Exception as exc:
             if hasattr(self, "log_text"):
                 self.log(f"WARNING: failed to save UI state: {exc}")
@@ -312,6 +387,101 @@ class ShellMixin:
             pass
         super().closeEvent(event)
 
+    def _configure_dock(
+        self,
+        dock: QtWidgets.QDockWidget,
+        *,
+        key: str,
+        title: str,
+        default_area: QtCore.Qt.DockWidgetArea,
+    ) -> None:
+        dock.setObjectName(key)
+        self._dock_default_areas[dock] = default_area
+        self._dock_collapsed.setdefault(key, False)
+        content = dock.widget()
+        if content is not None:
+            self._dock_content_widgets[dock] = content
+
+        title_bar = DockTitleBar(
+            title,
+            collapse_tip=f"Collapse or expand the {title.lower()} panel",
+            redock_tip=f"Return the {title.lower()} panel to its default position",
+            parent=dock,
+        )
+        title_bar.collapseRequested.connect(lambda d=dock: self.toggle_dock_collapsed(d))
+        title_bar.redockRequested.connect(lambda d=dock: self.redock_panel(d))
+        dock.setTitleBarWidget(title_bar)
+        self._dock_title_bars[dock] = title_bar
+        dock.topLevelChanged.connect(self._request_ui_state_save)
+        dock.visibilityChanged.connect(self._request_ui_state_save)
+        dock.dockLocationChanged.connect(self._request_ui_state_save)
+
+    def _set_dock_collapsed(
+        self,
+        dock: QtWidgets.QDockWidget,
+        collapsed: bool,
+        *,
+        save_state: bool = True,
+    ) -> None:
+        key = dock.objectName()
+        content = self._dock_content_widgets.get(dock)
+        if content is not None:
+            content.setVisible(not collapsed)
+        title_bar = self._dock_title_bars.get(dock)
+        if title_bar is not None:
+            title_bar.set_collapsed(collapsed)
+        dock.setMinimumHeight(32 if collapsed else 80)
+        self._dock_collapsed[key] = bool(collapsed)
+        if save_state:
+            self._request_ui_state_save()
+
+    def toggle_dock_collapsed(self, dock: QtWidgets.QDockWidget) -> None:
+        self._set_dock_collapsed(dock, not self._dock_collapsed.get(dock.objectName(), False))
+
+    def redock_panel(self, dock: QtWidgets.QDockWidget) -> None:
+        area = self._dock_default_areas.get(
+            dock,
+            QtCore.Qt.DockWidgetArea.LeftDockWidgetArea,
+        )
+        dock.setFloating(False)
+        self.addDockWidget(area, dock)
+        dock.show()
+        self._set_dock_collapsed(dock, False, save_state=False)
+        self._request_ui_state_save()
+
+    def _save_dock_layout_state(self) -> None:
+        self._settings.setValue("ui/main_window_layout_version", self._DOCK_STATE_VERSION)
+        self._settings.setValue("ui/main_window_geometry", self.saveGeometry())
+        self._settings.setValue("ui/main_window_state", self.saveState(self._DOCK_STATE_VERSION))
+        self._settings.setValue(
+            "ui/dock_collapsed",
+            json.dumps(self._dock_collapsed, ensure_ascii=True),
+        )
+
+    def _restore_dock_layout_state(self) -> None:
+        version = int(self._settings.value("ui/main_window_layout_version", 0) or 0)
+        if version == self._DOCK_STATE_VERSION:
+            geometry = self._settings.value("ui/main_window_geometry", None)
+            if isinstance(geometry, QtCore.QByteArray) and not geometry.isEmpty():
+                self.restoreGeometry(geometry)
+            state = self._settings.value("ui/main_window_state", None)
+            if isinstance(state, QtCore.QByteArray) and not state.isEmpty():
+                self.restoreState(state, self._DOCK_STATE_VERSION)
+
+        raw_collapsed = self._settings.value("ui/dock_collapsed", "{}")
+        try:
+            collapsed_map = json.loads(str(raw_collapsed))
+        except Exception:
+            collapsed_map = {}
+        if isinstance(collapsed_map, dict):
+            for dock in (self.left_dock, self.right_dock, self.log_dock):
+                key = dock.objectName()
+                self._set_dock_collapsed(
+                    dock,
+                    bool(collapsed_map.get(key, False)),
+                    save_state=False,
+                )
+
     def log(self, msg: str):
         self.log_text.append(msg)
 
@@ -341,6 +511,28 @@ class ShellMixin:
         central_layout.setContentsMargins(6, 6, 6, 6)
         central_layout.setSpacing(6)
 
+        preview_header = QtWidgets.QFrame()
+        preview_header.setObjectName("previewHeader")
+        preview_header_layout = QtWidgets.QHBoxLayout(preview_header)
+        preview_header_layout.setContentsMargins(8, 6, 8, 6)
+        preview_header_layout.setSpacing(8)
+        preview_title = QtWidgets.QLabel("Preview Workspace")
+        preview_title.setObjectName("sectionTitle")
+        preview_header_layout.addWidget(preview_title, 0)
+        preview_hint = QtWidgets.QLabel(
+            "Ctrl+Wheel zoom | Wheel scroll | Shift+Wheel horizontal | Middle drag pan"
+        )
+        preview_hint.setObjectName("sectionHint")
+        preview_hint.setToolTip(
+            "Preview controls:\n"
+            "Ctrl + wheel = zoom\n"
+            "Wheel = vertical scroll\n"
+            "Shift + wheel = horizontal scroll\n"
+            "Middle mouse drag = pan"
+        )
+        preview_header_layout.addWidget(preview_hint, 1)
+        central_layout.addWidget(preview_header)
+
         self.preview_view = PreviewView(self)
         self.preview_scene = QtWidgets.QGraphicsScene(self)
         self.preview_view.setScene(self.preview_scene)
@@ -353,6 +545,18 @@ class ShellMixin:
         self.right_dock, self.right_nav_list, self.right_stack = self._create_nav_dock("Secondary")
         self.addDockWidget(QtCore.Qt.DockWidgetArea.LeftDockWidgetArea, self.left_dock)
         self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, self.right_dock)
+        self._configure_dock(
+            self.left_dock,
+            key="leftPanelDock",
+            title="Workflow",
+            default_area=QtCore.Qt.DockWidgetArea.LeftDockWidgetArea,
+        )
+        self._configure_dock(
+            self.right_dock,
+            key="rightPanelDock",
+            title="Settings",
+            default_area=QtCore.Qt.DockWidgetArea.RightDockWidgetArea,
+        )
 
         self._build_tab_image()
         self._build_tab_facade()
@@ -384,6 +588,12 @@ class ShellMixin:
         self.log_dock.setWidget(self.log_text)
 
         self.addDockWidget(QtCore.Qt.DockWidgetArea.BottomDockWidgetArea, self.log_dock)
+        self._configure_dock(
+            self.log_dock,
+            key="logDock",
+            title="Log",
+            default_area=QtCore.Qt.DockWidgetArea.BottomDockWidgetArea,
+        )
 
         # Status bar + live viewport telemetry
         self.status = self.statusBar()
@@ -392,7 +602,7 @@ class ShellMixin:
         self.status_coords.setObjectName("statusMono")
         self.status_zoom = QtWidgets.QLabel("Zoom: 100%")
         self.status_zoom.setObjectName("statusMono")
-        self.status_selection = QtWidgets.QLabel("Selection: 0")
+        self.status_selection = QtWidgets.QLabel("Holes: 0")
         self.status_selection.setObjectName("statusMono")
         self.status_mode = QtWidgets.QLabel("Mode: legacy/Balanced")
         self.status_mode.setObjectName("statusMono")
@@ -441,8 +651,8 @@ class ShellMixin:
         nav.setResizeMode(QtWidgets.QListView.ResizeMode.Adjust)
         nav.setFlow(QtWidgets.QListView.Flow.TopToBottom)
         nav.setWrapping(False)
-        nav.setMaximumWidth(62)
-        nav.setMinimumWidth(62)
+        nav.setMaximumWidth(86)
+        nav.setMinimumWidth(86)
         nav.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         nav.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         nav.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
@@ -455,13 +665,13 @@ class ShellMixin:
 
     def _nav_icon(self, key: str) -> QtGui.QIcon:
         icon_map = {
-            "image": QtWidgets.QStyle.StandardPixmap.SP_FileIcon,
-            "facade": QtWidgets.QStyle.StandardPixmap.SP_DialogResetButton,
-            "panels": QtWidgets.QStyle.StandardPixmap.SP_DirOpenIcon,
+            "image": QtWidgets.QStyle.StandardPixmap.SP_DialogOpenButton,
+            "facade": QtWidgets.QStyle.StandardPixmap.SP_FileDialogContentsView,
+            "panels": QtWidgets.QStyle.StandardPixmap.SP_FileDialogListView,
             "halftone": QtWidgets.QStyle.StandardPixmap.SP_BrowserReload,
-            "mounting": QtWidgets.QStyle.StandardPixmap.SP_DesktopIcon,
+            "mounting": QtWidgets.QStyle.StandardPixmap.SP_DriveHDIcon,
             "output": QtWidgets.QStyle.StandardPixmap.SP_DialogSaveButton,
-            "preview": QtWidgets.QStyle.StandardPixmap.SP_FileDialogDetailedView,
+            "preview": QtWidgets.QStyle.StandardPixmap.SP_ComputerIcon,
         }
         pix = icon_map.get(key, QtWidgets.QStyle.StandardPixmap.SP_FileIcon)
         return self.style().standardIcon(pix)
@@ -477,7 +687,7 @@ class ShellMixin:
             handler_name = "_right_nav_handler_ready"
 
         stack.addWidget(page)
-        item = QtWidgets.QListWidgetItem(self._nav_icon(key), "")
+        item = QtWidgets.QListWidgetItem(self._nav_icon(key), title)
         item.setToolTip(title)
         item.setData(QtCore.Qt.ItemDataRole.UserRole, stack.count() - 1)
         nav.addItem(item)
@@ -589,50 +799,77 @@ class ShellMixin:
             if shortcut:
                 action.setShortcut(QtGui.QKeySequence(shortcut))
             action.triggered.connect(slot)
-            self.toolbar.addAction(action)
             self._action_controls.append(action)
             return action
 
         self.act_open = add_action(
-            "Open",
+            "Open Image",
             self.browse_image,
-            QtWidgets.QStyle.StandardPixmap.SP_DirOpenIcon,
+            QtWidgets.QStyle.StandardPixmap.SP_DialogOpenButton,
             "Ctrl+O",
         )
+        self.toolbar.addAction(self.act_open)
+        self.act_edit_crop = add_action(
+            "Edit Crop",
+            self.edit_crop,
+            QtWidgets.QStyle.StandardPixmap.SP_FileDialogDetailedView,
+        )
+        self.toolbar.addAction(self.act_edit_crop)
         self.act_preview = add_action(
             "Preview",
             self.update_preview_only,
             QtWidgets.QStyle.StandardPixmap.SP_BrowserReload,
             "F5",
         )
+        self.toolbar.addAction(self.act_preview)
         self.act_3d = add_action(
-            "3D",
+            "3D View",
             self.open_3d_view,
             QtWidgets.QStyle.StandardPixmap.SP_TitleBarMaxButton,
         )
+        self.toolbar.addAction(self.act_3d)
         self.toolbar.addSeparator()
-        self.act_svg = add_action(
-            "SVG",
+
+        self.act_export = add_action(
+            "Export",
+            self.run_full_pipeline,
+            QtWidgets.QStyle.StandardPixmap.SP_DialogSaveButton,
+        )
+        self.toolbar.addAction(self.act_export)
+        self.act_export_svg = add_action(
+            "Export SVG",
             self.export_svg_direct,
-            QtWidgets.QStyle.StandardPixmap.SP_FileIcon,
+            QtWidgets.QStyle.StandardPixmap.SP_DialogSaveButton,
         )
-        self.act_dxf = add_action(
-            "DXF",
+        self.act_export_dxf = add_action(
+            "Export DXF",
             self.export_dxf_direct,
-            QtWidgets.QStyle.StandardPixmap.SP_FileIcon,
+            QtWidgets.QStyle.StandardPixmap.SP_DialogSaveButton,
         )
-        self.toolbar.addSeparator()
         self.act_fit = add_action(
-            "Fit",
+            "Fit View",
             self.fit_preview,
             QtWidgets.QStyle.StandardPixmap.SP_ArrowUp,
             "F",
         )
-        self.act_reset = add_action(
-            "Reset",
-            self.reset_view,
-            QtWidgets.QStyle.StandardPixmap.SP_BrowserStop,
+        self.toolbar.addAction(self.act_fit)
+        self.act_reset_view = add_action(
+            "Reset View",
+            self.reset_view_transform_only,
+            QtWidgets.QStyle.StandardPixmap.SP_ArrowBack,
         )
+        self.toolbar.addAction(self.act_reset_view)
+        self.act_reset_image_placement = add_action(
+            "Reset Placement",
+            self.reset_image_placement,
+            QtWidgets.QStyle.StandardPixmap.SP_DialogResetButton,
+        )
+        self.toolbar.addAction(self.act_reset_image_placement)
+        self.act_edit_crop.setEnabled(False)
+        self.act_reset_image_placement.setEnabled(False)
+
+        self.toolbar.addSeparator()
+
         self.act_theme = add_action(
             "Theme",
             self.toggle_theme_mode,
@@ -650,6 +887,58 @@ class ShellMixin:
         )
         self.act_cancel.setEnabled(False)
 
+        self.toolbar_more_button = QtWidgets.QToolButton(self.toolbar)
+        self.toolbar_more_button.setText("More")
+        self.toolbar_more_button.setToolButtonStyle(
+            QtCore.Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        )
+        self.toolbar_more_button.setIcon(
+            self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_TitleBarUnshadeButton)
+        )
+        self.toolbar_more_button.setPopupMode(
+            QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup
+        )
+        more_menu = QtWidgets.QMenu(self.toolbar_more_button)
+        more_menu.addAction(self.act_export_svg)
+        more_menu.addAction(self.act_export_dxf)
+        more_menu.addSeparator()
+        more_menu.addAction(self.act_theme)
+        more_menu.addAction(self.act_clear_log)
+        more_menu.addAction(self.act_cancel)
+        more_menu.addSeparator()
+        self.act_toggle_left_panel = self.left_dock.toggleViewAction()
+        self.act_toggle_left_panel.setText("Toggle Workflow Panel")
+        self.act_toggle_right_panel = self.right_dock.toggleViewAction()
+        self.act_toggle_right_panel.setText("Toggle Settings Panel")
+        self.act_toggle_log_panel = self.log_dock.toggleViewAction()
+        self.act_toggle_log_panel.setText("Toggle Log Panel")
+        more_menu.addAction(self.act_toggle_left_panel)
+        more_menu.addAction(self.act_toggle_right_panel)
+        more_menu.addAction(self.act_toggle_log_panel)
+        more_menu.addSeparator()
+        self.act_redock_left = QtGui.QAction("Pin Workflow Back", self)
+        self.act_redock_left.triggered.connect(lambda: self.redock_panel(self.left_dock))
+        self.act_redock_right = QtGui.QAction("Pin Settings Back", self)
+        self.act_redock_right.triggered.connect(lambda: self.redock_panel(self.right_dock))
+        self.act_redock_log = QtGui.QAction("Pin Log Back", self)
+        self.act_redock_log.triggered.connect(lambda: self.redock_panel(self.log_dock))
+        more_menu.addAction(self.act_redock_left)
+        more_menu.addAction(self.act_redock_right)
+        more_menu.addAction(self.act_redock_log)
+        more_menu.addSeparator()
+        self.act_preview_auto_fit = QtGui.QAction("Auto-fit after preview", self)
+        self.act_preview_auto_fit.setCheckable(True)
+        self.act_preview_auto_fit.setChecked(self._preview_auto_fit_enabled)
+        self.act_preview_auto_fit.toggled.connect(self._set_preview_auto_fit_enabled)
+        more_menu.addAction(self.act_preview_auto_fit)
+        self.act_prompt_startup = QtGui.QAction("Prompt for image on startup", self)
+        self.act_prompt_startup.setCheckable(True)
+        self.act_prompt_startup.setChecked(self._prompt_for_image_on_startup)
+        self.act_prompt_startup.toggled.connect(self._set_prompt_for_image_on_startup)
+        more_menu.addAction(self.act_prompt_startup)
+        self.toolbar_more_button.setMenu(more_menu)
+        self.toolbar.addWidget(self.toolbar_more_button)
+
         self.toolbar.addSeparator()
         self._toolbar_busy_icon = QtWidgets.QLabel("")
         self._toolbar_busy_icon.setFixedSize(18, 18)
@@ -665,6 +954,14 @@ class ShellMixin:
         if hasattr(self, "act_theme"):
             text = "Theme: Light" if self._theme_mode == "light" else "Theme: Dark"
             self.act_theme.setText(text)
+
+    def _set_preview_auto_fit_enabled(self, enabled: bool) -> None:
+        self._preview_auto_fit_enabled = bool(enabled)
+        self._request_ui_state_save()
+
+    def _set_prompt_for_image_on_startup(self, enabled: bool) -> None:
+        self._prompt_for_image_on_startup = bool(enabled)
+        self._request_ui_state_save()
 
     def set_theme_mode(self, mode: str) -> None:
         mode_norm = str(mode or "light").strip().lower()
@@ -867,16 +1164,14 @@ class ShellMixin:
         self.ribbon_dock.setWidget(self.ribbon)
         self.addDockWidget(QtCore.Qt.DockWidgetArea.TopDockWidgetArea, self.ribbon_dock)
 
-    def reset_view(self):
-        auto_settings = getattr(self, "_auto_halftone_settings", None)
-        if auto_settings is not None and hasattr(self, "_apply_auto_halftone_settings"):
-            self._apply_auto_halftone_settings(auto_settings, trigger_preview=True)
-            self.status.showMessage("Reset to auto image settings")
-            if hasattr(self, "log_text"):
-                self.log("Reset applied: auto image settings")
+    def reset_view_transform_only(self):
         self.preview_view.resetTransform()
         self.fit_preview()
         self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))
+        self.status.showMessage("Preview view reset")
+
+    def reset_view(self):
+        self.reset_view_transform_only()
 
     def fit_preview(self):
         rect = self.preview_scene.itemsBoundingRect()

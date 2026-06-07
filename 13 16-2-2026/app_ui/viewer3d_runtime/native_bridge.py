@@ -1,15 +1,28 @@
 from __future__ import annotations
 
 from array import array
+import os
 from typing import Any
 
 
+def native_renderer_enabled_by_default() -> bool:
+    value = str(os.environ.get("HALFTONE_ENABLE_NATIVE_3D", "")).strip().lower()
+    return value in {"1", "true", "yes", "on"}
+
+
 class NativeViewerBridge:
-    def __init__(self) -> None:
+    def __init__(self, enabled: bool = True) -> None:
         self._mod = None
         self._handle: int | None = None
         self.available = False
         self.last_error = ""
+
+        if not enabled:
+            self.last_error = (
+                "native renderer disabled by default; "
+                "set HALFTONE_ENABLE_NATIVE_3D=1 to opt in"
+            )
+            return
 
         try:
             import native_viewer  # type: ignore

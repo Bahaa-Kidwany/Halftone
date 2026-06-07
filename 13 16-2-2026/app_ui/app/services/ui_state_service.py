@@ -3,7 +3,36 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from PySide6 import QtCore, QtWidgets
+try:
+    from PySide6 import QtCore, QtWidgets
+except ModuleNotFoundError as exc:
+    if getattr(exc, "name", "") != "PySide6":
+        raise
+
+    class _SignalBlocker:
+        def __init__(self, _widget):
+            self._widget = _widget
+
+    class _QtCoreFallback:
+        QSignalBlocker = _SignalBlocker
+
+        class QSettings:  # pragma: no cover - typing fallback only
+            pass
+
+    class _WidgetBase:
+        pass
+
+    class _QtWidgetsFallback:
+        QLineEdit = _WidgetBase
+        QComboBox = _WidgetBase
+        QAbstractButton = _WidgetBase
+        QSlider = _WidgetBase
+        QSpinBox = _WidgetBase
+        QDoubleSpinBox = _WidgetBase
+        QListWidget = _WidgetBase
+
+    QtCore = _QtCoreFallback()
+    QtWidgets = _QtWidgetsFallback()
 
 STATE_SCHEMA_VERSION = 1
 STATE_VERSION_KEY = "ui/state_schema_version"
