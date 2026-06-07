@@ -12,6 +12,7 @@ from app_ui.app.services.pipeline_service import (
     build_panels_with_halftone_from_config,
     collect_pipeline_config,
     panel_thickness_m,
+    solid_threshold_value,
     pipeline_config_signature,
 )
 from app_ui.app.services.auto_settings import (
@@ -100,6 +101,26 @@ class PipelineMixin:
         finally:
             del blocker
 
+    def _sync_solid_threshold_controls(self) -> None:
+        if not hasattr(self, "solid_threshold_slider"):
+            return
+        threshold = solid_threshold_value(self)
+        slider_value = int(round(threshold * 100.0))
+        if hasattr(self, "solid_threshold_slider"):
+            slider_blocker = QtCore.QSignalBlocker(self.solid_threshold_slider)
+            try:
+                self.solid_threshold_slider.setValue(slider_value)
+            finally:
+                del slider_blocker
+        if hasattr(self, "solid_threshold_spinbox"):
+            spin_blocker = QtCore.QSignalBlocker(self.solid_threshold_spinbox)
+            try:
+                self.solid_threshold_spinbox.setValue(threshold)
+            finally:
+                del spin_blocker
+        if hasattr(self, "solid_threshold_label"):
+            self.solid_threshold_label.setText(f"{threshold:.2f}")
+
     def _set_preview_guard_warning(self, message: str) -> None:
         self._preview_guard_warning = str(message or "")
         label = getattr(self, "status_preview_warning", None)
@@ -183,6 +204,7 @@ class PipelineMixin:
             self.gamma_edit,
             self.grid_mode_combo,
             self.shape_strategy_combo,
+            self.solid_threshold_spinbox,
             self.solid_threshold_slider,
             self.edge_margin_edit,
             self.size_step_combo,
@@ -218,6 +240,7 @@ class PipelineMixin:
             self.gamma_edit.setText(f"{settings.gamma:.6g}")
             self._set_combo_text(self.grid_mode_combo, settings.grid_mode)
             self._set_combo_text(self.shape_strategy_combo, settings.shape_strategy)
+            self.solid_threshold_spinbox.setValue(float(settings.solid_threshold))
             self.solid_threshold_slider.setValue(int(round(settings.solid_threshold * 100.0)))
             self.edge_margin_edit.setText(f"{settings.edge_margin_mm:.6g}")
             self._set_combo_text(self.size_step_combo, settings.size_step)
@@ -238,7 +261,7 @@ class PipelineMixin:
 
         self._sync_halftone_size_bounds()
         self.on_size_step_mode_changed(self.size_step_combo.currentText())
-        self.on_solid_threshold_changed(self.solid_threshold_slider.value())
+        self._sync_solid_threshold_controls()
         self._apply_mode_controls_state()
         if trigger_preview:
             self.update_preview_only()

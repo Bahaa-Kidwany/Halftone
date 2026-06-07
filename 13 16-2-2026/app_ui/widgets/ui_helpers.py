@@ -154,7 +154,15 @@ class DockTitleBar(QtWidgets.QWidget):
     collapseRequested = QtCore.Signal()
     redockRequested = QtCore.Signal()
 
-    def __init__(self, title: str, *, collapse_tip: str, redock_tip: str, parent=None):
+    def __init__(
+        self,
+        title: str,
+        *,
+        collapse_tip: str = "",
+        redock_tip: str = "",
+        show_controls: bool = True,
+        parent=None,
+    ):
         super().__init__(parent)
         root = QtWidgets.QHBoxLayout(self)
         root.setContentsMargins(8, 4, 8, 4)
@@ -164,22 +172,26 @@ class DockTitleBar(QtWidgets.QWidget):
         self.title_label.setObjectName("dockTitleLabel")
         root.addWidget(self.title_label, 1)
 
-        self.collapse_button = QtWidgets.QToolButton(self)
-        self.collapse_button.setObjectName("dockTitleButton")
-        self.collapse_button.setText("Collapse")
-        self.collapse_button.setToolTip(collapse_tip)
-        self.collapse_button.clicked.connect(self.collapseRequested.emit)
-        root.addWidget(self.collapse_button, 0)
+        self.collapse_button: QtWidgets.QToolButton | None = None
+        self.redock_button: QtWidgets.QToolButton | None = None
+        if show_controls:
+            self.collapse_button = QtWidgets.QToolButton(self)
+            self.collapse_button.setObjectName("dockTitleButton")
+            self.collapse_button.setText("Collapse")
+            self.collapse_button.setToolTip(collapse_tip)
+            self.collapse_button.clicked.connect(self.collapseRequested.emit)
+            root.addWidget(self.collapse_button, 0)
 
-        self.redock_button = QtWidgets.QToolButton(self)
-        self.redock_button.setObjectName("dockTitleButton")
-        self.redock_button.setText("Pin Back")
-        self.redock_button.setToolTip(redock_tip)
-        self.redock_button.clicked.connect(self.redockRequested.emit)
-        root.addWidget(self.redock_button, 0)
+            self.redock_button = QtWidgets.QToolButton(self)
+            self.redock_button.setObjectName("dockTitleButton")
+            self.redock_button.setText("Pin Back")
+            self.redock_button.setToolTip(redock_tip)
+            self.redock_button.clicked.connect(self.redockRequested.emit)
+            root.addWidget(self.redock_button, 0)
 
     def set_title(self, title: str) -> None:
         self.title_label.setText(title)
 
     def set_collapsed(self, collapsed: bool) -> None:
-        self.collapse_button.setText("Expand" if collapsed else "Collapse")
+        if self.collapse_button is not None:
+            self.collapse_button.setText("Expand" if collapsed else "Collapse")

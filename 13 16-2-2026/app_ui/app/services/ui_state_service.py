@@ -214,6 +214,8 @@ def apply_ui_state(app: Any, state: dict[str, Any] | None) -> None:
         app.on_mount_h_feature_changed(app.mount_h_feature_combo.currentIndex())
     if hasattr(app, "on_mounting_enabled_changed") and hasattr(app, "mount_enable_checkbox"):
         app.on_mounting_enabled_changed(app.mount_enable_checkbox.isChecked())
+    if hasattr(app, "_sync_solid_threshold_controls"):
+        app._sync_solid_threshold_controls()
     if hasattr(app, "_sync_halftone_size_bounds"):
         app._sync_halftone_size_bounds()
     if hasattr(app, "_on_preview_zoom_changed") and hasattr(app, "preview_view"):

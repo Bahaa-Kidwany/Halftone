@@ -76,6 +76,12 @@ def clamp_max_size_to_cell_size(cell_size_mm: float, max_size_mm: float) -> floa
     return min(float(max_size_mm), float(cell_size_mm))
 
 
+def solid_threshold_value(app) -> float:
+    if hasattr(app, "solid_threshold_spinbox"):
+        return max(0.0, min(1.0, float(app.solid_threshold_spinbox.value())))
+    return max(0.0, min(1.0, float(app.solid_threshold_slider.value()) / 100.0))
+
+
 def _format_pixels(value: int) -> str:
     return f"{int(value):,}"
 
@@ -276,7 +282,7 @@ def collect_pipeline_config(app) -> PipelineConfig:
         shape_strategy=app.shape_strategy_combo.currentText(),
         edge_margin_m=edge_margin_m,
         size_step_mm=app._parse_size_step_mm(),
-        solid_threshold=app.solid_threshold_slider.value() / 100.0,
+        solid_threshold=solid_threshold_value(app),
         # Preview and export always sample the same fitted image.
         fast_preview=False,
         spacing_m=spacing_m,

@@ -252,7 +252,7 @@ class TabsMixin:
         self.size_step_custom_edit.setEnabled(False)
         self.size_step_custom_edit.setPlaceholderText("Custom step in mm")
 
-        # Solid threshold slider (0..1)
+        # Solid threshold slider (0..1) + editable numeric field.
         self.solid_threshold_slider = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
         self.solid_threshold_slider.setMinimum(0)
         self.solid_threshold_slider.setMaximum(100)
@@ -260,12 +260,18 @@ class TabsMixin:
         self.solid_threshold_slider.setTickPosition(QtWidgets.QSlider.TickPosition.TicksBelow)
         self.solid_threshold_slider.setTickInterval(10)
 
-        self.solid_threshold_label = QtWidgets.QLabel("Solid threshold: 1.00")
+        self.solid_threshold_spinbox = QtWidgets.QDoubleSpinBox()
+        self.solid_threshold_spinbox.setRange(0.0, 1.0)
+        self.solid_threshold_spinbox.setSingleStep(0.01)
+        self.solid_threshold_spinbox.setDecimals(2)
+        self.solid_threshold_spinbox.setValue(1.00)
+
         self.solid_threshold_slider.valueChanged.connect(self.on_solid_threshold_changed)
+        self.solid_threshold_spinbox.valueChanged.connect(self.on_solid_threshold_spinbox_changed)
 
         solid_layout = QtWidgets.QHBoxLayout()
         solid_layout.addWidget(self.solid_threshold_slider)
-        solid_layout.addWidget(self.solid_threshold_label)
+        solid_layout.addWidget(self.solid_threshold_spinbox)
 
         self._add_info_row(
             form,

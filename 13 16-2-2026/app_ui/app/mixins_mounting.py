@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from panels import MountingSpec
 from app_ui.app.services.mounting_service import build_mounting_spec_from_ui
@@ -157,8 +157,26 @@ class MountingMixin:
 
     # ── Misc mixin callbacks used by other parts of the app ───────────────────
     def on_solid_threshold_changed(self, value: int) -> None:
-        t = value / 100.0
-        self.solid_threshold_label.setText(f"Solid threshold: {t:.2f}")
+        t = max(0.0, min(1.0, float(value) / 100.0))
+        if hasattr(self, "solid_threshold_spinbox"):
+            blocker = QtCore.QSignalBlocker(self.solid_threshold_spinbox)
+            try:
+                self.solid_threshold_spinbox.setValue(t)
+            finally:
+                del blocker
+        if hasattr(self, "solid_threshold_label"):
+            self.solid_threshold_label.setText(f"{t:.2f}")
+
+    def on_solid_threshold_spinbox_changed(self, value: float) -> None:
+        t = max(0.0, min(1.0, float(value)))
+        if hasattr(self, "solid_threshold_slider"):
+            blocker = QtCore.QSignalBlocker(self.solid_threshold_slider)
+            try:
+                self.solid_threshold_slider.setValue(int(round(t * 100.0)))
+            finally:
+                del blocker
+        if hasattr(self, "solid_threshold_label"):
+            self.solid_threshold_label.setText(f"{t:.2f}")
 
     def on_size_step_mode_changed(self, text: str) -> None:
         is_custom = "Custom" in text

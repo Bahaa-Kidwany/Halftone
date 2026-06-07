@@ -59,6 +59,13 @@ class TestPipelineUnitConversions:
         cfg = collect_pipeline_config(mock_app)
         assert abs(cfg.cell_size_m - 0.025) < 1e-9
 
+    def test_solid_threshold_spinbox_is_used(self, mock_app):
+        from app_ui.app.services.pipeline_service import collect_pipeline_config
+
+        mock_app.solid_threshold_spinbox.setValue(0.42)
+        cfg = collect_pipeline_config(mock_app)
+        assert abs(cfg.solid_threshold - 0.42) < 1e-9
+
     def test_max_size_clamped_to_cell_size(self, mock_app):
         from app_ui.app.services.pipeline_service import collect_pipeline_config
 

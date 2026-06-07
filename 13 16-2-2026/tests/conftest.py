@@ -119,6 +119,30 @@ class FakeSlider:
         pass
 
 
+class FakeDoubleSpinBox:
+    """Mimics QDoubleSpinBox for pure-logic tests."""
+    def __init__(self, value: float = 0.0):
+        self._value = float(value)
+
+    def value(self) -> float:
+        return self._value
+
+    def setValue(self, v: float):
+        self._value = float(v)
+
+    def setRange(self, *_):
+        pass
+
+    def setSingleStep(self, *_):
+        pass
+
+    def setDecimals(self, *_):
+        pass
+
+    def setEnabled(self, _: bool):
+        pass
+
+
 class FakeStackedWidget:
     """Mimics QStackedWidget."""
     def __init__(self):
@@ -266,7 +290,9 @@ def mock_app():
     app.edge_margin_edit = FakeLineEdit("10")
     app.size_step_combo = FakeComboBox(["Free", "1.0 mm", "2.0 mm", "Custom"], 0)
     app.size_step_custom_edit = FakeLineEdit("0.5")
+    app.solid_threshold_spinbox = FakeDoubleSpinBox(1.0)
     app.solid_threshold_slider = FakeSlider(100)
+    app.solid_threshold_label = SimpleNamespace(setText=lambda *_: None)
     app.fast_preview_checkbox = FakeCheckBox(False)
     app.spacing_edit = FakeLineEdit("100")
     app.view_mode = "Facade"

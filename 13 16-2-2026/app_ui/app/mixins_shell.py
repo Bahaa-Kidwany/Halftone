@@ -247,6 +247,7 @@ class ShellMixin:
             self.gamma_edit,
             self.grid_mode_combo,
             self.shape_strategy_combo,
+            self.solid_threshold_spinbox,
             self.size_step_combo,
             self.size_step_custom_edit,
             self.solid_threshold_slider,
@@ -318,6 +319,8 @@ class ShellMixin:
             elif isinstance(widget, QtWidgets.QComboBox):
                 widget.currentIndexChanged.connect(self._request_live_preview_update)
             elif isinstance(widget, QtWidgets.QSlider):
+                widget.valueChanged.connect(self._request_live_preview_update)
+            elif isinstance(widget, QtWidgets.QDoubleSpinBox):
                 widget.valueChanged.connect(self._request_live_preview_update)
             elif isinstance(widget, QtWidgets.QAbstractButton):
                 widget.toggled.connect(self._request_live_preview_update)
@@ -409,6 +412,7 @@ class ShellMixin:
             title,
             collapse_tip=f"Collapse or expand the {title.lower()} panel",
             redock_tip=f"Return the {title.lower()} panel to its default position",
+            show_controls=title.lower() == "log",
             parent=dock,
         )
         title_bar.collapseRequested.connect(lambda d=dock: self.toggle_dock_collapsed(d))
@@ -639,12 +643,12 @@ class ShellMixin:
             QtWidgets.QDockWidget.DockWidgetFeature.DockWidgetMovable
             | QtWidgets.QDockWidget.DockWidgetFeature.DockWidgetFloatable
         )
-        dock.setMinimumWidth(330)
+        dock.setMinimumWidth(450)
 
         host = QtWidgets.QWidget()
         host_layout = QtWidgets.QHBoxLayout(host)
-        host_layout.setContentsMargins(4, 4, 4, 4)
-        host_layout.setSpacing(4)
+        host_layout.setContentsMargins(6, 6, 6, 6)
+        host_layout.setSpacing(6)
 
         nav = QtWidgets.QListWidget()
         nav.setViewMode(QtWidgets.QListView.ViewMode.IconMode)
@@ -661,6 +665,7 @@ class ShellMixin:
         nav.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
 
         stack = QtWidgets.QStackedWidget()
+        stack.setMinimumWidth(340)
         host_layout.addWidget(nav)
         host_layout.addWidget(stack, 1)
         dock.setWidget(host)
