@@ -10,6 +10,7 @@ from preview_performance import GrayImageSampler
 CurveType = Literal["linear", "gamma", "s_curve"]
 GridMode = Literal["square", "staggered"]
 ShapeStrategy = Literal["single", "by_brightness", "random"]
+SHAPE_SEQUENCE = ("circle", "square", "diamond", "triangle", "hexagon", "star")
 
 
 def _clamp(v: float, v_min: float, v_max: float) -> float:
@@ -157,12 +158,8 @@ def _choose_shape_type(
         # random بسيط بدون استيراد random خارجي (اعتمادًا على القيمة نفسها)
         # هاش بسيط من قيمة الجراي
         r = (int(g * 137) + 53) % 100
-        if r < 33:
-            return "circle"
-        elif r < 66:
-            return "square"
-        else:
-            return "triangle"
+        idx = min(len(SHAPE_SEQUENCE) - 1, int(r * len(SHAPE_SEQUENCE) / 100))
+        return SHAPE_SEQUENCE[idx]
 
     return s
 

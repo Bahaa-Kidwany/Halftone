@@ -1,3 +1,4 @@
+import math
 import os
 
 import ezdxf
@@ -5,6 +6,25 @@ import ezdxf
 from panels import panel_outer_relief_profile_local
 
 M_TO_MM = 1000.0
+
+
+def _regular_polygon_points(cx: float, cy: float, radius: float, sides: int, rotation_rad: float = 0.0):
+    return [
+        (
+            cx + radius * math.cos(rotation_rad + (i * 2.0 * math.pi / float(sides))),
+            cy + radius * math.sin(rotation_rad + (i * 2.0 * math.pi / float(sides))),
+        )
+        for i in range(max(3, int(sides)))
+    ]
+
+
+def _star_points(cx: float, cy: float, outer_radius: float, inner_radius: float, points_count: int = 5):
+    pts = []
+    for i in range(max(2, int(points_count)) * 2):
+        radius = outer_radius if i % 2 == 0 else inner_radius
+        angle = (-math.pi / 2.0) + (i * math.pi / float(points_count))
+        pts.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    return pts
 
 
 def _ensure_layer(doc, name: str, color: int):
@@ -68,6 +88,14 @@ def _add_shape(msp, shape, x_offset_m, y_offset_m, panel_gross_rect):
             (cx + half, cy + half),
             (cx, cy - half),
         ]
+        msp.add_lwpolyline(pts, dxfattribs={"color": 7})
+    elif st == "hexagon":
+        pts = _regular_polygon_points(cx, cy, half, 6, rotation_rad=-math.pi / 6.0)
+        pts.append(pts[0])
+        msp.add_lwpolyline(pts, dxfattribs={"color": 7})
+    elif st == "star":
+        pts = _star_points(cx, cy, half, half * 0.45, 5)
+        pts.append(pts[0])
         msp.add_lwpolyline(pts, dxfattribs={"color": 7})
     else:
         msp.add_circle((cx, cy), radius=half, dxfattribs={"color": 7})

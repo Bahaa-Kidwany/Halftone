@@ -13,7 +13,7 @@ except Exception:  # pragma: no cover
 
 from .contracts import RenderStats, ScenePacket
 from .material_library import get_material_presets
-from .native_bridge import NativeViewerBridge, native_renderer_enabled_by_default
+from .native_bridge import NativeViewerBridge
 from .scene_adapter import build_panel_boxes_from_fold_meta
 
 
@@ -38,12 +38,17 @@ class InstallationCanvas(QOpenGLWidget):
         self._packet = ScenePacket()
         self._stats = RenderStats()
 
-        self._bridge = NativeViewerBridge(enabled=native_renderer_enabled_by_default())
+        self._bridge = NativeViewerBridge()
         self._native_active = bool(self._bridge.available)
-        self._backend_name = "Native C++ OpenGL" if self._native_active else "CPU Fallback"
+        self._backend_name = "Native Auto GPU" if self._native_active else "CPU Fallback"
         self._stats.backend = self._backend_name
         self._stats.backend_effective = "native" if self._native_active else "cpu"
         self._stats.renderer_version = "installation_v3"
+        self._stats.hardware_accelerated = bool(self._bridge.init_status.hardware_accelerated)
+        self._stats.software_renderer_detected = bool(self._bridge.init_status.software_renderer_detected)
+        self._stats.gpu_vendor = str(self._bridge.init_status.gpu_vendor)
+        self._stats.gpu_renderer = str(self._bridge.init_status.gpu_renderer)
+        self._stats.gpu_version = str(self._bridge.init_status.gpu_version)
         self._stats.camera_mode = "facade_front"
         self._stats.view_mode = "facade_front"
         self._stats.layout_mode = "installation_auto"
@@ -82,8 +87,12 @@ class InstallationCanvas(QOpenGLWidget):
         self._last_fps = 0.0
         self._fallback_message = ""
         if not self._native_active and self._bridge.last_error:
-            self._fallback_message = f"Native unavailable: {self._bridge.last_error}"
+            self._fallback_message = self._format_native_failure_message(
+                self._bridge.last_error_reason,
+                self._bridge.last_error,
+            )
         self._stats.fallback_message = self._fallback_message
+        self._stats.error_reason = str(self._bridge.last_error_reason)
         self._native_retry_count = 0
         self._native_max_retries = 1
         self._last_interaction_t = time.perf_counter()
@@ -265,49 +274,26 @@ class InstallationCanvas(QOpenGLWidget):
             render_h = min(8192, render_h)
             mode_flags = 1 if idle else 0
             stats = self._bridge.render_frame(render_w, render_h, mode_flags)
+            self._apply_runtime_stats(stats)
             if not stats.get("ok"):
                 error_msg = str(stats.get("error", "native render failed"))
-                if self._try_recover_native_renderer(error_msg):
+                error_reason = str(stats.get("error_reason", "native_runtime_failed"))
+                permanent_failure = error_reason in {
+                    "software_gl_detected",
+                    "driver_incompatible",
+                    "module_missing",
+                    "context_init_failed",
+                }
+                if not permanent_failure and self._try_recover_native_renderer(error_msg):
                     self.update()
                     return
-                self._native_active = False
-                self._backend_name = "CPU Fallback"
-                self._stats.backend = self._backend_name
-                self._stats.backend_effective = "cpu"
-                self._fallback_message = f"Native disabled: {error_msg}"
-                self._stats.fallback_message = self._fallback_message
-                self.rendererFailed.emit(error_msg)
+                self._activate_cpu_fallback(error_reason, error_msg)
             else:
-                self._last_fps = float(stats.get("fps", self._last_fps))
-                self._last_frame_ms = float(stats.get("frame_time_ms", self._last_frame_ms))
-                self._stats.fps = self._last_fps
-                self._stats.frame_time_ms = self._last_frame_ms
-                self._stats.first_frame_ms = float(
-                    stats.get("first_frame_ms", self._stats.first_frame_ms)
-                )
-                self._stats.loaded_holes = int(stats.get("loaded_holes", self._loaded_holes))
-                self._stats.layout_mode = "installation_auto"
-                self._stats.material_name = self._material_name
-                self._stats.camera_mode = self._camera_mode
-                self._stats.view_mode = self._camera_mode
                 self._stats.render_w_px = int(stats.get("render_w_px", render_w))
                 self._stats.render_h_px = int(stats.get("render_h_px", render_h))
                 self._stats.dpr = dpr
                 self._stats.supersample_scale = supersample_scale
-                self._stats.aa_samples = int(stats.get("aa_samples", self._stats.aa_samples))
-                self._stats.backend_effective = str(
-                    stats.get("backend_effective", "native")
-                )
-                self._stats.anchor_cx = float(stats.get("anchor_cx", self._stats.anchor_cx))
-                self._stats.anchor_cy = float(stats.get("anchor_cy", self._stats.anchor_cy))
-                self._stats.anchor_cz = float(stats.get("anchor_cz", self._stats.anchor_cz))
-                self._stats.anchor_locked = bool(stats.get("anchor_locked", self._stats.anchor_locked))
-                self._stats.camera_pan_world_x = float(
-                    stats.get("camera_pan_world_x", self._pan_x)
-                )
-                self._stats.camera_pan_world_y = float(
-                    stats.get("camera_pan_world_y", self._pan_y)
-                )
+                self._stats.error_reason = ""
                 self._stats.fallback_message = self._fallback_message
                 if not self._ready_emitted and self._packet.total_panels > 0:
                     self._ready_emitted = True
@@ -329,6 +315,7 @@ class InstallationCanvas(QOpenGLWidget):
         self._stats.supersample_scale = 1.0
         self._stats.camera_pan_world_x = float(self._pan_x)
         self._stats.camera_pan_world_y = float(self._pan_y)
+        self._stats.hardware_accelerated = False
         self._stats.fallback_message = self._fallback_message
         self.statsChanged.emit(self._stats)
         self._paint_cpu_fallback(painter)
@@ -353,6 +340,7 @@ class InstallationCanvas(QOpenGLWidget):
         self._stats.material_name = self._material_name
         self._stats.layout_mode = "installation_auto"
         self._stats.first_frame_ms = 0.0
+        self._stats.error_reason = ""
         self._stats.anchor_cx = float(packet.scene_anchor[0]) if len(packet.scene_anchor) >= 3 else 0.0
         self._stats.anchor_cy = float(packet.scene_anchor[1]) if len(packet.scene_anchor) >= 3 else 0.0
         self._stats.anchor_cz = float(packet.scene_anchor[2]) if len(packet.scene_anchor) >= 3 else 0.0
@@ -367,13 +355,7 @@ class InstallationCanvas(QOpenGLWidget):
                 self._bridge.set_scene(packet.as_dict())
                 self._sync_native_runtime_state()
             except Exception as exc:
-                self._native_active = False
-                self._backend_name = "CPU Fallback"
-                self._stats.backend = self._backend_name
-                self._stats.backend_effective = "cpu"
-                self._fallback_message = f"Native init failed: {exc}"
-                self._stats.fallback_message = self._fallback_message
-                self.rendererFailed.emit(str(exc))
+                self._activate_cpu_fallback("context_init_failed", str(exc))
 
         self._upload_timer.start()
         self.update()
@@ -479,6 +461,64 @@ class InstallationCanvas(QOpenGLWidget):
     def _mark_interaction(self) -> None:
         self._last_interaction_t = time.perf_counter()
 
+    @staticmethod
+    def _format_native_failure_message(reason: str, detail: str) -> str:
+        label_map = {
+            "module_missing": "Native GPU module missing",
+            "context_init_failed": "GPU context init failed",
+            "driver_incompatible": "GPU driver incompatible",
+            "software_gl_detected": "Software OpenGL rejected",
+            "native_runtime_failed": "Native GPU render failed",
+            "native_import_failed": "Native GPU import failed",
+            "native_unavailable": "Native GPU unavailable",
+        }
+        label = label_map.get(str(reason or "").strip(), "Native GPU unavailable")
+        detail = str(detail or "").strip()
+        return f"{label}: {detail}" if detail else label
+
+    def _apply_runtime_stats(self, stats: dict) -> None:
+        self._last_fps = float(stats.get("fps", self._last_fps))
+        self._last_frame_ms = float(stats.get("frame_time_ms", self._last_frame_ms))
+        self._stats.fps = self._last_fps
+        self._stats.frame_time_ms = self._last_frame_ms
+        self._stats.first_frame_ms = float(stats.get("first_frame_ms", self._stats.first_frame_ms))
+        self._stats.loaded_holes = int(stats.get("loaded_holes", self._loaded_holes))
+        self._stats.layout_mode = "installation_auto"
+        self._stats.material_name = self._material_name
+        self._stats.camera_mode = self._camera_mode
+        self._stats.view_mode = self._camera_mode
+        self._stats.render_w_px = int(stats.get("render_w_px", self._stats.render_w_px))
+        self._stats.render_h_px = int(stats.get("render_h_px", self._stats.render_h_px))
+        self._stats.aa_samples = int(stats.get("aa_samples", self._stats.aa_samples))
+        self._stats.backend_effective = str(stats.get("backend_effective", self._stats.backend_effective))
+        self._stats.anchor_cx = float(stats.get("anchor_cx", self._stats.anchor_cx))
+        self._stats.anchor_cy = float(stats.get("anchor_cy", self._stats.anchor_cy))
+        self._stats.anchor_cz = float(stats.get("anchor_cz", self._stats.anchor_cz))
+        self._stats.anchor_locked = bool(stats.get("anchor_locked", self._stats.anchor_locked))
+        self._stats.camera_pan_world_x = float(stats.get("camera_pan_world_x", self._pan_x))
+        self._stats.camera_pan_world_y = float(stats.get("camera_pan_world_y", self._pan_y))
+        self._stats.error_reason = str(stats.get("error_reason", self._stats.error_reason))
+        self._stats.gpu_vendor = str(stats.get("gpu_vendor", self._stats.gpu_vendor))
+        self._stats.gpu_renderer = str(stats.get("gpu_renderer", self._stats.gpu_renderer))
+        self._stats.gpu_version = str(stats.get("gpu_version", self._stats.gpu_version))
+        self._stats.hardware_accelerated = bool(
+            stats.get("hardware_accelerated", self._stats.hardware_accelerated)
+        )
+        self._stats.software_renderer_detected = bool(
+            stats.get("software_renderer_detected", self._stats.software_renderer_detected)
+        )
+
+    def _activate_cpu_fallback(self, reason: str, detail: str, emit_signal: bool = True) -> None:
+        self._native_active = False
+        self._backend_name = "CPU Fallback"
+        self._stats.backend = self._backend_name
+        self._stats.backend_effective = "cpu"
+        self._stats.error_reason = str(reason or "cpu_fallback")
+        self._fallback_message = self._format_native_failure_message(reason, detail)
+        self._stats.fallback_message = self._fallback_message
+        if emit_signal:
+            self.rendererFailed.emit(detail or self._fallback_message)
+
     def _sync_native_runtime_state(self) -> None:
         if not self._native_active:
             return
@@ -512,19 +552,17 @@ class InstallationCanvas(QOpenGLWidget):
             pass
         self._bridge = NativeViewerBridge()
         if not self._bridge.available:
-            self._native_active = False
-            self._backend_name = "CPU Fallback"
-            self._stats.backend = self._backend_name
-            self._stats.backend_effective = "cpu"
-            self._fallback_message = (
-                f"Native recovery failed: {self._bridge.last_error or error_msg}"
+            self._activate_cpu_fallback(
+                self._bridge.last_error_reason or "native_runtime_failed",
+                self._bridge.last_error or error_msg,
+                emit_signal=False,
             )
-            self._stats.fallback_message = self._fallback_message
             return False
         self._native_active = True
-        self._backend_name = "Native C++ OpenGL"
+        self._backend_name = "Native Auto GPU"
         self._stats.backend = self._backend_name
         self._stats.backend_effective = "native"
+        self._stats.error_reason = ""
         self._fallback_message = "Recovered native renderer after transient OpenGL error."
         self._stats.fallback_message = self._fallback_message
         try:
@@ -536,12 +574,7 @@ class InstallationCanvas(QOpenGLWidget):
                 self._upload_timer.start()
             return True
         except Exception as exc:
-            self._native_active = False
-            self._backend_name = "CPU Fallback"
-            self._stats.backend = self._backend_name
-            self._stats.backend_effective = "cpu"
-            self._fallback_message = f"Native recovery set_scene failed: {exc}"
-            self._stats.fallback_message = self._fallback_message
+            self._activate_cpu_fallback("context_init_failed", str(exc), emit_signal=False)
             return False
 
     def _rebuild_panel_geometry_from_meta(self, push_native: bool) -> None:

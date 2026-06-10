@@ -16,8 +16,8 @@ def test_auto_settings_are_valid_for_plain_image(tmp_path):
     assert 12.0 <= settings.cell_size_mm <= 42.0
     assert 0.0 <= settings.min_size_mm <= settings.max_size_mm
     assert settings.max_size_mm < settings.cell_size_mm
-    assert settings.mode_selected in {"Balanced", "Smooth Photo", "Exact Tone"}
-    assert settings.mode_auto_select is True
+    assert settings.mode_selected == "Balanced"
+    assert settings.mode_auto_select is False
     assert settings.safety_enabled is True
 
 

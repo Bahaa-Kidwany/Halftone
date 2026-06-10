@@ -251,9 +251,6 @@ class ShellMixin:
             self.size_step_combo,
             self.size_step_custom_edit,
             self.solid_threshold_slider,
-            self.mode_select_combo,
-            self.mode_auto_select_checkbox,
-            self.mode_lock_checkbox,
             self.safety_enable_checkbox,
             self.safety_policy_combo,
             self.sheet_layout_mode_combo,
@@ -611,7 +608,7 @@ class ShellMixin:
         self.status_zoom.setObjectName("statusMono")
         self.status_selection = QtWidgets.QLabel("Holes: 0")
         self.status_selection.setObjectName("statusMono")
-        self.status_mode = QtWidgets.QLabel("Mode: legacy/Balanced")
+        self.status_mode = QtWidgets.QLabel("Mode: default/Balanced")
         self.status_mode.setObjectName("statusMono")
         self.status_preview_pixels = QtWidgets.QLabel("Preview px: n/a")
         self.status_preview_pixels.setObjectName("statusMono")

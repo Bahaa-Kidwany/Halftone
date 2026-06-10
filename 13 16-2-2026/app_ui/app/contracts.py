@@ -43,7 +43,7 @@ class PipelineConfig:
     feature_flag_mode_system_v1: bool = False
     mode_selected: str = "Balanced"
     mode_effective: str = "Balanced"
-    mode_resolution: str = "legacy"
+    mode_resolution: str = "default"
     safety_enabled: bool = False
     safety_policy: str = "Warn"
     safety_min_web_m: float = 0.0

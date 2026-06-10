@@ -1,6 +1,8 @@
 #include "device_gl.h"
 
 #include <algorithm>
+#include <cctype>
+#include <sstream>
 #include <vector>
 
 namespace {
@@ -19,6 +21,51 @@ T load_proc(const char* name) {
 #else
     return nullptr;
 #endif
+}
+
+std::string to_lower_copy(const std::string& value) {
+    std::string out = value;
+    std::transform(out.begin(), out.end(), out.begin(), [](unsigned char ch) {
+        return static_cast<char>(std::tolower(ch));
+    });
+    return out;
+}
+
+std::string gl_string(GLenum name) {
+    const GLubyte* ptr = glGetString(name);
+    if (ptr == nullptr) {
+        return {};
+    }
+    return std::string(reinterpret_cast<const char*>(ptr));
+}
+
+bool is_software_gl(const std::string& vendor, const std::string& renderer) {
+    const std::string vendor_lower = to_lower_copy(vendor);
+    const std::string renderer_lower = to_lower_copy(renderer);
+    return renderer_lower.find("gdi generic") != std::string::npos ||
+           renderer_lower.find("llvmpipe") != std::string::npos ||
+           renderer_lower.find("softpipe") != std::string::npos ||
+           renderer_lower.find("software") != std::string::npos ||
+           renderer_lower.find("basic render driver") != std::string::npos ||
+           vendor_lower.find("mesa/x.org") != std::string::npos ||
+           (vendor_lower.find("microsoft") != std::string::npos &&
+            renderer_lower.find("opengl") != std::string::npos);
+}
+
+bool parse_gl_version(const std::string& version_text, int* major_out, int* minor_out) {
+    if (major_out == nullptr || minor_out == nullptr) {
+        return false;
+    }
+    std::istringstream stream(version_text);
+    int major = 0;
+    int minor = 0;
+    char dot = 0;
+    if (!(stream >> major >> dot >> minor) || dot != '.') {
+        return false;
+    }
+    *major_out = major;
+    *minor_out = minor;
+    return true;
 }
 }  // namespace
 
@@ -66,6 +113,44 @@ bool DeviceGl::initialize() {
              glGetProgramInfoLog && glUseProgram && glDeleteProgram && glGetUniformLocation &&
              glUniformMatrix4fv && glUniform1f && glUniform1i && glUniform3f &&
              glDrawArraysInstanced;
+    if (!ready_) {
+        last_error_reason_ = "context_init_failed";
+        last_error_ = "OpenGL function loader failed";
+        return false;
+    }
+
+    gpu_vendor_ = gl_string(GL_VENDOR);
+    gpu_renderer_ = gl_string(GL_RENDERER);
+    gpu_version_ = gl_string(GL_VERSION);
+    software_renderer_detected_ = is_software_gl(gpu_vendor_, gpu_renderer_);
+    hardware_accelerated_ = !software_renderer_detected_;
+
+    GLint samples = 0;
+    glGetIntegerv(GL_SAMPLES, &samples);
+    sample_count_ = static_cast<int>(std::max(0, samples));
+
+    int major = 0;
+    int minor = 0;
+    if (!parse_gl_version(gpu_version_, &major, &minor)) {
+        last_error_reason_ = "driver_incompatible";
+        last_error_ = "Unable to parse OpenGL version";
+        ready_ = false;
+        return false;
+    }
+    if (major < 3 || (major == 3 && minor < 3)) {
+        last_error_reason_ = "driver_incompatible";
+        last_error_ = "OpenGL 3.3 or newer is required";
+        ready_ = false;
+        return false;
+    }
+    if (software_renderer_detected_) {
+        last_error_reason_ = "software_gl_detected";
+        last_error_ = "Software OpenGL renderer detected";
+        ready_ = false;
+        return false;
+    }
+    last_error_reason_.clear();
+    last_error_.clear();
     return ready_;
 }
 

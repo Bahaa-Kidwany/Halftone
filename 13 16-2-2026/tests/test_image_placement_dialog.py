@@ -14,6 +14,7 @@ from app_ui.widgets.image_crop_dialog import (
     ImageCropDialog,
     ImagePlacementItem,
     ImagePlacementState,
+    render_image_placement,
 )
 
 
@@ -110,7 +111,7 @@ def test_dialog_default_covers_footprint_and_restores_ratios(tmp_path):
     assert abs(restored_rect.height() / restored.footprint_rect.height() - 0.8) < 1e-9
 
 
-def test_dialog_accept_saves_exact_footprint_size_with_white_gap(tmp_path):
+def test_render_image_placement_saves_exact_footprint_size_with_white_gap(tmp_path):
     _app()
     source_path = tmp_path / "source.png"
     Image.new("RGB", (20, 20), (10, 100, 200)).save(source_path)
@@ -125,7 +126,12 @@ def test_dialog_accept_saves_exact_footprint_size_with_white_gap(tmp_path):
     dialog.accept()
 
     assert dialog.result() == QtWidgets.QDialog.DialogCode.Accepted
-    with Image.open(dialog.crop_path) as result:
+    crop_path = render_image_placement(
+        str(source_path),
+        dialog.placement_state,
+        dpi=10,
+    )
+    with Image.open(crop_path) as result:
         assert result.size == (
             int(dialog.footprint_rect.width()),
             int(dialog.footprint_rect.height()),

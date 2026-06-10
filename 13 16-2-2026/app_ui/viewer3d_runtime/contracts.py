@@ -86,9 +86,10 @@ ScenePacket = InstallationScenePacketV1
 
 @dataclass(slots=True)
 class RenderStats:
-    backend: str = "native_pbr"
+    backend: str = "native_auto"
     backend_effective: str = "native"
     renderer_version: str = "installation_v1"
+    error_reason: str = ""
     total_panels: int = 0
     total_holes: int = 0
     loaded_holes: int = 0
@@ -101,6 +102,11 @@ class RenderStats:
     aa_samples: int = 0
     supersample_scale: float = 1.0
     fallback_message: str = ""
+    gpu_vendor: str = ""
+    gpu_renderer: str = ""
+    gpu_version: str = ""
+    hardware_accelerated: bool = False
+    software_renderer_detected: bool = False
     anchor_cx: float = 0.0
     anchor_cy: float = 0.0
     anchor_cz: float = 0.0

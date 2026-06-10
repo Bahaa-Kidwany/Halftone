@@ -94,6 +94,14 @@ public:
     bool initialize();
     void shutdown();
     bool ready() const { return ready_; }
+    const std::string& gpu_vendor() const { return gpu_vendor_; }
+    const std::string& gpu_renderer() const { return gpu_renderer_; }
+    const std::string& gpu_version() const { return gpu_version_; }
+    const std::string& last_error() const { return last_error_; }
+    const std::string& last_error_reason() const { return last_error_reason_; }
+    int sample_count() const { return sample_count_; }
+    bool hardware_accelerated() const { return hardware_accelerated_; }
+    bool software_renderer_detected() const { return software_renderer_detected_; }
 
     GLuint compile_program(const char* vs_src, const char* fs_src, std::string* error_out);
 
@@ -130,4 +138,12 @@ public:
 
 private:
     bool ready_ = false;
+    std::string gpu_vendor_;
+    std::string gpu_renderer_;
+    std::string gpu_version_;
+    std::string last_error_;
+    std::string last_error_reason_;
+    int sample_count_ = 0;
+    bool hardware_accelerated_ = false;
+    bool software_renderer_detected_ = false;
 };

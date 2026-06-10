@@ -1,13 +1,27 @@
 from __future__ import annotations
 
 from array import array
-import os
+from dataclasses import dataclass
+from pathlib import Path
+import sys
 from typing import Any
 
 
 def native_renderer_enabled_by_default() -> bool:
-    value = str(os.environ.get("HALFTONE_ENABLE_NATIVE_3D", "")).strip().lower()
-    return value in {"1", "true", "yes", "on"}
+    return True
+
+
+@dataclass(slots=True)
+class NativeInitStatus:
+    ok: bool = False
+    reason: str = "native_auto"
+    detail: str = ""
+    gpu_vendor: str = ""
+    gpu_renderer: str = ""
+    gpu_version: str = ""
+    gpu_caps_reported: bool = False
+    hardware_accelerated: bool = False
+    software_renderer_detected: bool = False
 
 
 class NativeViewerBridge:
@@ -16,11 +30,16 @@ class NativeViewerBridge:
         self._handle: int | None = None
         self.available = False
         self.last_error = ""
+        self.last_error_reason = ""
+        self.init_status = NativeInitStatus()
 
         if not enabled:
-            self.last_error = (
-                "native renderer disabled by default; "
-                "set HALFTONE_ENABLE_NATIVE_3D=1 to opt in"
+            self.last_error_reason = "disabled"
+            self.last_error = "native renderer disabled"
+            self.init_status = NativeInitStatus(
+                ok=False,
+                reason=self.last_error_reason,
+                detail=self.last_error,
             )
             return
 
@@ -31,14 +50,124 @@ class NativeViewerBridge:
             self._handle = int(native_viewer.create_renderer())
             self.available = self._handle > 0
             if not self.available:
-                self.last_error = "native renderer handle is invalid"
+                self._set_error("context_init_failed", "native renderer handle is invalid")
+                return
+            self.init_status = NativeInitStatus(ok=True, reason="native_auto")
+            self._refresh_stats_metadata()
+        except ModuleNotFoundError as exc:  # pragma: no cover - depends on local env
+            detail = str(exc) or "native_viewer module is missing"
+            mismatch_detail = self._module_mismatch_detail()
+            if mismatch_detail:
+                detail = f"{detail}. {mismatch_detail}"
+            self._set_error("module_missing", detail)
         except Exception as exc:  # pragma: no cover - depends on local env
-            self.available = False
-            self.last_error = str(exc)
+            self._set_error(self._classify_import_error(exc), str(exc))
 
     @property
     def handle(self) -> int:
         return int(self._handle or 0)
+
+    def _set_error(self, reason: str, detail: str) -> None:
+        self.available = False
+        self.last_error_reason = str(reason or "native_unavailable")
+        self.last_error = str(detail or "native renderer unavailable")
+        self.init_status = NativeInitStatus(
+            ok=False,
+            reason=self.last_error_reason,
+            detail=self.last_error,
+        )
+
+    def _classify_import_error(self, exc: Exception) -> str:
+        text = str(exc).strip().lower()
+        if "dll load failed" in text or "procedure could not be found" in text:
+            return "driver_incompatible"
+        if "opengl" in text or "wgl" in text or "context" in text:
+            return "context_init_failed"
+        return "native_import_failed"
+
+    def _module_mismatch_detail(self) -> str:
+        try:
+            runtime_dir = Path(__file__).resolve().parents[2]
+            native_files = sorted(runtime_dir.glob("native_viewer*.pyd"))
+        except Exception:
+            native_files = []
+        if not native_files:
+            return ""
+        current_tag = f"cp{sys.version_info.major}{sys.version_info.minor}"
+        if any(current_tag in p.name.lower() for p in native_files):
+            return ""
+        names = ", ".join(p.name for p in native_files)
+        return (
+            f"Current Python is {sys.version_info.major}.{sys.version_info.minor}, "
+            f"but available native modules are: {names}"
+        )
+
+    def _normalize_stats(self, stats: dict[str, Any]) -> dict[str, Any]:
+        out = dict(stats)
+        out["gpu_caps_reported"] = (
+            "hardware_accelerated" in out
+            or "software_renderer_detected" in out
+            or "gpu_vendor" in out
+            or "gpu_renderer" in out
+            or "gpu_version" in out
+        )
+        out["error_reason"] = str(out.get("error_reason", "") or "")
+        out["gpu_vendor"] = str(out.get("gpu_vendor", "") or "")
+        out["gpu_renderer"] = str(out.get("gpu_renderer", "") or "")
+        out["gpu_version"] = str(out.get("gpu_version", "") or "")
+        out["hardware_accelerated"] = bool(out.get("hardware_accelerated", False))
+        out["software_renderer_detected"] = bool(out.get("software_renderer_detected", False))
+        return out
+
+    def _refresh_stats_metadata(self) -> None:
+        if not self.available or self._mod is None or self._handle is None:
+            return
+        try:
+            raw = dict(self._mod.get_stats(int(self._handle)))
+        except Exception:
+            return
+        stats = self._normalize_stats(raw)
+        self.init_status = NativeInitStatus(
+            ok=self.available,
+            reason="native_auto",
+            detail="",
+            gpu_vendor=stats["gpu_vendor"],
+            gpu_renderer=stats["gpu_renderer"],
+            gpu_version=stats["gpu_version"],
+            gpu_caps_reported=bool(stats["gpu_caps_reported"]),
+            hardware_accelerated=stats["hardware_accelerated"],
+            software_renderer_detected=stats["software_renderer_detected"],
+        )
+
+    def _coerce_runtime_result(self, raw_stats: dict[str, Any]) -> dict[str, Any]:
+        stats = self._normalize_stats(raw_stats)
+        if not bool(stats.get("ok", False)):
+            self.last_error_reason = stats["error_reason"] or "native_runtime_failed"
+            self.last_error = str(stats.get("error", "") or "native render failed")
+            return stats
+        if stats["gpu_caps_reported"] and (
+            stats["software_renderer_detected"] or not stats["hardware_accelerated"]
+        ):
+            stats["ok"] = False
+            stats["error_reason"] = "software_gl_detected"
+            stats["error"] = (
+                f"software OpenGL renderer detected: {stats['gpu_renderer'] or stats['gpu_vendor'] or 'unknown'}"
+            )
+            self.last_error_reason = stats["error_reason"]
+            self.last_error = str(stats["error"])
+            return stats
+        self.init_status = NativeInitStatus(
+            ok=True,
+            reason="native_auto",
+            detail="",
+            gpu_vendor=stats["gpu_vendor"],
+            gpu_renderer=stats["gpu_renderer"],
+            gpu_version=stats["gpu_version"],
+            gpu_caps_reported=bool(stats["gpu_caps_reported"]),
+            hardware_accelerated=stats["hardware_accelerated"],
+            software_renderer_detected=stats["software_renderer_detected"],
+        )
+        return stats
 
     def close(self) -> None:
         if not self.available or self._handle is None or self._mod is None:
@@ -367,7 +496,6 @@ class NativeViewerBridge:
                 float(pan_y),
             )
             return
-        # Compatibility fallback for early skeleton API.
         if hasattr(self._mod, "set_camera"):
             self._mod.set_camera(
                 int(self._handle),
@@ -386,17 +514,25 @@ class NativeViewerBridge:
 
     def render_frame(self, width: int, height: int, mode_flags: int = 0) -> dict[str, Any]:
         if not self.available or self._mod is None or self._handle is None:
-            return {"ok": False, "error": self.last_error or "native renderer unavailable"}
+            return {
+                "ok": False,
+                "error": self.last_error or "native renderer unavailable",
+                "error_reason": self.last_error_reason or "native_unavailable",
+            }
         try:
-            return dict(self._mod.render_frame(int(self._handle), int(width), int(height), int(mode_flags)))
+            raw = dict(self._mod.render_frame(int(self._handle), int(width), int(height), int(mode_flags)))
+            return self._coerce_runtime_result(raw)
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            self.last_error_reason = "native_runtime_failed"
+            self.last_error = str(exc)
+            return {"ok": False, "error": str(exc), "error_reason": self.last_error_reason}
 
     def get_stats(self) -> dict[str, Any]:
         if not self.available or self._mod is None or self._handle is None:
             return {
                 "ok": False,
                 "error": self.last_error or "native renderer unavailable",
+                "error_reason": self.last_error_reason or "native_unavailable",
                 "renderer_version": "none",
                 "total_panels": 0,
                 "total_holes": 0,
@@ -404,8 +540,23 @@ class NativeViewerBridge:
                 "fps": 0.0,
                 "frame_time_ms": 0.0,
                 "first_frame_ms": 0.0,
+                "gpu_vendor": self.init_status.gpu_vendor,
+                "gpu_renderer": self.init_status.gpu_renderer,
+                "gpu_version": self.init_status.gpu_version,
+                "hardware_accelerated": self.init_status.hardware_accelerated,
+                "software_renderer_detected": self.init_status.software_renderer_detected,
             }
         try:
-            return dict(self._mod.get_stats(int(self._handle)))
+            raw = dict(self._mod.get_stats(int(self._handle)))
+            return self._normalize_stats(raw)
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            return {
+                "ok": False,
+                "error": str(exc),
+                "error_reason": "native_stats_failed",
+                "gpu_vendor": self.init_status.gpu_vendor,
+                "gpu_renderer": self.init_status.gpu_renderer,
+                "gpu_version": self.init_status.gpu_version,
+                "hardware_accelerated": self.init_status.hardware_accelerated,
+                "software_renderer_detected": self.init_status.software_renderer_detected,
+            }

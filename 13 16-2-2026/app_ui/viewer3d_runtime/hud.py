@@ -68,7 +68,13 @@ class InstallationHud(QtWidgets.QWidget):
         self.expandedChanged.emit(expanded)
 
     def _summary_line(self, stats: RenderStats) -> str:
-        backend = stats.backend_effective or stats.backend
+        if stats.backend_effective == "native" and stats.hardware_accelerated:
+            gpu_label = stats.gpu_renderer or stats.gpu_vendor or "Hardware GPU"
+            backend = f"GPU: {gpu_label}"
+        elif stats.backend_effective == "cpu":
+            backend = "CPU Fallback"
+        else:
+            backend = stats.backend_effective or stats.backend
         aa_text = f"AA {stats.aa_samples}x" if stats.aa_samples > 0 else "AA ?"
         anchor_text = "Anchor OK" if stats.anchor_locked else "Anchor --"
         return (
@@ -81,13 +87,21 @@ class InstallationHud(QtWidgets.QWidget):
         res_text = f"{max(0, stats.render_w_px)}x{max(0, stats.render_h_px)} @ {stats.dpr:.2f} DPR"
         fallback = stats.fallback_message.strip()
         fallback_part = f" | Fallback: {fallback}" if fallback else ""
+        gpu_part = ""
+        if stats.gpu_vendor or stats.gpu_renderer or stats.gpu_version:
+            gpu_label = " / ".join(part for part in (stats.gpu_vendor, stats.gpu_renderer) if part).strip()
+            if not gpu_label:
+                gpu_label = "Unknown GPU"
+            accel = "HW" if stats.hardware_accelerated else "SW"
+            version = f" | GL: {stats.gpu_version}" if stats.gpu_version else ""
+            gpu_part = f" | GPU: {gpu_label} ({accel}){version}"
         return (
             f"Renderer: {stats.renderer_version} | First frame: {stats.first_frame_ms:.1f} ms | "
             f"View: {stats.view_mode} | Camera: {stats.camera_mode} | "
             f"Layout: {stats.layout_mode} | Material: {stats.material_name} | "
             f"Anchor: ({stats.anchor_cx:.3f}, {stats.anchor_cy:.3f}, {stats.anchor_cz:.3f}) | "
             f"Pan: ({stats.camera_pan_world_x:.3f}, {stats.camera_pan_world_y:.3f}) | "
-            f"Res: {res_text}{fallback_part}"
+            f"Res: {res_text}{gpu_part}{fallback_part}"
         )
 
     def _refresh_labels(self) -> None:

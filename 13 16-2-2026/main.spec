@@ -33,6 +33,10 @@ for pyd in project_root.rglob("native_viewer*.pyd"):
         continue
     seen_names.add(pyd.name)
     native_bins.append((str(pyd), "."))
+if not native_bins:
+    raise SystemExit(
+        "Missing native_viewer*.pyd. Build the native 3D viewer before packaging."
+    )
 binaries.extend(native_bins)
 
 a = Analysis(
@@ -43,7 +47,7 @@ a = Analysis(
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=[],
+    runtime_hooks=['pyi_rth_qt_dll_path.py'],
     excludes=[],
     noarchive=False,
     optimize=0,
@@ -53,14 +57,12 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
     name='main',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     runtime_tmpdir=None,
     console=False,
@@ -69,4 +71,15 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    exclude_binaries=True,
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name='main',
 )

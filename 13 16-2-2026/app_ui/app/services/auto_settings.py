@@ -112,21 +112,21 @@ def recommend_auto_halftone_settings(
     min_size_mm = min(min_size_mm, max_size_mm * 0.45)
 
     if detail >= 0.55:
-        mode = "Smooth Photo"
+        mode = "Balanced"
         grid_mode = "staggered"
         curve_type = "s_curve"
         gamma = 1.25
         shape_strategy = "single"
         shape = "Circle"
-        notes = ["high detail image: smoother staggered photo mode"]
+        notes = ["high detail image: balanced mode with staggered grid"]
     elif contrast >= 0.58 and edge_density < 0.24:
-        mode = "Exact Tone"
+        mode = "Balanced"
         grid_mode = "square"
         curve_type = "gamma"
         gamma = 1.15
         shape_strategy = "single"
         shape = "Circle"
-        notes = ["strong graphic contrast: exact tone mode"]
+        notes = ["strong graphic contrast: balanced mode with tighter tonal curve"]
     else:
         mode = "Balanced"
         grid_mode = "square"
@@ -181,7 +181,7 @@ def recommend_auto_halftone_settings(
         size_step="Free",
         size_step_custom_mm=0.5,
         mode_selected=mode,
-        mode_auto_select=True,
+        mode_auto_select=False,
         mode_lock=False,
         safety_enabled=True,
         safety_policy="Warn",

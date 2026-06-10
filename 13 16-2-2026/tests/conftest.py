@@ -281,7 +281,7 @@ def mock_app():
     app.min_size_edit = FakeLineEdit("3")
     app.max_size_edit = FakeLineEdit("20")
     app.dark_big_checkbox = FakeCheckBox(True)
-    app.shape_combo = FakeComboBox(["Circle", "Square", "Diamond", "Triangle"], 0)
+    app.shape_combo = FakeComboBox(["Circle", "Square", "Diamond", "Triangle", "Hexagon", "Star"], 0)
     app.stock_combo = FakeComboBox(["Off", "Laser", "Punch"], 0)
     app.curve_type_combo = FakeComboBox(["linear", "gamma", "s_curve"], 0)
     app.gamma_edit = FakeLineEdit("1.5")

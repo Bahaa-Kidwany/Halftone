@@ -1,8 +1,32 @@
+import math
 import os
 from typing import List
 
 from image_processing import meters_to_mm
 from panels import PanelData, panel_outer_relief_profile_local
+
+
+def _regular_polygon_points(cx: float, cy: float, radius: float, sides: int, rotation_rad: float = 0.0) -> list[tuple[float, float]]:
+    return [
+        (
+            cx + radius * math.cos(rotation_rad + (i * 2.0 * math.pi / float(sides))),
+            cy + radius * math.sin(rotation_rad + (i * 2.0 * math.pi / float(sides))),
+        )
+        for i in range(max(3, int(sides)))
+    ]
+
+
+def _star_points(cx: float, cy: float, outer_radius: float, inner_radius: float, points_count: int = 5) -> list[tuple[float, float]]:
+    pts: list[tuple[float, float]] = []
+    for i in range(max(2, int(points_count)) * 2):
+        radius = outer_radius if i % 2 == 0 else inner_radius
+        angle = (-math.pi / 2.0) + (i * math.pi / float(points_count))
+        pts.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    return pts
+
+
+def _svg_polygon(points: list[tuple[float, float]]) -> str:
+    return f'<polygon points="{" ".join(f"{x},{y}" for x, y in points)}" />'
 
 
 def _l_slot_svg_points(cx: float, cy: float, shape) -> list[str]:
@@ -263,6 +287,10 @@ def export_svg_one_file(
                 lines.append(
                     f'<polygon points="{points}" />'
                 )
+            elif st == "hexagon":
+                lines.append(_svg_polygon(_regular_polygon_points(cx, cy, half, 6, rotation_rad=-math.pi / 6.0)))
+            elif st == "star":
+                lines.append(_svg_polygon(_star_points(cx, cy, half, half * 0.45, 5)))
             else:
                 lines.append(
                     f'<circle cx="{cx}" cy="{cy}" r="{half}" />'
@@ -402,6 +430,10 @@ def export_svg_multi_file(
                 lines.append(
                     f'<polygon points="{points}" />'
                 )
+            elif st == "hexagon":
+                lines.append(_svg_polygon(_regular_polygon_points(cx, cy, half, 6, rotation_rad=-math.pi / 6.0)))
+            elif st == "star":
+                lines.append(_svg_polygon(_star_points(cx, cy, half, half * 0.45, 5)))
             else:
                 lines.append(
                     f'<circle cx="{cx}" cy="{cy}" r="{half}" />'

@@ -14,6 +14,7 @@
 struct RendererStats {
     bool ok = true;
     std::string error;
+    std::string error_reason;
     std::size_t total_panels = 0;
     std::size_t total_holes = 0;
     std::size_t loaded_holes = 0;
@@ -41,6 +42,11 @@ struct RendererStats {
     float color_override_g = 0.0f;
     float color_override_b = 0.0f;
     std::string material_id = "aluminum";
+    std::string gpu_vendor;
+    std::string gpu_renderer;
+    std::string gpu_version;
+    bool hardware_accelerated = false;
+    bool software_renderer_detected = false;
 };
 
 class Renderer {

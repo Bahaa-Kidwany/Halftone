@@ -12,6 +12,13 @@
 
 namespace py = pybind11;
 
+#ifdef _WIN32
+extern "C" {
+__declspec(dllexport) unsigned long NvOptimusEnablement = 0x00000001;
+__declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+}
+#endif
+
 namespace {
 std::int64_t g_next_handle = 1;
 std::unordered_map<std::int64_t, std::unique_ptr<RendererV3>> g_renderers;
@@ -360,6 +367,7 @@ PYBIND11_MODULE(native_viewer, m) {
         py::dict out;
         out["ok"] = s.ok;
         out["error"] = s.error;
+        out["error_reason"] = s.error_reason;
         out["total_panels"] = py::int_(static_cast<std::uint64_t>(s.total_panels));
         out["total_holes"] = py::int_(static_cast<std::uint64_t>(s.total_holes));
         out["loaded_holes"] = py::int_(static_cast<std::uint64_t>(s.loaded_holes));
@@ -387,6 +395,11 @@ PYBIND11_MODULE(native_viewer, m) {
         out["color_override_g"] = s.color_override_g;
         out["color_override_b"] = s.color_override_b;
         out["material_id"] = s.material_id;
+        out["gpu_vendor"] = s.gpu_vendor;
+        out["gpu_renderer"] = s.gpu_renderer;
+        out["gpu_version"] = s.gpu_version;
+        out["hardware_accelerated"] = s.hardware_accelerated;
+        out["software_renderer_detected"] = s.software_renderer_detected;
         out["renderer_version"] = "installation_v1";
         return out;
     });
@@ -397,6 +410,7 @@ PYBIND11_MODULE(native_viewer, m) {
         py::dict out;
         out["ok"] = s.ok;
         out["error"] = s.error;
+        out["error_reason"] = s.error_reason;
         out["total_panels"] = py::int_(static_cast<std::uint64_t>(s.total_panels));
         out["total_holes"] = py::int_(static_cast<std::uint64_t>(s.total_holes));
         out["loaded_holes"] = py::int_(static_cast<std::uint64_t>(s.loaded_holes));
@@ -424,6 +438,11 @@ PYBIND11_MODULE(native_viewer, m) {
         out["color_override_g"] = s.color_override_g;
         out["color_override_b"] = s.color_override_b;
         out["material_id"] = s.material_id;
+        out["gpu_vendor"] = s.gpu_vendor;
+        out["gpu_renderer"] = s.gpu_renderer;
+        out["gpu_version"] = s.gpu_version;
+        out["hardware_accelerated"] = s.hardware_accelerated;
+        out["software_renderer_detected"] = s.software_renderer_detected;
         out["renderer_version"] = "installation_v1";
         return out;
     });

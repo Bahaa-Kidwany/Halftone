@@ -1,6 +1,25 @@
 from __future__ import annotations
 
+import math
+
 from PySide6 import QtCore, QtGui
+
+
+def _regular_polygon_points(cx: float, cy: float, radius: float, sides: int, rotation_rad: float = 0.0):
+    points = []
+    for i in range(max(3, int(sides))):
+        angle = rotation_rad + (i * 2.0 * math.pi / float(sides))
+        points.append(QtCore.QPointF(cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    return points
+
+
+def _star_points(cx: float, cy: float, outer_radius: float, inner_radius: float, points_count: int = 5):
+    points = []
+    for i in range(max(2, int(points_count)) * 2):
+        radius = outer_radius if i % 2 == 0 else inner_radius
+        angle = (-math.pi / 2.0) + (i * math.pi / float(points_count))
+        points.append(QtCore.QPointF(cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    return points
 
 
 def draw_shape_item(scene, st: str, cx: float, cy: float, half: float, pen: QtGui.QPen, brush: QtGui.QBrush):
@@ -20,6 +39,12 @@ def draw_shape_item(scene, st: str, cx: float, cy: float, half: float, pen: QtGu
             QtCore.QPointF(cx - half, cy + half),
             QtCore.QPointF(cx + half, cy + half),
         ]
+        scene.addPolygon(QtGui.QPolygonF(points), pen, brush)
+    elif st == "hexagon":
+        points = _regular_polygon_points(cx, cy, half, 6, rotation_rad=-math.pi / 6.0)
+        scene.addPolygon(QtGui.QPolygonF(points), pen, brush)
+    elif st == "star":
+        points = _star_points(cx, cy, half, half * 0.45, 5)
         scene.addPolygon(QtGui.QPolygonF(points), pen, brush)
     else:
         scene.addEllipse(cx - half, cy - half, 2 * half, 2 * half, pen, brush)

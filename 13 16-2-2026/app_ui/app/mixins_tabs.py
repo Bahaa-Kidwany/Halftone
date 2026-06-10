@@ -205,8 +205,8 @@ class TabsMixin:
         self._add_settings_page("left", "panels", "Panels", tab)
 
     def _build_tab_halftone(self):
-        tab = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(tab)
+        inner = QtWidgets.QWidget()
+        layout = QtWidgets.QVBoxLayout(inner)
         layout.addWidget(
             SectionIntro(
                 "Halftone Controls",
@@ -223,7 +223,7 @@ class TabsMixin:
         self.max_size_edit = QtWidgets.QLineEdit("20")   # mm
 
         self.shape_combo = QtWidgets.QComboBox()
-        self.shape_combo.addItems(["Circle", "Square", "Diamond", "Triangle"])
+        self.shape_combo.addItems(["Circle", "Square", "Diamond", "Triangle", "Hexagon", "Star"])
 
         self.dark_big_checkbox = QtWidgets.QCheckBox("Dark = Big")
         self.dark_big_checkbox.setChecked(True)
@@ -327,47 +327,6 @@ class TabsMixin:
             "Clear border kept near panel edges before the halftone starts.",
         )
 
-        grp_mode = QtWidgets.QGroupBox("Algorithm Mode")
-        form_mode = QtWidgets.QFormLayout(grp_mode)
-
-        self.mode_select_combo = QtWidgets.QComboBox()
-        self.mode_select_combo.addItems(["Balanced", "Smooth Photo", "Exact Tone"])
-        self.mode_select_combo.currentTextChanged.connect(lambda _: self._apply_mode_controls_state())
-
-        self.mode_auto_select_checkbox = QtWidgets.QCheckBox("Auto select mode")
-        self.mode_auto_select_checkbox.setChecked(False)
-        self.mode_auto_select_checkbox.toggled.connect(lambda _: self._apply_mode_controls_state())
-
-        self.mode_lock_checkbox = QtWidgets.QCheckBox("Lock selected mode")
-        self.mode_lock_checkbox.setChecked(False)
-        self.mode_lock_checkbox.toggled.connect(lambda _: self._apply_mode_controls_state())
-
-        self.mode_hint_label = QtWidgets.QLabel("")
-        self.mode_hint_label.setWordWrap(True)
-
-        self._add_info_row(
-            form_mode,
-            "Mode:",
-            self.mode_select_combo,
-            "Balanced is the general-purpose default. Smooth Photo favors photographic blending. Exact Tone pushes closer tonal matching.",
-        )
-        self._add_info_button_row(
-            form_mode,
-            self.mode_auto_select_checkbox,
-            "Allows the app to recommend a halftone mode automatically based on the current image and settings.",
-        )
-        self._add_info_button_row(
-            form_mode,
-            self.mode_lock_checkbox,
-            "Locks the selected mode so automatic mode suggestions do not override it.",
-        )
-        self._add_info_row(
-            form_mode,
-            "Hint:",
-            self.mode_hint_label,
-            "Live explanation of the currently selected or recommended algorithm mode.",
-        )
-
         advanced_halftone = CollapsibleSection(
             "Advanced halftone tuning",
             description="Open for curve behavior, shape strategy, and stepped sizing controls that most users do not need every time.",
@@ -467,12 +426,16 @@ class TabsMixin:
         safety_section.content_layout.addWidget(grp_safety)
 
         layout.addWidget(grp)
-        layout.addWidget(grp_mode)
         layout.addWidget(advanced_halftone)
         layout.addWidget(safety_section)
         layout.addStretch(1)
 
-        self._add_settings_page("right", "halftone", "Halftone", tab)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        scroll.setWidget(inner)
+
+        self._add_settings_page("right", "halftone", "Halftone", scroll)
         self.on_size_step_mode_changed(self.size_step_combo.currentText())
         self._apply_mode_controls_state()
 

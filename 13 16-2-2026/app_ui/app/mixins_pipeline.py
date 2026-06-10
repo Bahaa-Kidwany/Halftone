@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 
 from PySide6 import QtWidgets, QtCore
 
@@ -25,8 +26,21 @@ from app_ui.widgets.image_crop_dialog import (
     ImageCropDialog,
     ImagePlacementState,
     ImageOpenDialog,
+    render_image_placement,
 )
 from preview_performance import recommend_preview_cell_size
+
+
+@dataclass(slots=True)
+class _PreparedImagePlacement:
+    source_path: str
+    crop_path: str
+    footprint_w_m: float
+    footprint_h_m: float
+    placement_state: ImagePlacementState
+    source: str
+    settings: AutoHalftoneSettings | None
+    auto_settings_error: str = ""
 
 
 class PipelineMixin:
@@ -209,9 +223,6 @@ class PipelineMixin:
             self.edge_margin_edit,
             self.size_step_combo,
             self.size_step_custom_edit,
-            self.mode_select_combo,
-            self.mode_auto_select_checkbox,
-            self.mode_lock_checkbox,
             self.safety_enable_checkbox,
             self.safety_policy_combo,
             self.safety_min_web_edit,
@@ -245,9 +256,6 @@ class PipelineMixin:
             self.edge_margin_edit.setText(f"{settings.edge_margin_mm:.6g}")
             self._set_combo_text(self.size_step_combo, settings.size_step)
             self.size_step_custom_edit.setText(f"{settings.size_step_custom_mm:.6g}")
-            self._set_combo_text(self.mode_select_combo, settings.mode_selected)
-            self.mode_auto_select_checkbox.setChecked(bool(settings.mode_auto_select))
-            self.mode_lock_checkbox.setChecked(bool(settings.mode_lock))
             self.safety_enable_checkbox.setChecked(bool(settings.safety_enabled))
             self._set_combo_text(self.safety_policy_combo, settings.safety_policy)
             self.safety_min_web_edit.setText(f"{settings.safety_min_web_mm:.6g}")
@@ -297,6 +305,42 @@ class PipelineMixin:
             self.log(f"Auto note -> {note}")
         return True
 
+    def _prepare_image_sizing_result(
+        self,
+        *,
+        source_path: str,
+        footprint_w_m: float,
+        footprint_h_m: float,
+        placement_state: ImagePlacementState,
+        source: str,
+        dpi: float,
+    ) -> _PreparedImagePlacement:
+        crop_path = render_image_placement(
+            source_path,
+            placement_state,
+            dpi=max(dpi, 0.001),
+        )
+        auto_settings_error = ""
+        try:
+            settings = recommend_auto_halftone_settings(
+                crop_path,
+                facade_w_m=footprint_w_m,
+                facade_h_m=footprint_h_m,
+            )
+        except Exception as exc:
+            settings = None
+            auto_settings_error = str(exc)
+        return _PreparedImagePlacement(
+            source_path=source_path,
+            crop_path=crop_path,
+            footprint_w_m=footprint_w_m,
+            footprint_h_m=footprint_h_m,
+            placement_state=placement_state,
+            source=source,
+            settings=settings,
+            auto_settings_error=auto_settings_error,
+        )
+
     def browse_image(self):
         dialog = ImageOpenDialog(
             self,
@@ -317,6 +361,7 @@ class PipelineMixin:
         footprint_h_m: float,
         placement_state: ImagePlacementState,
         source: str,
+        settings: AutoHalftoneSettings | None = None,
     ) -> None:
         self._source_image_path = source_path
         self._image_placement_state = placement_state
@@ -345,8 +390,82 @@ class PipelineMixin:
         self._remember_recent_path("ui/recent_image_paths", "_recent_image_paths", source_path)
         self.log(f"Image {source}: {source_path}")
         self.log(f"Image placement applied: {crop_path}")
-        self._build_and_apply_auto_halftone_settings(crop_path, footprint_w_m, footprint_h_m)
+        if settings is not None:
+            self._auto_halftone_settings = settings
+            self._apply_auto_halftone_settings(settings, trigger_preview=False)
+            self.log(
+                "Auto settings -> "
+                f"cell={settings.cell_size_mm:.1f}mm, "
+                f"min={settings.min_size_mm:.1f}mm, "
+                f"max={settings.max_size_mm:.1f}mm, "
+                f"mode={settings.mode_selected}, "
+                f"facade={settings.facade_w_m:.3g} x {settings.facade_h_m:.3g}m"
+            )
+            for note in settings.notes:
+                self.log(f"Auto note -> {note}")
+        else:
+            self.status.showMessage("Auto settings skipped")
+
         self.update_preview_only()
+
+    def _finalize_image_sizing_result_async(
+        self,
+        *,
+        source_path: str,
+        footprint_w_m: float,
+        footprint_h_m: float,
+        placement_state: ImagePlacementState,
+        source: str,
+    ) -> bool:
+        try:
+            dpi = self._f(self.dpi_edit, "DPI")
+        except Exception:
+            dpi = 30.0
+        prepared_result: _PreparedImagePlacement | None = None
+
+        def _job(_token):
+            return self._prepare_image_sizing_result(
+                source_path=source_path,
+                footprint_w_m=footprint_w_m,
+                footprint_h_m=footprint_h_m,
+                placement_state=placement_state,
+                source=source,
+                dpi=dpi,
+            )
+
+        def _done(prepared: _PreparedImagePlacement) -> None:
+            nonlocal prepared_result
+            prepared_result = prepared
+
+        def _on_finished() -> None:
+            if prepared_result is None:
+                return
+            if prepared_result.auto_settings_error:
+                self.log(f"WARNING: auto settings failed: {prepared_result.auto_settings_error}")
+            self._apply_image_sizing_result(
+                source_path=prepared_result.source_path,
+                crop_path=prepared_result.crop_path,
+                footprint_w_m=prepared_result.footprint_w_m,
+                footprint_h_m=prepared_result.footprint_h_m,
+                placement_state=prepared_result.placement_state,
+                source=prepared_result.source,
+                settings=prepared_result.settings,
+            )
+
+        started = self._start_background_task(
+            "Image Placement",
+            "Preparing image placement...",
+            _job,
+            _done,
+            show_modal_progress=True,
+            replace_running_same_task=False,
+            task_key="Image Placement",
+            set_ui_busy=True,
+            on_finished=_on_finished,
+        )
+        if not started:
+            self.status.showMessage("A task is already running")
+        return started
 
     def prompt_for_startup_image(self) -> None:
         if self.img_path_edit.text().strip():
@@ -398,15 +517,13 @@ class PipelineMixin:
             self.status.showMessage("Image placement canceled")
             return False
 
-        self._apply_image_sizing_result(
+        return self._finalize_image_sizing_result_async(
             source_path=path,
-            crop_path=dialog.crop_path,
             footprint_w_m=footprint_w_m,
             footprint_h_m=footprint_h_m,
             placement_state=dialog.placement_state,
             source=source,
         )
-        return True
 
     def edit_crop(self) -> bool:
         source_path = str(getattr(self, "_source_image_path", "") or "").strip()
@@ -452,15 +569,13 @@ class PipelineMixin:
             self.status.showMessage("Crop edit canceled")
             return False
 
-        self._apply_image_sizing_result(
+        return self._finalize_image_sizing_result_async(
             source_path=source_path,
-            crop_path=dialog.crop_path,
             footprint_w_m=footprint_w_m,
             footprint_h_m=footprint_h_m,
             placement_state=dialog.placement_state,
             source="edited",
         )
-        return True
 
     def reset_image_placement(self) -> bool:
         source_path = str(getattr(self, "_source_image_path", "") or "").strip()
@@ -495,16 +610,16 @@ class PipelineMixin:
             self.status.showMessage("Placement reset canceled")
             return False
 
-        self._apply_image_sizing_result(
+        started = self._finalize_image_sizing_result_async(
             source_path=source_path,
-            crop_path=dialog.crop_path,
             footprint_w_m=footprint_w_m,
             footprint_h_m=footprint_h_m,
             placement_state=dialog.placement_state,
             source="reset",
         )
-        self.status.showMessage("Image placement reset")
-        return True
+        if started:
+            self.status.showMessage("Image placement reset")
+        return started
 
     def browse_output(self):
         start_dir = getattr(self, "_last_output_dir", "") or self.output_dir_edit.text().strip() or ""

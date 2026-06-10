@@ -22,10 +22,7 @@ from panels import (
     generate_panels_rects,
 )
 from app_ui.app.contracts import PipelineConfig, ScenePacket
-from app_ui.app.services.halftone_modes import (
-    HalftoneStrategyRegistry,
-    ModeResolver,
-)
+from app_ui.app.services.halftone_modes import HalftoneStrategyRegistry
 from app_ui.app.services.constraint_validator import validate_and_apply
 from preview_performance import GrayImageSampler
 
@@ -227,21 +224,11 @@ def collect_pipeline_config(app) -> PipelineConfig:
 
     mount_spec = app._build_mounting_spec()
 
-    # Phase 0 compatibility defaults:
-    # Keep legacy behavior unchanged while introducing config fields
-    # that future mode-selection work can use.
-    if hasattr(app, "mode_auto_select_checkbox"):
-        auto_select = bool(app.mode_auto_select_checkbox.isChecked())
-        mode_lock = bool(app.mode_lock_checkbox.isChecked())
-        mode_selected = str(app.mode_select_combo.currentText() or "Balanced")
-        feature_flags_enabled = True
-        feature_flag_mode_system_v1 = True
-    else:
-        feature_flags_enabled = bool(getattr(app, "_feature_flags_enabled", False))
-        feature_flag_mode_system_v1 = bool(getattr(app, "_feature_flag_mode_system_v1", False))
-        mode_selected = str(getattr(app, "_mode_selected", "Balanced"))
+    feature_flags_enabled = False
+    feature_flag_mode_system_v1 = False
+    mode_selected = "Balanced"
     mode_effective = "Balanced"
-    mode_resolution = "legacy"
+    mode_resolution = "default"
     if hasattr(app, "safety_enable_checkbox"):
         safety_enabled = bool(app.safety_enable_checkbox.isChecked())
         safety_policy = str(app.safety_policy_combo.currentText() or "Warn")
@@ -363,9 +350,9 @@ def build_panels_with_halftone_from_config(
     if _cancel_requested(cancelled):
         raise RuntimeError("Halftone generation canceled")
 
-    mode_trace = ModeResolver().resolve(cfg)
-    cfg.mode_effective = mode_trace.effective_mode
-    cfg.mode_resolution = mode_trace.resolution
+    cfg.mode_selected = "Balanced"
+    cfg.mode_effective = "Balanced"
+    cfg.mode_resolution = "default"
 
     panels, grid = build_panels_geometry_only_from_config(cfg)
     logs.append(
@@ -376,15 +363,8 @@ def build_panels_with_halftone_from_config(
         )
     )
     logs.append(
-        "Mode -> "
-        f"selected={cfg.mode_selected}, effective={cfg.mode_effective}, "
+        f"Mode -> selected={cfg.mode_selected}, effective={cfg.mode_effective}, "
         f"resolution={cfg.mode_resolution}"
-    )
-    logs.append(f"Mode trace -> reason={mode_trace.reason}")
-    logs.append(
-        "Flags -> "
-        f"feature_flags_enabled={int(bool(cfg.feature_flags_enabled))}, "
-        f"mode_system_v1={int(bool(cfg.feature_flag_mode_system_v1))}"
     )
 
     if _cancel_requested(cancelled):
@@ -721,6 +701,10 @@ def build_3d_scene_data(panels: list, thickness_m: float, spacing_m: float) -> S
                     shape_id = 2
                 elif st == "triangle":
                     shape_id = 3
+                elif st == "hexagon":
+                    shape_id = 4
+                elif st == "star":
+                    shape_id = 5
                 else:
                     shape_id = 0
                 hole_instances.append(

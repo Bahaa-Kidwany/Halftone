@@ -145,6 +145,8 @@ Renderer::Renderer() {
     stats_.ok = true;
     stats_.material_id = "aluminum";
     stats_.backend_effective = "native";
+    stats_.hardware_accelerated = false;
+    stats_.software_renderer_detected = false;
     camera_mode_ = 0;
     camera_.qx = 0.0F;
     camera_.qy = 0.0F;
@@ -380,12 +382,14 @@ RendererStats Renderer::render_frame(std::int32_t width, std::int32_t height, st
     (void)mode_flags;
     const double t0 = now_seconds();
     stats_.backend_effective = "native";
+    stats_.error_reason.clear();
     stats_.render_w_px = width;
     stats_.render_h_px = height;
     stats_.dpr = 1.0F;
     if (width <= 0 || height <= 0) {
         stats_.ok = false;
         stats_.error = "invalid viewport";
+        stats_.error_reason = "invalid_viewport";
         return stats_;
     }
     if (!ensure_gl_resources()) {
@@ -450,9 +454,26 @@ bool Renderer::ensure_gl_resources() {
         return true;
     }
     if (!device_.initialize()) {
-        stats_.error = "Failed to initialize OpenGL function loader.";
+        stats_.gpu_vendor = device_.gpu_vendor();
+        stats_.gpu_renderer = device_.gpu_renderer();
+        stats_.gpu_version = device_.gpu_version();
+        stats_.hardware_accelerated = device_.hardware_accelerated();
+        stats_.software_renderer_detected = device_.software_renderer_detected();
+        stats_.aa_samples = device_.sample_count();
+        stats_.error_reason = device_.last_error_reason();
+        stats_.error = device_.last_error().empty()
+            ? std::string("Failed to initialize OpenGL function loader.")
+            : device_.last_error();
         return false;
     }
+    stats_.gpu_vendor = device_.gpu_vendor();
+    stats_.gpu_renderer = device_.gpu_renderer();
+    stats_.gpu_version = device_.gpu_version();
+    stats_.hardware_accelerated = device_.hardware_accelerated();
+    stats_.software_renderer_detected = device_.software_renderer_detected();
+    stats_.aa_samples = device_.sample_count();
+    stats_.error.clear();
+    stats_.error_reason.clear();
 
     static const char* panel_vs = R"(
         #version 330 core
@@ -534,6 +555,36 @@ bool Renderer::ensure_gl_resources() {
         uniform vec3 u_core_color;
         out vec4 frag_color;
         float shape_sdf(vec2 uv, int shape) {
+            float sdRegularPolygon(vec2 p, float radius, int sides, float rotation) {
+                const float PI = 3.14159265359;
+                float angle = atan(p.y, p.x) - rotation;
+                float sector = 2.0 * PI / float(sides);
+                return cos(floor(0.5 + angle / sector) * sector - angle) * length(p) - radius;
+            }
+            float sdSegment(vec2 p, vec2 a, vec2 b) {
+                vec2 pa = p - a;
+                vec2 ba = b - a;
+                float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+                return length(pa - ba * h);
+            }
+            float sdStar(vec2 p) {
+                const float PI = 3.14159265359;
+                vec2 verts[10];
+                for (int i = 0; i < 10; ++i) {
+                    float radius = (i % 2 == 0) ? 0.5 : 0.225;
+                    float angle = (-0.5 * PI) + (float(i) * PI / 5.0);
+                    verts[i] = vec2(cos(angle), sin(angle)) * radius;
+                }
+                float minDist = 1e9;
+                bool inside = false;
+                for (int i = 0, j = 9; i < 10; j = i, ++i) {
+                    minDist = min(minDist, sdSegment(p, verts[j], verts[i]));
+                    bool crosses = ((verts[i].y > p.y) != (verts[j].y > p.y)) &&
+                        (p.x < (verts[j].x - verts[i].x) * (p.y - verts[i].y) / ((verts[j].y - verts[i].y) + 1e-6) + verts[i].x);
+                    if (crosses) inside = !inside;
+                }
+                return inside ? -minDist : minDist;
+            }
             vec2 a = abs(uv);
             if (shape == 0) {
                 return length(uv) - 0.5;
@@ -550,17 +601,10 @@ bool Renderer::ensure_gl_resources() {
                 return max(abs(p.x) * 0.8660254 + p.y * 0.5, -p.y) - 0.288675;
             }
             if (shape == 4) {
-                // Obround slot: capsule along X.
-                float halfLen = 0.78;
-                float radius = 0.24;
-                vec2 p = vec2(abs(uv.x), uv.y);
-                vec2 q = vec2(max(p.x - halfLen, 0.0), p.y);
-                return length(q) - radius;
+                return sdRegularPolygon(uv, 0.5, 6, 0.5235987756);
             }
             if (shape == 5) {
-                // Mount tab/notch proxy.
-                vec2 p = abs(uv);
-                return max(p.x / 0.76, p.y / 0.34) - 0.5;
+                return sdStar(uv);
             }
             return length(uv) - 0.5;
         }
@@ -654,6 +698,7 @@ bool Renderer::ensure_gl_resources() {
     u_hole_size_scale_ = device_.glGetUniformLocation(hole_prog_, "u_size_scale");
 
     gl_initialized_ = true;
+    stats_.aa_samples = device_.sample_count();
     return true;
 }
 

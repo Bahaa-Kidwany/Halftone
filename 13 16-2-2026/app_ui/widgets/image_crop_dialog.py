@@ -171,6 +171,32 @@ class ImagePlacementState:
     footprint_height_m: float
 
 
+def render_image_placement(
+    source_path: str,
+    placement_state: ImagePlacementState,
+    *,
+    dpi: float,
+) -> str:
+    image = ImageOps.exif_transpose(Image.open(source_path)).convert("RGB")
+    footprint_w_px = max(1, meters_to_pixels(placement_state.footprint_width_m, dpi))
+    footprint_h_px = max(1, meters_to_pixels(placement_state.footprint_height_m, dpi))
+    output = compose_image_in_footprint(
+        image,
+        (footprint_w_px, footprint_h_px),
+        (
+            placement_state.x_ratio * footprint_w_px,
+            placement_state.y_ratio * footprint_h_px,
+            placement_state.width_ratio * footprint_w_px,
+            placement_state.height_ratio * footprint_h_px,
+        ),
+    )
+    crop_dir = os.path.join(tempfile.gettempdir(), "halftone_image_crops")
+    os.makedirs(crop_dir, exist_ok=True)
+    crop_path = os.path.join(crop_dir, f"crop_{uuid.uuid4().hex}.png")
+    output.save(crop_path)
+    return crop_path
+
+
 class ImagePlacementItem(QtWidgets.QGraphicsItem):
     def __init__(
         self,
@@ -617,20 +643,6 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
 
     def accept(self) -> None:
         rect = self.image_item.scene_image_rect()
-        try:
-            output = compose_image_in_footprint(
-                self._image,
-                (self._footprint_w_px, self._footprint_h_px),
-                (rect.left(), rect.top(), rect.width(), rect.height()),
-            )
-            crop_dir = os.path.join(tempfile.gettempdir(), "halftone_image_crops")
-            os.makedirs(crop_dir, exist_ok=True)
-            self.crop_path = os.path.join(crop_dir, f"crop_{uuid.uuid4().hex}.png")
-            output.save(self.crop_path)
-        except Exception as exc:
-            QtWidgets.QMessageBox.warning(self, "Unable to prepare image", str(exc))
-            return
-
         self.placement_state = ImagePlacementState(
             source_path=self.image_path,
             x_ratio=rect.left() / self.footprint_rect.width(),
