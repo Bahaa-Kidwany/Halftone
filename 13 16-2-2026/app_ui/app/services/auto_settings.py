@@ -53,8 +53,8 @@ def _round_to(value: float, step: float) -> float:
     return round(value / step) * step
 
 
-def _image_metrics(image_path: str) -> dict[str, float]:
-    img = ImageOps.exif_transpose(Image.open(image_path)).convert("L")
+def _image_metrics_from_image(img: Image.Image) -> dict[str, float]:
+    img = ImageOps.exif_transpose(img).convert("L")
     img.thumbnail((512, 512), Image.Resampling.LANCZOS)
     arr = np.asarray(img, dtype=np.float32) / 255.0
     if arr.size == 0:
@@ -84,14 +84,19 @@ def _image_metrics(image_path: str) -> dict[str, float]:
     }
 
 
-def recommend_auto_halftone_settings(
-    image_path: str,
+def _image_metrics(image_path: str) -> dict[str, float]:
+    with Image.open(image_path) as img:
+        return _image_metrics_from_image(img)
+
+
+def recommend_auto_halftone_settings_from_image(
+    image: Image.Image,
     facade_w_m: float,
     facade_h_m: float,
 ) -> AutoHalftoneSettings:
     facade_w_m = max(0.001, float(facade_w_m))
     facade_h_m = max(0.001, float(facade_h_m))
-    metrics = _image_metrics(image_path)
+    metrics = _image_metrics_from_image(image)
 
     short_mm = min(facade_w_m, facade_h_m) * 1000.0
     long_mm = max(facade_w_m, facade_h_m) * 1000.0
@@ -191,3 +196,12 @@ def recommend_auto_halftone_settings(
         safety_kerf_mm=0.0,
         notes=notes,
     )
+
+
+def recommend_auto_halftone_settings(
+    image_path: str,
+    facade_w_m: float,
+    facade_h_m: float,
+) -> AutoHalftoneSettings:
+    with Image.open(image_path) as img:
+        return recommend_auto_halftone_settings_from_image(img, facade_w_m, facade_h_m)

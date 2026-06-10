@@ -39,6 +39,7 @@ class PipelineConfig:
     panel_thickness_m: float
     view_mode: str
     render_mode: str
+    requested_cell_size_m: float = 0.0
     feature_flags_enabled: bool = False
     feature_flag_mode_system_v1: bool = False
     mode_selected: str = "Balanced"
@@ -111,6 +112,7 @@ class PreviewResult:
     logs: list[str] = field(default_factory=list)
     cfg: PipelineConfig | None = None
     image_info: ImageFitInfo | None = None
+    preview_warning: str = ""
 
 
 @dataclass(slots=True)

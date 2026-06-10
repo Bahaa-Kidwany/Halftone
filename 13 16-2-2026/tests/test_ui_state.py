@@ -124,6 +124,9 @@ def _make_ui_app():
     # Simple numeric fields
     app.flange_all_edit = FakeLineEdit("50")
     app.spacing_edit = FakeLineEdit("100")
+    app.cell_size_edit = FakeLineEdit("25")
+    app.min_size_edit = FakeLineEdit("3")
+    app.max_size_edit = FakeLineEdit("20")
 
     # Size step
     app.size_step_combo = FakeComboBox(["Free", "1.0 mm", "2.0 mm", "Custom"], 0)
@@ -148,11 +151,25 @@ def _make_ui_app():
     def on_size_step_mode_changed(text: str):
         app._handlers_called.append("on_size_step_mode_changed")
 
+    def _sync_halftone_size_bounds():
+        from app_ui.app.services.pipeline_service import normalize_halftone_size_bounds
+
+        cell_size, min_size, max_size = normalize_halftone_size_bounds(
+            float(app.cell_size_edit.text()),
+            float(app.min_size_edit.text()),
+            float(app.max_size_edit.text()),
+        )
+        app.cell_size_edit.setText(str(cell_size))
+        app.min_size_edit.setText(str(min_size))
+        app.max_size_edit.setText(str(max_size))
+        app._handlers_called.append("_sync_halftone_size_bounds")
+
     app.on_view_mode_changed = on_view_mode_changed
     app.on_mount_v_feature_changed = on_mount_v_feature_changed
     app.on_mount_h_feature_changed = on_mount_h_feature_changed
     app.on_mounting_enabled_changed = on_mounting_enabled_changed
     app.on_size_step_mode_changed = on_size_step_mode_changed
+    app._sync_halftone_size_bounds = _sync_halftone_size_bounds
 
     return app
 
@@ -228,6 +245,20 @@ class TestPostRestoreSyncCalls:
         state = {"schema_version": 1, "values": {}}
         self._apply(app, state)
         assert "on_size_step_mode_changed" in app._handlers_called
+
+    def test_halftone_size_bounds_are_repaired_after_restore(self):
+        app = _make_ui_app()
+        state = {
+            "schema_version": 1,
+            "values": {
+                "cell_size_edit": {"kind": "line", "value": "10"},
+                "min_size_edit": {"kind": "line", "value": "12"},
+                "max_size_edit": {"kind": "line", "value": "15"},
+            },
+        }
+        self._apply(app, state)
+        assert app.min_size_edit.text() == "10.0"
+        assert app.max_size_edit.text() == "10.0"
 
 
 # ---------------------------------------------------------------------------

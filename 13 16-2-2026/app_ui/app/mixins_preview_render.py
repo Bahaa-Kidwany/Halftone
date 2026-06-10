@@ -14,11 +14,36 @@ from app_ui.app.render.panel_drawer import draw_panel
 from app_ui.constants import SIZE_VIEW_MODE
 
 
-DENSE_PREVIEW_HOLE_THRESHOLD = 20_000
+RASTER_FALLBACK_HOLE_THRESHOLD = 120_000
 DENSE_PREVIEW_MAX_RASTER_DIM = 4096
 
 
 class PreviewRenderMixin:
+    def _capture_preview_view_state(self) -> tuple[QtGui.QTransform, QtCore.QPointF] | None:
+        view = getattr(self, "preview_view", None)
+        scene = getattr(self, "preview_scene", None)
+        if view is None or scene is None or scene.itemsBoundingRect().isNull():
+            return None
+        viewport = view.viewport()
+        if viewport is None:
+            return None
+        center = view.mapToScene(viewport.rect().center())
+        return QtGui.QTransform(view.transform()), QtCore.QPointF(center)
+
+    def _restore_preview_view_state(
+        self,
+        state: tuple[QtGui.QTransform, QtCore.QPointF] | None,
+    ) -> bool:
+        if state is None:
+            return False
+        view = getattr(self, "preview_view", None)
+        if view is None:
+            return False
+        transform, center = state
+        view.setTransform(transform)
+        view.centerOn(center)
+        return True
+
     def _build_palette_40(self, n: int = 40):
         return build_palette_40(n)
 
@@ -170,6 +195,14 @@ class PreviewRenderMixin:
                                 ]
                             )
                         )
+                    elif st in {"hexagon", "star"}:
+                        from app_ui.app.render.shape_drawer import _regular_polygon_points, _star_points
+
+                        if st == "hexagon":
+                            points = _regular_polygon_points(cx, cy, half, 6, rotation_rad=-math.pi / 6.0)
+                        else:
+                            points = _star_points(cx, cy, half, half * 0.45, 5)
+                        painter.drawPolygon(QtGui.QPolygonF(points))
                     else:
                         painter.drawEllipse(QtCore.QRectF(cx - half, cy - half, 2 * half, 2 * half))
         finally:
@@ -188,6 +221,8 @@ class PreviewRenderMixin:
         else:
             cfg_data = vars(cfg)
 
+        had_existing_items = not self.preview_scene.itemsBoundingRect().isNull()
+        previous_view_state = self._capture_preview_view_state() if had_existing_items else None
         self.preview_scene.clear()
 
         pw = grid.panel_size_gross_m.width_m
@@ -206,7 +241,7 @@ class PreviewRenderMixin:
         bin_counts = [0] * len(palette)
         discrete_counts: dict[float, int] = {}
         total_holes = sum(len(panel.shapes) for panel in panels)
-        dense_render = total_holes >= DENSE_PREVIEW_HOLE_THRESHOLD
+        dense_render = total_holes >= RASTER_FALLBACK_HOLE_THRESHOLD
 
         layout_w_m = max(0.0, (grid.cols * pw) + max(0, grid.cols - 1) * spacing_m)
         layout_h_m = max(0.0, (grid.rows * ph) + max(0, grid.rows - 1) * spacing_m)
@@ -270,10 +305,19 @@ class PreviewRenderMixin:
             size_to_bin_color_fn=self._size_to_bin_color,
         )
 
+        scene_rect = self.preview_scene.itemsBoundingRect()
+        if not scene_rect.isNull():
+            self.preview_scene.setSceneRect(scene_rect.adjusted(-20, -20, 20, 20))
+
         self.status_selection.setText(f"Holes: {total_holes}")
-        if getattr(self, "_preview_auto_fit_enabled", True):
+        restored = False
+        if had_existing_items:
+            restored = self._restore_preview_view_state(previous_view_state)
+        if getattr(self, "_preview_auto_fit_enabled", True) and not had_existing_items:
             self.fit_preview()
+        elif restored:
+            self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))
         self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))
         self._last_preview_render_ms = (time.perf_counter() - started) * 1000.0
-        self._last_preview_render_mode = "raster" if dense_render else "vector"
+        self._last_preview_render_mode = "raster_fallback" if dense_render else "vector"
 

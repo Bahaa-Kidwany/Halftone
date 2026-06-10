@@ -97,7 +97,8 @@ class InstallationCanvas(QOpenGLWidget):
         self._native_max_retries = 1
         self._last_interaction_t = time.perf_counter()
         self._idle_threshold_s = 0.18
-        self._idle_supersample_scale = 1.5
+        self._idle_supersample_scale = 1.6
+        self._idle_supersample_max_pixels = 7_500_000
 
         presets = get_material_presets()
         self._material_map = {p.material_id: p for p in presets}
@@ -267,7 +268,17 @@ class InstallationCanvas(QOpenGLWidget):
                 and not self._mouse_right
                 and (time.perf_counter() - self._last_interaction_t) >= self._idle_threshold_s
             )
-            supersample_scale = self._idle_supersample_scale if idle else 1.0
+            supersample_scale = (
+                self._compute_idle_supersample_scale(
+                    self._idle_supersample_scale,
+                    self.width(),
+                    self.height(),
+                    dpr,
+                    self._idle_supersample_max_pixels,
+                )
+                if idle
+                else 1.0
+            )
             render_w = max(1, int(round(float(self.width()) * dpr * supersample_scale)))
             render_h = max(1, int(round(float(self.height()) * dpr * supersample_scale)))
             render_w = min(8192, render_w)
@@ -457,6 +468,20 @@ class InstallationCanvas(QOpenGLWidget):
                 continue
             out.extend(int(v) for v in row)
         return out
+
+    @staticmethod
+    def _compute_idle_supersample_scale(
+        base_scale: float,
+        width: int,
+        height: int,
+        dpr: float,
+        max_pixels: int,
+    ) -> float:
+        scale = max(1.0, float(base_scale))
+        base_pixels = max(1.0, float(width)) * max(1.0, float(height)) * max(1.0, float(dpr)) ** 2
+        pixel_budget = max(base_pixels, float(max_pixels))
+        limited_scale = math.sqrt(pixel_budget / base_pixels)
+        return max(1.0, min(scale, limited_scale))
 
     def _mark_interaction(self) -> None:
         self._last_interaction_t = time.perf_counter()

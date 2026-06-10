@@ -136,5 +136,5 @@ def test_render_image_placement_saves_exact_footprint_size_with_white_gap(tmp_pa
             int(dialog.footprint_rect.width()),
             int(dialog.footprint_rect.height()),
         )
-        assert result.getpixel((0, 0)) == (255, 255, 255)
-        assert result.getpixel((12, 12)) == (10, 100, 200)
+        assert result.getpixel((0, 0)) == 255
+        assert result.getpixel((12, 12)) == 84

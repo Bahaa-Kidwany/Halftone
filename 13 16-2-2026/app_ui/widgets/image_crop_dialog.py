@@ -177,10 +177,29 @@ def render_image_placement(
     *,
     dpi: float,
 ) -> str:
-    image = ImageOps.exif_transpose(Image.open(source_path)).convert("RGB")
+    output = render_image_placement_image(
+        source_path,
+        placement_state,
+        dpi=dpi,
+    )
+    return save_rendered_image_placement(output)
+
+
+def render_image_placement_image(
+    source_path: str,
+    placement_state: ImagePlacementState,
+    *,
+    dpi: float,
+    source_image: Image.Image | None = None,
+) -> Image.Image:
+    image = (
+        source_image
+        if source_image is not None
+        else ImageOps.exif_transpose(Image.open(source_path)).convert("RGB")
+    )
     footprint_w_px = max(1, meters_to_pixels(placement_state.footprint_width_m, dpi))
     footprint_h_px = max(1, meters_to_pixels(placement_state.footprint_height_m, dpi))
-    output = compose_image_in_footprint(
+    return compose_image_in_footprint(
         image,
         (footprint_w_px, footprint_h_px),
         (
@@ -189,11 +208,17 @@ def render_image_placement(
             placement_state.width_ratio * footprint_w_px,
             placement_state.height_ratio * footprint_h_px,
         ),
+        normalize_source=source_image is None,
     )
+
+
+def save_rendered_image_placement(output: Image.Image) -> str:
     crop_dir = os.path.join(tempfile.gettempdir(), "halftone_image_crops")
     os.makedirs(crop_dir, exist_ok=True)
-    crop_path = os.path.join(crop_dir, f"crop_{uuid.uuid4().hex}.png")
-    output.save(crop_path)
+    crop_path = os.path.join(crop_dir, f"crop_{uuid.uuid4().hex}.bmp")
+    # This is an internal temp artifact for the halftone pipeline, so we prefer
+    # fast write speed over compressed file size.
+    output.convert("L").save(crop_path, format="BMP")
     return crop_path
 
 

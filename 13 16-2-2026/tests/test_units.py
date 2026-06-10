@@ -73,6 +73,18 @@ class TestPipelineUnitConversions:
         mock_app.max_size_edit.setText("15")
         cfg = collect_pipeline_config(mock_app)
         assert abs(cfg.cell_size_m - 0.010) < 1e-9
+        assert abs(cfg.requested_cell_size_m - 0.010) < 1e-9
+        assert abs(cfg.max_size_mm - 10.0) < 1e-9
+
+    def test_min_size_is_repaired_down_to_clamped_max(self, mock_app):
+        from app_ui.app.services.pipeline_service import collect_pipeline_config
+
+        mock_app.cell_size_edit.setText("10")
+        mock_app.min_size_edit.setText("12")
+        mock_app.max_size_edit.setText("15")
+        cfg = collect_pipeline_config(mock_app)
+
+        assert abs(cfg.min_size_mm - 10.0) < 1e-9
         assert abs(cfg.max_size_mm - 10.0) < 1e-9
 
     def test_offset_xy_mm_to_m(self, mock_app):
@@ -268,3 +280,20 @@ class TestValidationBoundaries:
 
         with pytest.raises(ValueError, match="[Tt]rack"):
             build_mounting_spec_from_ui(mock_app)
+
+
+class TestHalftoneSizeNormalization:
+    def test_valid_range_is_unchanged(self):
+        from app_ui.app.services.pipeline_service import normalize_halftone_size_bounds
+
+        assert normalize_halftone_size_bounds(25.0, 3.0, 20.0) == (25.0, 3.0, 20.0)
+
+    def test_max_is_clamped_to_cell_size(self):
+        from app_ui.app.services.pipeline_service import normalize_halftone_size_bounds
+
+        assert normalize_halftone_size_bounds(10.0, 3.0, 20.0) == (10.0, 3.0, 10.0)
+
+    def test_min_is_repaired_down_to_max(self):
+        from app_ui.app.services.pipeline_service import normalize_halftone_size_bounds
+
+        assert normalize_halftone_size_bounds(10.0, 12.0, 20.0) == (10.0, 10.0, 10.0)

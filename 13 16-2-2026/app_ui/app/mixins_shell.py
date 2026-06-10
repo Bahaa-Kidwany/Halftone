@@ -85,9 +85,9 @@ class ShellMixin:
         self._preview_facade_image_cache_image = None
         self._preview_facade_image_cache_info = None
         self._preview_facade_image_cache_sampler = None
-        self._preview_auto_cell_size_mm = None
+        self._prepared_crop_image_cache_path = ""
+        self._prepared_crop_image_cache_gray = None
         self._preview_guard_warning = ""
-        self._last_preview_guard_log_key = None
         self._last_3d_full_cfg_signature: str | None = None
         self._last_3d_full_panels = None
         self._last_3d_full_grid = None
@@ -312,7 +312,7 @@ class ShellMixin:
 
         for widget in preview_widgets_fast:
             if isinstance(widget, QtWidgets.QLineEdit):
-                widget.textChanged.connect(self._request_live_preview_update)
+                widget.editingFinished.connect(self._request_live_preview_update)
             elif isinstance(widget, QtWidgets.QComboBox):
                 widget.currentIndexChanged.connect(self._request_live_preview_update)
             elif isinstance(widget, QtWidgets.QSlider):
@@ -323,7 +323,7 @@ class ShellMixin:
                 widget.toggled.connect(self._request_live_preview_update)
 
         for widget in preview_widgets_slow:
-            widget.textChanged.connect(self._request_live_preview_update)
+            widget.editingFinished.connect(self._request_live_preview_update)
 
         self._preview_numeric_edits = [
             widget
@@ -331,8 +331,8 @@ class ShellMixin:
             if isinstance(widget, QtWidgets.QLineEdit)
         ]
 
-        for widget in (self.cell_size_edit, self.max_size_edit):
-            widget.textChanged.connect(self._sync_halftone_size_bounds)
+        for widget in (self.cell_size_edit, self.min_size_edit, self.max_size_edit):
+            widget.editingFinished.connect(self._sync_halftone_size_bounds)
 
         # Wire dimension widgets inside both per-axis feature page dicts.
         for pages_attr in ("mount_v_feature_pages", "mount_h_feature_pages"):
@@ -342,7 +342,7 @@ class ShellMixin:
                 for widget in pages.values():
                     if isinstance(widget, QtWidgets.QLineEdit):
                         self._preview_numeric_edits.append(widget)
-                        widget.textChanged.connect(self._request_live_preview_update)
+                        widget.editingFinished.connect(self._request_live_preview_update)
                     elif isinstance(widget, QtWidgets.QComboBox):
                         widget.currentIndexChanged.connect(self._request_live_preview_update)
                     elif isinstance(widget, QtWidgets.QSlider):

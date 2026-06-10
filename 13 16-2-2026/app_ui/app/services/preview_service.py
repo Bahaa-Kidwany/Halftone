@@ -34,8 +34,14 @@ def apply_preview_result(app, result: PreviewResult) -> None:
     if hasattr(app, "status_mode"):
         try:
             app.status_mode.setText(
-                f"Mode: {result.cfg.mode_resolution}/{result.cfg.mode_effective}"
+                f"Mode: {result.cfg.mode_resolution}/{result.cfg.mode_effective}/{getattr(app, '_last_preview_render_mode', 'unknown')}"
             )
+        except Exception:
+            pass
+
+    if hasattr(app, "_set_preview_guard_warning"):
+        try:
+            app._set_preview_guard_warning(result.preview_warning)
         except Exception:
             pass
 
@@ -94,6 +100,8 @@ def apply_preview_result(app, result: PreviewResult) -> None:
         pass
 
     if result.source == "manual":
+        if result.preview_warning:
+            app.log(f"WARNING: {result.preview_warning}")
         app.log(
             "Preview render -> "
             f"mode={getattr(app, '_last_preview_render_mode', 'unknown')}, "

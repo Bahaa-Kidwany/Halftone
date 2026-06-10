@@ -56,6 +56,8 @@ def compose_image_in_footprint(
     source: Image.Image,
     output_size: tuple[int, int],
     destination_rect: tuple[float, float, float, float],
+    *,
+    normalize_source: bool = True,
 ) -> Image.Image:
     """Resize and place an image inside a white, footprint-sized canvas."""
     output_w, output_h = (int(output_size[0]), int(output_size[1]))
@@ -78,7 +80,12 @@ def compose_image_in_footprint(
     if visible_right <= visible_left or visible_bottom <= visible_top:
         return canvas
 
-    resized = ImageOps.exif_transpose(source).convert("RGB").resize(
+    prepared_source = (
+        ImageOps.exif_transpose(source).convert("RGB")
+        if normalize_source
+        else (source if source.mode == "RGB" else source.convert("RGB"))
+    )
+    resized = prepared_source.resize(
         (resized_w, resized_h),
         Image.Resampling.LANCZOS,
     )

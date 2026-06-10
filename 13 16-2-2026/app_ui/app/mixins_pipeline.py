@@ -3,15 +3,17 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from PIL import Image
 from PySide6 import QtWidgets, QtCore
 
 from app_ui.app.contracts import PipelineConfig, ScenePacket
 from app_ui.app.services.pipeline_service import (
-    clamp_max_size_to_cell_size,
+    build_effective_preview_config,
     build_3d_scene_data,
     build_panels_geometry_only_from_config,
     build_panels_with_halftone_from_config,
     collect_pipeline_config,
+    normalize_halftone_size_bounds,
     panel_thickness_m,
     solid_threshold_value,
     pipeline_config_signature,
@@ -19,6 +21,7 @@ from app_ui.app.services.pipeline_service import (
 from app_ui.app.services.auto_settings import (
     AutoHalftoneSettings,
     recommend_auto_halftone_settings,
+    recommend_auto_halftone_settings_from_image,
 )
 from app_ui.widgets.image_crop_dialog import (
     IMAGE_FILE_FILTER,
@@ -27,8 +30,9 @@ from app_ui.widgets.image_crop_dialog import (
     ImagePlacementState,
     ImageOpenDialog,
     render_image_placement,
+    render_image_placement_image,
+    save_rendered_image_placement,
 )
-from preview_performance import recommend_preview_cell_size
 
 
 @dataclass(slots=True)
@@ -39,6 +43,7 @@ class _PreparedImagePlacement:
     footprint_h_m: float
     placement_state: ImagePlacementState
     source: str
+    prepared_gray_image: Image.Image | None
     settings: AutoHalftoneSettings | None
     auto_settings_error: str = ""
 
@@ -48,72 +53,39 @@ class PipelineMixin:
         return panel_thickness_m(self)
 
     def _collect_pipeline_config(self) -> PipelineConfig:
-        self._apply_preview_workload_guard()
         return collect_pipeline_config(self)
 
-    def _apply_preview_workload_guard(self) -> None:
-        try:
-            facade_w_m = self._f(self.facade_w_edit, "Facade width (m)")
-            facade_h_m = self._f(self.facade_h_edit, "Facade height (m)")
-            cell_size_mm = self._f(self.cell_size_edit, "Cell size (mm)")
-            dpi = self._f(self.dpi_edit, "DPI")
-            grid_mode = self.grid_mode_combo.currentText()
-        except Exception:
-            return
-
-        adjustment = recommend_preview_cell_size(
-            facade_w_m,
-            facade_h_m,
-            cell_size_mm,
-            grid_mode,
-            dpi=dpi,
-        )
-        if adjustment is None:
-            auto_value = getattr(self, "_preview_auto_cell_size_mm", None)
-            if auto_value is not None and abs(cell_size_mm - float(auto_value)) > 1e-9:
-                self._preview_auto_cell_size_mm = None
-                self._set_preview_guard_warning("")
-            return
-
-        blocker = QtCore.QSignalBlocker(self.cell_size_edit)
-        try:
-            self.cell_size_edit.setText(f"{adjustment.adjusted_cell_size_mm:.1f}")
-        finally:
-            del blocker
-
-        self._preview_auto_cell_size_mm = adjustment.adjusted_cell_size_mm
-        warning = (
-            f"Cell size adjusted {adjustment.original_cell_size_mm:.1f} -> "
-            f"{adjustment.adjusted_cell_size_mm:.1f} mm to keep preview at "
-            f"{adjustment.adjusted_cells:,} cells (limit {adjustment.max_cells:,}; "
-            f"requested {adjustment.original_cells:,})."
-        )
-        self._set_preview_guard_warning(warning)
-        warning_key = (
-            adjustment.original_cell_size_mm,
-            adjustment.adjusted_cell_size_mm,
-            adjustment.original_cells,
-        )
-        if getattr(self, "_last_preview_guard_log_key", None) != warning_key:
-            self._last_preview_guard_log_key = warning_key
-            self.log(f"WARNING: {warning}")
+    def _build_effective_preview_config(self, cfg: PipelineConfig) -> tuple[PipelineConfig, str]:
+        return build_effective_preview_config(cfg)
 
     def _sync_halftone_size_bounds(self) -> None:
-        if not hasattr(self, "cell_size_edit") or not hasattr(self, "max_size_edit"):
+        required = ("cell_size_edit", "min_size_edit", "max_size_edit")
+        if any(not hasattr(self, name) for name in required):
             return
         try:
             cell_size_mm = self._f(self.cell_size_edit, "Cell size (mm)")
+            min_size_mm = self._f(self.min_size_edit, "Min size (mm)")
             max_size_mm = self._f(self.max_size_edit, "Max size (mm)")
-            clamped_max_mm = clamp_max_size_to_cell_size(cell_size_mm, max_size_mm)
+            _cell_size_mm, clamped_min_mm, clamped_max_mm = normalize_halftone_size_bounds(
+                cell_size_mm,
+                min_size_mm,
+                max_size_mm,
+            )
         except Exception:
             return
-        if abs(clamped_max_mm - max_size_mm) <= 1e-9:
+        if (
+            abs(clamped_min_mm - min_size_mm) <= 1e-9
+            and abs(clamped_max_mm - max_size_mm) <= 1e-9
+        ):
             return
-        blocker = QtCore.QSignalBlocker(self.max_size_edit)
+        min_blocker = QtCore.QSignalBlocker(self.min_size_edit)
+        max_blocker = QtCore.QSignalBlocker(self.max_size_edit)
         try:
+            self.min_size_edit.setText(f"{clamped_min_mm:.6g}")
             self.max_size_edit.setText(f"{clamped_max_mm:.6g}")
         finally:
-            del blocker
+            del min_blocker
+            del max_blocker
 
     def _sync_solid_threshold_controls(self) -> None:
         if not hasattr(self, "solid_threshold_slider"):
@@ -314,16 +286,20 @@ class PipelineMixin:
         placement_state: ImagePlacementState,
         source: str,
         dpi: float,
+        source_image: Image.Image | None = None,
     ) -> _PreparedImagePlacement:
-        crop_path = render_image_placement(
+        prepared_image = render_image_placement_image(
             source_path,
             placement_state,
             dpi=max(dpi, 0.001),
+            source_image=source_image,
         )
+        crop_path = save_rendered_image_placement(prepared_image)
+        prepared_gray_image = prepared_image.convert("L")
         auto_settings_error = ""
         try:
-            settings = recommend_auto_halftone_settings(
-                crop_path,
+            settings = recommend_auto_halftone_settings_from_image(
+                prepared_gray_image,
                 facade_w_m=footprint_w_m,
                 facade_h_m=footprint_h_m,
             )
@@ -337,6 +313,7 @@ class PipelineMixin:
             footprint_h_m=footprint_h_m,
             placement_state=placement_state,
             source=source,
+            prepared_gray_image=prepared_gray_image,
             settings=settings,
             auto_settings_error=auto_settings_error,
         )
@@ -361,12 +338,15 @@ class PipelineMixin:
         footprint_h_m: float,
         placement_state: ImagePlacementState,
         source: str,
+        prepared_gray_image: Image.Image | None = None,
         settings: AutoHalftoneSettings | None = None,
     ) -> None:
         self._source_image_path = source_path
         self._image_placement_state = placement_state
         self.image_path = crop_path
         self.img_path_edit.setText(crop_path)
+        self._prepared_crop_image_cache_path = crop_path
+        self._prepared_crop_image_cache_gray = prepared_gray_image
 
         self.facade_w_edit.setText(f"{footprint_w_m:.6g}")
         self.facade_h_edit.setText(f"{footprint_h_m:.6g}")
@@ -416,6 +396,7 @@ class PipelineMixin:
         footprint_h_m: float,
         placement_state: ImagePlacementState,
         source: str,
+        source_image: Image.Image | None = None,
     ) -> bool:
         try:
             dpi = self._f(self.dpi_edit, "DPI")
@@ -431,6 +412,7 @@ class PipelineMixin:
                 placement_state=placement_state,
                 source=source,
                 dpi=dpi,
+                source_image=source_image,
             )
 
         def _done(prepared: _PreparedImagePlacement) -> None:
@@ -449,6 +431,7 @@ class PipelineMixin:
                 footprint_h_m=prepared_result.footprint_h_m,
                 placement_state=prepared_result.placement_state,
                 source=prepared_result.source,
+                prepared_gray_image=prepared_result.prepared_gray_image,
                 settings=prepared_result.settings,
             )
 
@@ -523,6 +506,7 @@ class PipelineMixin:
             footprint_h_m=footprint_h_m,
             placement_state=dialog.placement_state,
             source=source,
+            source_image=dialog._image,
         )
 
     def edit_crop(self) -> bool:
@@ -575,6 +559,7 @@ class PipelineMixin:
             footprint_h_m=footprint_h_m,
             placement_state=dialog.placement_state,
             source="edited",
+            source_image=dialog._image,
         )
 
     def reset_image_placement(self) -> bool:
@@ -616,6 +601,7 @@ class PipelineMixin:
             footprint_h_m=footprint_h_m,
             placement_state=dialog.placement_state,
             source="reset",
+            source_image=dialog._image,
         )
         if started:
             self.status.showMessage("Image placement reset")

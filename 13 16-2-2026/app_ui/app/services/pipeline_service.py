@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import time
+from dataclasses import replace
 from typing import Any
 
 from PIL import Image
@@ -11,6 +12,7 @@ from image_processing import (
     DEFAULT_PREVIEW_MAX_PIXELS,
     ImageFitInfo,
     load_and_fit_image_to_facade,
+    meters_to_pixels,
 )
 from halftone_core import OperationCancelled
 from panels import (
@@ -24,7 +26,7 @@ from panels import (
 from app_ui.app.contracts import PipelineConfig, ScenePacket
 from app_ui.app.services.halftone_modes import HalftoneStrategyRegistry
 from app_ui.app.services.constraint_validator import validate_and_apply
-from preview_performance import GrayImageSampler
+from preview_performance import GrayImageSampler, recommend_preview_cell_size
 
 
 def _signature_value(value):
@@ -71,6 +73,22 @@ def clamp_max_size_to_cell_size(cell_size_mm: float, max_size_mm: float) -> floa
     if max_size_mm <= 0:
         raise ValueError("Max size must be greater than 0.")
     return min(float(max_size_mm), float(cell_size_mm))
+
+
+def normalize_halftone_size_bounds(
+    cell_size_mm: float,
+    min_size_mm: float,
+    max_size_mm: float,
+) -> tuple[float, float, float]:
+    """Repair halftone size inputs so min <= max <= cell."""
+    if cell_size_mm <= 0:
+        raise ValueError("Cell size must be greater than 0.")
+    if min_size_mm < 0 or max_size_mm <= 0:
+        raise ValueError("Min/Max size must be non-negative, and max must be > 0.")
+
+    clamped_max_mm = clamp_max_size_to_cell_size(cell_size_mm, max_size_mm)
+    clamped_min_mm = min(float(min_size_mm), clamped_max_mm)
+    return float(cell_size_mm), float(clamped_min_mm), float(clamped_max_mm)
 
 
 def solid_threshold_value(app) -> float:
@@ -138,6 +156,41 @@ def _load_facade_image_for_pipeline(
     ):
         return cached_image, cached_info, cached_sampler, True, 0.0
 
+    prepared_path = str(getattr(app, "_prepared_crop_image_cache_path", "") or "") if app is not None else ""
+    prepared_gray = getattr(app, "_prepared_crop_image_cache_gray", None) if app is not None else None
+    if (
+        prepared_gray is not None
+        and prepared_path
+        and os.path.abspath(prepared_path) == os.path.abspath(str(cfg.img_path or ""))
+        and abs(float(cfg.offset_x_m)) <= 1e-9
+        and abs(float(cfg.offset_y_m)) <= 1e-9
+        and str(cfg.image_fit_mode or "").strip().lower() in {"stretch", "stretch/squeeze", "squeeze", "stretch and squeeze"}
+    ):
+        expected_w = meters_to_pixels(cfg.facade_w_m, cfg.dpi)
+        expected_h = meters_to_pixels(cfg.facade_h_m, cfg.dpi)
+        if prepared_gray.size == (expected_w, expected_h):
+            image = prepared_gray
+            info = ImageFitInfo(
+                source_width_px=prepared_gray.width,
+                source_height_px=prepared_gray.height,
+                fitted_width_px=prepared_gray.width,
+                fitted_height_px=prepared_gray.height,
+                pixel_budget=(DEFAULT_PREVIEW_MAX_PIXELS if preview_mode else DEFAULT_PREVIEW_MAX_PIXELS),
+                capped=False,
+                decompression_bomb_threshold_exceeded=False,
+            )
+            sampler = GrayImageSampler(image)
+            if app is not None:
+                try:
+                    app._preview_facade_image_cache_key = cache_key
+                    app._preview_facade_image_cache_image = image
+                    app._preview_facade_image_cache_info = info
+                    app._preview_facade_image_cache_sampler = sampler
+                except Exception:
+                    pass
+            elapsed_ms = (time.perf_counter() - started) * 1000.0
+            return image, info, sampler, False, elapsed_ms
+
     max_pixels = DEFAULT_PREVIEW_MAX_PIXELS if preview_mode else None
     image, info = load_and_fit_image_to_facade(
         cfg.img_path,
@@ -161,6 +214,38 @@ def _load_facade_image_for_pipeline(
             pass
     elapsed_ms = (time.perf_counter() - started) * 1000.0
     return image, info, sampler, False, elapsed_ms
+
+
+def build_effective_preview_config(cfg: PipelineConfig) -> tuple[PipelineConfig, str]:
+    adjustment = recommend_preview_cell_size(
+        cfg.facade_w_m,
+        cfg.facade_h_m,
+        cfg.cell_size_m * 1000.0,
+        cfg.grid_mode,
+        dpi=cfg.dpi,
+    )
+    if adjustment is None:
+        effective = replace(
+            cfg,
+            requested_cell_size_m=cfg.requested_cell_size_m or cfg.cell_size_m,
+            mode_resolution="default",
+        )
+        return effective, ""
+
+    effective_cell_size_m = adjustment.adjusted_cell_size_mm / 1000.0
+    warning = (
+        f"Preview uses {adjustment.adjusted_cell_size_mm:.1f} mm cells instead of "
+        f"{adjustment.original_cell_size_mm:.1f} mm to keep preview at "
+        f"{adjustment.adjusted_cells:,} cells (limit {adjustment.max_cells:,}; "
+        f"requested {adjustment.original_cells:,})."
+    )
+    effective = replace(
+        cfg,
+        cell_size_m=effective_cell_size_m,
+        requested_cell_size_m=cfg.requested_cell_size_m or cfg.cell_size_m,
+        mode_resolution="preview_guarded",
+    )
+    return effective, warning
 
 
 def collect_pipeline_config(app) -> PipelineConfig:
@@ -202,11 +287,11 @@ def collect_pipeline_config(app) -> PipelineConfig:
     max_size_mm = app._f(app.max_size_edit, "Max size (mm)")
     if cell_size_mm <= 0:
         raise ValueError("Cell size must be greater than 0.")
-    if min_size_mm < 0 or max_size_mm <= 0:
-        raise ValueError("Min/Max size must be non-negative, and max must be > 0.")
-    max_size_mm = clamp_max_size_to_cell_size(cell_size_mm, max_size_mm)
-    if min_size_mm > max_size_mm:
-        raise ValueError("Min size must be less than or equal to max size.")
+    cell_size_mm, min_size_mm, max_size_mm = normalize_halftone_size_bounds(
+        cell_size_mm,
+        min_size_mm,
+        max_size_mm,
+    )
 
     gamma = app._f(app.gamma_edit, "Gamma")
     if gamma <= 0:
@@ -276,6 +361,7 @@ def collect_pipeline_config(app) -> PipelineConfig:
         panel_thickness_m=panel_thickness_m(app),
         view_mode=app.view_mode,
         render_mode=app.render_mode_combo.currentText(),
+        requested_cell_size_m=cell_size_mm / 1000.0,
         feature_flags_enabled=feature_flags_enabled,
         feature_flag_mode_system_v1=feature_flag_mode_system_v1,
         mode_selected=mode_selected,

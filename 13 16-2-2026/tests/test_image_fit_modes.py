@@ -107,6 +107,80 @@ def test_compose_image_in_footprint_stretches_axes_independently():
     assert result.getpixel((3, 4)) == (255, 255, 255)
 
 
+def test_pipeline_reuses_prepared_crop_image_without_disk_reload(tmp_path):
+    from app_ui.app.services.pipeline_service import _load_facade_image_for_pipeline
+    from app_ui.app.contracts import PipelineConfig
+    from image_processing import meters_to_pixels
+    from panels import MountingSpec
+
+    prepared_path = tmp_path / "prepared.png"
+    prepared_path.write_bytes(b"placeholder")
+
+    class _App:
+        pass
+
+    app = _App()
+    app._preview_facade_image_cache_key = None
+    app._preview_facade_image_cache_image = None
+    app._preview_facade_image_cache_info = None
+    app._preview_facade_image_cache_sampler = None
+    app._prepared_crop_image_cache_path = str(prepared_path)
+
+    width_m = 0.1
+    height_m = 0.1
+    dpi = 10
+    prepared_gray = Image.new(
+        "L",
+        (meters_to_pixels(width_m, dpi), meters_to_pixels(height_m, dpi)),
+        127,
+    )
+    app._prepared_crop_image_cache_gray = prepared_gray
+
+    cfg = PipelineConfig(
+        img_path=str(prepared_path),
+        facade_w_m=width_m,
+        facade_h_m=height_m,
+        dpi=dpi,
+        offset_x_m=0.0,
+        offset_y_m=0.0,
+        image_fit_mode="Stretch/Squeeze",
+        panel_mode="Symmetry",
+        std_w=1.0,
+        std_h=2.0,
+        flange_all=0.0,
+        mount_spec=MountingSpec(),
+        cell_size_m=0.025,
+        min_size_mm=3.0,
+        max_size_mm=20.0,
+        dark_big=True,
+        shape_choice="circle",
+        stock_type="Off",
+        curve_type="gamma",
+        gamma=1.5,
+        grid_mode="square",
+        shape_strategy="single",
+        edge_margin_m=0.01,
+        size_step_mm=0.0,
+        solid_threshold=1.0,
+        fast_preview=False,
+        spacing_m=0.1,
+        panel_thickness_m=0.002,
+        view_mode="Facade",
+        render_mode="Normal",
+    )
+
+    image, info, sampler, cache_hit, _elapsed_ms = _load_facade_image_for_pipeline(
+        app,
+        cfg,
+        preview_mode=True,
+    )
+
+    assert image is prepared_gray
+    assert info.fitted_pixels == prepared_gray.size[0] * prepared_gray.size[1]
+    assert sampler.array.shape == (prepared_gray.size[1], prepared_gray.size[0])
+    assert cache_hit is False
+
+
 def test_panel_grid_scales_with_final_footprint(mock_app):
     from app_ui.app.services.pipeline_service import (
         build_panels_geometry_only_from_config,

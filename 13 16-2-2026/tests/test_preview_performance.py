@@ -70,6 +70,52 @@ def test_cell_size_is_raised_to_keep_staggered_grid_under_limit():
     ) <= PREVIEW_MAX_CELLS
 
 
+def test_preview_guard_returns_effective_config_without_mutating_requested_settings(mock_app):
+    from app_ui.app.services.pipeline_service import (
+        build_effective_preview_config,
+        collect_pipeline_config,
+    )
+
+    mock_app.facade_w_edit.setText("8")
+    mock_app.facade_h_edit.setText("8")
+    mock_app.dpi_edit.setText("30")
+    mock_app.cell_size_edit.setText("5")
+    mock_app.min_size_edit.setText("3")
+    mock_app.max_size_edit.setText("4")
+
+    cfg = collect_pipeline_config(mock_app)
+    preview_cfg, warning = build_effective_preview_config(cfg)
+
+    assert warning
+    assert cfg.cell_size_m == 0.005
+    assert cfg.requested_cell_size_m == 0.005
+    assert preview_cfg.requested_cell_size_m == 0.005
+    assert preview_cfg.cell_size_m > cfg.cell_size_m
+    assert preview_cfg.mode_resolution == "preview_guarded"
+    assert mock_app.cell_size_edit.text() == "5"
+    assert mock_app.min_size_edit.text() == "3"
+    assert mock_app.max_size_edit.text() == "4"
+
+
+def test_preview_guard_leaves_under_limit_preview_unchanged(mock_app):
+    from app_ui.app.services.pipeline_service import (
+        build_effective_preview_config,
+        collect_pipeline_config,
+    )
+
+    mock_app.facade_w_edit.setText("8")
+    mock_app.facade_h_edit.setText("8")
+    mock_app.dpi_edit.setText("30")
+    mock_app.cell_size_edit.setText("25")
+
+    cfg = collect_pipeline_config(mock_app)
+    preview_cfg, warning = build_effective_preview_config(cfg)
+
+    assert warning == ""
+    assert preview_cfg.cell_size_m == cfg.cell_size_m
+    assert preview_cfg.mode_resolution == "default"
+
+
 def test_integral_sampler_matches_numpy_slice_means():
     values = np.arange(12 * 9, dtype=np.uint8).reshape((9, 12))
     image = Image.fromarray(values, mode="L")

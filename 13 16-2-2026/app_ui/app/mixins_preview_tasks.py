@@ -148,9 +148,10 @@ class PreviewTasksMixin:
         def _job(token: CancelToken) -> PreviewResult:
             if token.cancelled:
                 return PreviewResult(cancelled=True, seq_id=seq_id, source=source)
+            preview_cfg, preview_warning = self._build_effective_preview_config(cfg)
             try:
                 panels, grid, logs, image_info = self._build_panels_with_halftone_from_config(
-                    cfg,
+                    preview_cfg,
                     preview_mode=True,
                     cancelled=lambda: token.cancelled,
                 )
@@ -163,10 +164,11 @@ class PreviewTasksMixin:
                 panels=panels,
                 grid=grid,
                 logs=logs,
-                cfg=cfg,
+                cfg=preview_cfg,
                 seq_id=seq_id,
                 source=source,
                 image_info=image_info,
+                preview_warning=preview_warning,
             )
 
         def _done(out: PreviewResult) -> None:
