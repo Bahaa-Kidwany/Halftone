@@ -51,13 +51,6 @@ if __name__ == "__main__":
     _configure_qt_opengl_defaults()
     app = QtWidgets.QApplication([])
 
-    try:
-        from updater import check_for_updates
-
-        check_for_updates()
-    except Exception as e:
-        print(f"Failed to run auto-updater: {e}")
-
     settings = QtCore.QSettings("NestingHyperHalftone", "NestingHyperHalftone")
     theme_mode = str(settings.value("ui/theme_mode", "light")).strip().lower()
     if theme_mode not in {"light", "dark"}:
@@ -65,4 +58,14 @@ if __name__ == "__main__":
     apply_app_theme(app, theme_mode)
     win = HalftoneApp()
     win.show()
+
+    # Non-blocking: starts a background thread and returns immediately.
+    # The update dialog (if any) appears after the main window is already visible.
+    try:
+        from updater import check_for_updates
+
+        check_for_updates(parent=win)
+    except Exception as e:
+        print(f"Failed to run auto-updater: {e}")
+
     app.exec()
