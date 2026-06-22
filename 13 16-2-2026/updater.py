@@ -22,7 +22,8 @@ PROXY_ENDPOINT_URL = "https://halftone-updater-proxy.vercel.app/api/latest"
 
 ROOT_DIR = Path(__file__).resolve().parent
 
-# Prevent garbage collection of our worker
+# Prevent garbage collection of our workers (both check + download)
+_check_worker = None
 _updater_worker = None
 
 def _get_latest_release_info() -> dict | None:
@@ -161,69 +162,130 @@ class DownloadWorker(QtCore.QThread):
             self.finished_signal.emit(False)
 
 
-def check_for_updates():
+class UpdateCheckWorker(QtCore.QThread):
     """
-    Main entry point for the updater.
-    Must be called after QApplication is created, but before the main window is shown.
+    Runs _get_latest_release_info() on a background thread so the main
+    thread is never blocked during startup.
+    Emits update_available(version, download_url, use_auth) only when a
+    newer release is actually found; emits no_update on any other outcome.
     """
-    global _updater_worker
-    
-    info = _get_latest_release_info()
-    if not info:
-        return
-        
-    latest_version = info["version"]
-    download_url = info["download_url"]
-    
-    try:
-        if Version(latest_version) > Version(CURRENT_VERSION):
-            # Prompt User
-            msg_box = QtWidgets.QMessageBox()
-            msg_box.setIcon(QtWidgets.QMessageBox.Icon.Information)
-            msg_box.setWindowTitle("Update Available")
-            msg_box.setText(f"A new version of Halftone is available!\n\nCurrent Version: {CURRENT_VERSION}\nNew Version: {latest_version}\n\nWould you like to update now?")
-            msg_box.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No)
-            msg_box.setDefaultButton(QtWidgets.QMessageBox.StandardButton.Yes)
-            
-            if msg_box.exec() == QtWidgets.QMessageBox.StandardButton.Yes:
-                
-                # ISSUE 1 FIX: Setup background thread for downloading
-                _updater_worker = DownloadWorker(download_url, info.get("use_auth", False))
-                
-                # Show an indeterminate progress dialog
-                progress_dialog = QtWidgets.QProgressDialog("Downloading and applying update...\nThis might take a moment.", None, 0, 0)
-                progress_dialog.setWindowTitle("Updating Halftone")
-                progress_dialog.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
-                progress_dialog.setCancelButton(None) # Prevent cancellation during download
-                
-                def on_finished(success: bool):
-                    progress_dialog.accept() # Close dialog and break the local event loop
-                    
-                    if success:
-                        success_box = QtWidgets.QMessageBox()
-                        success_box.setIcon(QtWidgets.QMessageBox.Icon.Information)
-                        success_box.setWindowTitle("Update Complete")
-                        success_box.setText("The application has been successfully updated!\n\nPlease restart the application to apply the changes.")
-                        success_box.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
-                        success_box.exec()
-                        sys.exit(0)
-                    else:
-                        error_box = QtWidgets.QMessageBox()
-                        error_box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
-                        error_box.setWindowTitle("Update Failed")
-                        error_box.setText("An error occurred while updating the application. Check the console for details. Proceeding to launch the current version.")
-                        error_box.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
-                        error_box.exec()
+    update_available = QtCore.Signal(str, str, bool)  # version, download_url, use_auth
+    no_update = QtCore.Signal()
 
-                # Connect thread finish signal
-                _updater_worker.finished_signal.connect(on_finished)
-                
-                # Start background thread
-                _updater_worker.start()
-                
-                # Block the main execution thread here to wait for download to finish,
-                # while keeping the UI event loop running to update the progress bar.
-                progress_dialog.exec()
-                
-    except Exception as e:
-        print(f"Updater Error comparing versions or showing UI: {e}")
+    def run(self):
+        try:
+            info = _get_latest_release_info()
+            if not info:
+                self.no_update.emit()
+                return
+
+            latest_version = info["version"]
+            download_url = info["download_url"]
+
+            if Version(latest_version) > Version(CURRENT_VERSION):
+                self.update_available.emit(
+                    latest_version,
+                    download_url,
+                    info.get("use_auth", False),
+                )
+            else:
+                print(f"Updater: Already up-to-date (v{CURRENT_VERSION}).")
+                self.no_update.emit()
+        except Exception as e:
+            print(f"Updater Error in background check: {e}")
+            self.no_update.emit()
+
+
+def check_for_updates(parent: QtWidgets.QWidget | None = None) -> None:
+    """
+    Non-blocking entry point for the updater.
+
+    Starts a background QThread to query the release endpoint.  Returns
+    immediately so the caller can proceed to win.show() / app.exec().
+    If an update is found, the QMessageBox is raised from the main thread
+    via Qt's normal signal/slot dispatch — which means the main window will
+    already be visible on screen before any dialog appears.
+
+    Parameters
+    ----------
+    parent:
+        The main application window.  Passing it makes the dialogs appear
+        centered over the window rather than at an arbitrary screen position.
+    """
+    global _check_worker, _updater_worker
+
+    _check_worker = UpdateCheckWorker()
+
+    def _on_update_found(latest_version: str, download_url: str, use_auth: bool) -> None:
+        """Runs on the main thread once the background check completes."""
+        global _updater_worker
+
+        msg_box = QtWidgets.QMessageBox(parent)
+        msg_box.setIcon(QtWidgets.QMessageBox.Icon.Information)
+        msg_box.setWindowTitle("Update Available")
+        msg_box.setText(
+            f"A new version of Halftone is available!\n\n"
+            f"Current Version: {CURRENT_VERSION}\n"
+            f"New Version: {latest_version}\n\n"
+            f"Would you like to update now?"
+        )
+        msg_box.setStandardButtons(
+            QtWidgets.QMessageBox.StandardButton.Yes
+            | QtWidgets.QMessageBox.StandardButton.No
+        )
+        msg_box.setDefaultButton(QtWidgets.QMessageBox.StandardButton.Yes)
+
+        if msg_box.exec() != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+
+        # ISSUE 1 FIX: Setup background thread for downloading
+        _updater_worker = DownloadWorker(download_url, use_auth)
+
+        # Show an indeterminate progress dialog
+        progress_dialog = QtWidgets.QProgressDialog(
+            "Downloading and applying update...\nThis might take a moment.",
+            None, 0, 0, parent,
+        )
+        progress_dialog.setWindowTitle("Updating Halftone")
+        progress_dialog.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
+        progress_dialog.setCancelButton(None)  # Prevent cancellation during download
+
+        def on_finished(success: bool):
+            progress_dialog.accept()  # Close dialog and break the local event loop
+
+            if success:
+                success_box = QtWidgets.QMessageBox(parent)
+                success_box.setIcon(QtWidgets.QMessageBox.Icon.Information)
+                success_box.setWindowTitle("Update Complete")
+                success_box.setText(
+                    "The application has been successfully updated!\n\n"
+                    "Please restart the application to apply the changes."
+                )
+                success_box.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
+                success_box.exec()
+                sys.exit(0)
+            else:
+                error_box = QtWidgets.QMessageBox(parent)
+                error_box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
+                error_box.setWindowTitle("Update Failed")
+                error_box.setText(
+                    "An error occurred while updating the application. "
+                    "Check the console for details. Proceeding to launch the current version."
+                )
+                error_box.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
+                error_box.exec()
+
+        # Connect thread finish signal
+        _updater_worker.finished_signal.connect(on_finished)
+
+        # Start background thread
+        _updater_worker.start()
+
+        # Block the main execution thread here to wait for download to finish,
+        # while keeping the UI event loop running to update the progress bar.
+        progress_dialog.exec()
+
+    _check_worker.update_available.connect(_on_update_found)
+    _check_worker.start()
+    # Returns immediately — the event loop will invoke _on_update_found
+    # only if/when the worker finds a newer release.
