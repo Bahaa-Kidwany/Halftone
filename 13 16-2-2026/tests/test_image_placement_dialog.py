@@ -73,6 +73,15 @@ def test_minimum_size_prevents_inverted_image():
     assert resized.left() < resized.right()
 
 
+def test_stretch_handles_can_be_disabled():
+    item = _placement_item()
+    item.allow_stretch_squeeze = False
+    item.set_scene_rect(QtCore.QRectF(10, 20, 100, 50))
+
+    assert item._hit_mode(QtCore.QPointF(-1.0, 40.0)) == ""
+    assert item._hit_mode(QtCore.QPointF(30.0, 40.0)) == "move"
+
+
 def test_dialog_default_covers_footprint_and_restores_ratios(tmp_path):
     _app()
     source_path = tmp_path / "source.png"
@@ -109,6 +118,34 @@ def test_dialog_default_covers_footprint_and_restores_ratios(tmp_path):
     assert abs(restored_rect.top() / restored.footprint_rect.height() - 0.1) < 1e-9
     assert abs(restored_rect.width() / restored.footprint_rect.width() - 1.5) < 1e-9
     assert abs(restored_rect.height() / restored.footprint_rect.height() - 0.8) < 1e-9
+    assert restored.allow_stretch_squeeze_checkbox.isChecked() is False
+
+
+def test_dialog_restores_disabled_stretch_mode(tmp_path):
+    _app()
+    source_path = tmp_path / "source.png"
+    Image.new("RGB", (200, 100), "red").save(source_path)
+
+    state = ImagePlacementState(
+        source_path=str(source_path),
+        x_ratio=0.0,
+        y_ratio=0.0,
+        width_ratio=1.0,
+        height_ratio=1.0,
+        footprint_width_m=0.2,
+        footprint_height_m=0.2,
+        allow_stretch_squeeze=False,
+    )
+    dialog = ImageCropDialog(
+        str(source_path),
+        default_width_m=0.2,
+        default_height_m=0.2,
+        dpi=10,
+        placement_state=state,
+    )
+
+    assert dialog.allow_stretch_squeeze_checkbox.isChecked() is False
+    assert dialog.image_item.allow_stretch_squeeze is False
 
 
 def test_render_image_placement_saves_exact_footprint_size_with_white_gap(tmp_path):

@@ -169,6 +169,7 @@ class ImagePlacementState:
     height_ratio: float
     footprint_width_m: float
     footprint_height_m: float
+    allow_stretch_squeeze: bool = False
 
 
 def render_image_placement(
@@ -230,6 +231,7 @@ class ImagePlacementItem(QtWidgets.QGraphicsItem):
         footprint_rect: QtCore.QRectF,
         workspace_rect: QtCore.QRectF,
         on_changed=None,
+        allow_stretch_squeeze: bool = True,
     ):
         super().__init__()
         self.color_pixmap = color_pixmap
@@ -237,6 +239,7 @@ class ImagePlacementItem(QtWidgets.QGraphicsItem):
         self.footprint_rect = QtCore.QRectF(footprint_rect)
         self.workspace_rect = QtCore.QRectF(workspace_rect)
         self.on_changed = on_changed
+        self.allow_stretch_squeeze = bool(allow_stretch_squeeze)
         self._width = 1.0
         self._height = 1.0
         self._handle = max(6.0, min(footprint_rect.width(), footprint_rect.height()) * 0.025)
@@ -290,6 +293,8 @@ class ImagePlacementItem(QtWidgets.QGraphicsItem):
 
     def _hit_mode(self, pos: QtCore.QPointF) -> str:
         rect = self.image_rect()
+        if not self.allow_stretch_squeeze:
+            return "move" if rect.contains(pos) else ""
         tolerance = self._handle
         left = abs(pos.x() - rect.left()) <= tolerance
         right = abs(pos.x() - rect.right()) <= tolerance
@@ -420,19 +425,21 @@ class ImagePlacementItem(QtWidgets.QGraphicsItem):
         painter.restore()
 
         pen_width = max(1.0, self._handle * 0.16)
-        painter.setPen(QtGui.QPen(QtGui.QColor("#1B65D8"), pen_width))
+        outline_color = "#1B65D8" if self.allow_stretch_squeeze else "#9AA4B2"
+        painter.setPen(QtGui.QPen(QtGui.QColor(outline_color), pen_width))
         painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
         painter.drawRect(target)
-        painter.setBrush(QtGui.QColor("#FFFFFF"))
-        for point in self._handle_points():
-            painter.drawRect(
-                QtCore.QRectF(
-                    point.x() - self._handle / 2.0,
-                    point.y() - self._handle / 2.0,
-                    self._handle,
-                    self._handle,
+        if self.allow_stretch_squeeze:
+            painter.setBrush(QtGui.QColor("#FFFFFF"))
+            for point in self._handle_points():
+                painter.drawRect(
+                    QtCore.QRectF(
+                        point.x() - self._handle / 2.0,
+                        point.y() - self._handle / 2.0,
+                        self._handle,
+                        self._handle,
+                    )
                 )
-            )
 
 
 class FootprintFrameItem(QtWidgets.QGraphicsRectItem):
@@ -558,6 +565,12 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
         note.setStyleSheet("QLabel { color: #4B5563; }")
         root.addWidget(note)
 
+        self.allow_stretch_squeeze_checkbox = QtWidgets.QCheckBox("Allow stretch and squeeze")
+        self.allow_stretch_squeeze_checkbox.setChecked(
+            False if placement_state is None else bool(placement_state.allow_stretch_squeeze)
+        )
+        self.allow_stretch_squeeze_checkbox.toggled.connect(self._apply_stretch_mode)
+
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
         self.view.setRenderHints(
@@ -585,6 +598,7 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
             self.footprint_rect,
             self.workspace_rect,
             on_changed=self._update_scene_bounds,
+            allow_stretch_squeeze=self.allow_stretch_squeeze_checkbox.isChecked(),
         )
         self.scene.addItem(self.image_item)
         self._add_footprint_frame(
@@ -597,6 +611,11 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
 
         self.reset_button = QtWidgets.QPushButton("Reset Image")
         self.reset_button.clicked.connect(self._reset_image)
+
+        footer = QtWidgets.QHBoxLayout()
+        footer.addWidget(self.allow_stretch_squeeze_checkbox)
+        footer.addStretch(1)
+        root.addLayout(footer)
 
         buttons = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.StandardButton.Ok
@@ -649,6 +668,13 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
             bounds.adjusted(-handle_margin, -handle_margin, handle_margin, handle_margin)
         )
 
+    def _apply_stretch_mode(self, enabled: bool) -> None:
+        if not hasattr(self, "image_item"):
+            return
+        self.image_item.allow_stretch_squeeze = bool(enabled)
+        self.image_item.update()
+        self._update_scene_bounds()
+
     def _restore_or_reset_image(self) -> None:
         state = self._restore_state
         if state is None or os.path.abspath(state.source_path) != os.path.abspath(self.image_path):
@@ -662,6 +688,7 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
                 state.height_ratio * self.footprint_rect.height(),
             )
         )
+        self.allow_stretch_squeeze_checkbox.setChecked(bool(state.allow_stretch_squeeze))
 
     def _reset_image(self) -> None:
         self.image_item.set_scene_rect(self._default_image_rect())
@@ -676,5 +703,6 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
             height_ratio=rect.height() / self.footprint_rect.height(),
             footprint_width_m=self.footprint_width_m,
             footprint_height_m=self.footprint_height_m,
+            allow_stretch_squeeze=self.allow_stretch_squeeze_checkbox.isChecked(),
         )
         super().accept()
