@@ -1069,6 +1069,13 @@ class ShellMixin:
             self.safety_kerf_edit,
             self.sheet_width_edit,
             self.sheet_height_edit,
+            self.mount_v_pitch_edit,
+            self.mount_v_count_edit,
+            self.mount_h_pitch_edit,
+            self.mount_h_count_edit,
+            self.mount_corner_keepout_edit,
+            self.mount_edge_offset_edit,
+            self.mount_numbering_text_size_edit,
             # Global edge clearances
             self.ec_top_edit,
             self.ec_bottom_edit,
@@ -1077,6 +1084,14 @@ class ShellMixin:
         ]
         for edit in numeric_edits:
             edit.setValidator(validator)
+
+        for pages_attr in ("mount_v_feature_pages", "mount_h_feature_pages"):
+            for pages in getattr(self, pages_attr, {}).values():
+                if not isinstance(pages, dict):
+                    continue
+                for widget in pages.values():
+                    if isinstance(widget, QtWidgets.QLineEdit):
+                        widget.setValidator(validator)
 
         self.facade_w_edit.setToolTip("meters (m)")
         self.facade_h_edit.setToolTip("meters (m)")

@@ -3,7 +3,10 @@ from __future__ import annotations
 from PySide6 import QtCore, QtWidgets
 
 from panels import MountingSpec
-from app_ui.app.services.mounting_service import build_mounting_spec_from_ui
+from app_ui.app.services.mounting_service import (
+    build_mounting_spec_from_ui,
+    evaluate_mounting_value,
+)
 
 
 # Ordered list of feature keys for index ↔ key mapping.
@@ -13,7 +16,178 @@ _H_KEY_ORDER = ["none", "hole", "slot", "tab", "l_slot"]
 
 
 class MountingMixin:
+    def _format_mounting_mm(self, value_mm: float) -> str:
+        formatted = f"{float(value_mm):.3f}".rstrip("0").rstrip(".")
+        return formatted or "0"
+
+    def _ensure_mount_validation_state(self) -> None:
+        if not hasattr(self, "_mount_validation_meta"):
+            self._mount_validation_meta = {}
+        if not hasattr(self, "_mount_validation_labels"):
+            self._mount_validation_labels = {}
+        if not hasattr(self, "_mount_validation_last_valid"):
+            self._mount_validation_last_valid = {}
+
+    def _make_mount_note_label(self) -> QtWidgets.QLabel:
+        label = QtWidgets.QLabel("")
+        label.setWordWrap(True)
+        label.setVisible(False)
+        label.setStyleSheet("QLabel { color: #C62828; font-size: 11px; }")
+        return label
+
+    def _register_mount_validation(
+        self,
+        edit: QtWidgets.QLineEdit,
+        *,
+        rule: str,
+        label: QtWidgets.QLabel,
+        field_name: str,
+        unit: str = "mm",
+        peers: dict[str, QtWidgets.QLineEdit] | None = None,
+    ) -> None:
+        self._ensure_mount_validation_state()
+        self._mount_validation_meta[edit] = {
+            "rule": rule,
+            "field_name": field_name,
+            "unit": unit,
+            "peers": peers or {},
+        }
+        self._mount_validation_labels[edit] = label
+        self._mount_validation_last_valid[edit] = edit.text().strip() or "0"
+        edit.textChanged.connect(
+            lambda _text="", current_edit=edit: self._refresh_mount_validation_state(
+                current_edit,
+                commit=False,
+            )
+        )
+        edit.editingFinished.connect(
+            lambda current_edit=edit: self._refresh_mount_validation_state(
+                current_edit,
+                commit=True,
+            )
+        )
+
+    def _set_mount_note(self, edit: QtWidgets.QLineEdit, message: str = "") -> None:
+        self._ensure_mount_validation_state()
+        note = self._mount_validation_labels.get(edit)
+        if note is None:
+            return
+        if message:
+            note.setText(message)
+            note.setVisible(True)
+            edit.setStyleSheet("QLineEdit { border: 1px solid #C62828; }")
+        else:
+            note.clear()
+            note.setVisible(False)
+            edit.setStyleSheet("")
+
+    def _mount_validation_fallback(self, edit: QtWidgets.QLineEdit) -> str:
+        self._ensure_mount_validation_state()
+        return str(self._mount_validation_last_valid.get(edit, edit.text().strip() or "0"))
+
+    def _mount_peer_values(self, edit: QtWidgets.QLineEdit) -> dict[str, float]:
+        self._ensure_mount_validation_state()
+        meta = self._mount_validation_meta.get(edit, {})
+        peers = meta.get("peers", {})
+        values: dict[str, float] = {}
+        for key, peer in peers.items():
+            try:
+                values[key] = float(peer.text().strip())
+            except Exception:
+                continue
+        return values
+
+    def _mount_validation_message(
+        self,
+        edit: QtWidgets.QLineEdit,
+        reason: str,
+        nearest_value_mm: float,
+    ) -> str:
+        meta = self._mount_validation_meta.get(edit, {})
+        unit = meta.get("unit", "mm")
+        field_name = meta.get("field_name", "This value")
+        nearest_text = self._format_mounting_mm(nearest_value_mm)
+        return f"{field_name} {reason}. Nearest working number: {nearest_text} {unit}."
+
+    def _refresh_mount_validation_state(
+        self,
+        edit: QtWidgets.QLineEdit,
+        *,
+        commit: bool,
+    ) -> bool:
+        self._ensure_mount_validation_state()
+        text = edit.text().strip()
+        if not text:
+            fallback_text = self._mount_validation_fallback(edit)
+            fallback_value = float(fallback_text)
+            self._set_mount_note(
+                edit,
+                self._mount_validation_message(edit, "must be a number", fallback_value),
+            )
+            if commit:
+                edit.setText(self._format_mounting_mm(fallback_value))
+                self._set_mount_note(edit, "")
+            return False
+
+        try:
+            value_mm = float(text)
+        except Exception:
+            fallback_text = self._mount_validation_fallback(edit)
+            fallback_value = float(fallback_text)
+            self._set_mount_note(
+                edit,
+                self._mount_validation_message(edit, "must be a number", fallback_value),
+            )
+            if commit:
+                edit.setText(self._format_mounting_mm(fallback_value))
+                self._set_mount_note(edit, "")
+            return False
+
+        meta = self._mount_validation_meta.get(edit)
+        if meta is None:
+            return True
+
+        advice = evaluate_mounting_value(
+            str(meta["rule"]),
+            value_mm,
+            peers_mm=self._mount_peer_values(edit),
+        )
+        if advice.valid:
+            self._mount_validation_last_valid[edit] = self._format_mounting_mm(advice.nearest_value_mm)
+            self._set_mount_note(edit, "")
+            return True
+
+        self._set_mount_note(
+            edit,
+            self._mount_validation_message(edit, advice.reason, advice.nearest_value_mm),
+        )
+        if commit:
+            edit.setText(self._format_mounting_mm(advice.nearest_value_mm))
+            self._mount_validation_last_valid[edit] = self._format_mounting_mm(advice.nearest_value_mm)
+            self._set_mount_note(edit, "")
+        return False
     # ── Dimension-only page factory ───────────────────────────────────────────
+    def _initialize_mount_validation_for(
+        self,
+        edit: QtWidgets.QLineEdit,
+        *,
+        rule: str,
+        field_name: str,
+    ) -> QtWidgets.QLabel:
+        note = self._make_mount_note_label()
+        self._register_mount_validation(
+            edit,
+            rule=rule,
+            label=note,
+            field_name=field_name,
+        )
+        return note
+
+    def _refresh_all_mount_validation_states(self) -> None:
+        self._ensure_mount_validation_state()
+        for edit in list(self._mount_validation_meta.keys()):
+            self._refresh_mount_validation_state(edit, commit=False)
+
     def _create_mount_dim_page(self, feature_key: str):
         """Return (page_widget, widgets_dict) containing ONLY the dimension
         inputs for the given feature type.  Shared settings (reference, sides,
@@ -27,38 +201,115 @@ class MountingMixin:
 
         if feature_key == "hole":
             w = QtWidgets.QLineEdit("8")
+            note = self._make_mount_note_label()
             widgets["hole_diameter_edit"] = w
             form.addRow("Hole dia D (mm):", w)
+            form.addRow("", note)
+            self._register_mount_validation(
+                w,
+                rule="positive",
+                label=note,
+                field_name="Hole diameter",
+            )
 
         elif feature_key == "slot":
             ww = QtWidgets.QLineEdit("6")
             wl = QtWidgets.QLineEdit("16")
+            note_w = self._make_mount_note_label()
+            note_l = self._make_mount_note_label()
             widgets["slot_width_edit"]  = ww
             widgets["slot_length_edit"] = wl
             form.addRow("Slot W (mm):", ww)
+            form.addRow("", note_w)
             form.addRow("Slot L (mm):", wl)
+            form.addRow("", note_l)
+            self._register_mount_validation(
+                ww,
+                rule="slot_width",
+                label=note_w,
+                field_name="Slot width",
+                peers={"length": wl},
+            )
+            self._register_mount_validation(
+                wl,
+                rule="slot_length",
+                label=note_l,
+                field_name="Slot length",
+                peers={"width": ww},
+            )
 
         elif feature_key == "l_slot":
             wlen = QtWidgets.QLineEdit("20")
             wwid = QtWidgets.QLineEdit("12")
             wtrk = QtWidgets.QLineEdit("6")
+            note_len = self._make_mount_note_label()
+            note_wid = self._make_mount_note_label()
+            note_trk = self._make_mount_note_label()
             widgets["l_slot_length_edit"] = wlen
             widgets["l_slot_width_edit"]  = wwid
             widgets["l_slot_track_edit"]  = wtrk
             form.addRow("L-Length (mm):",    wlen)
+            form.addRow("", note_len)
             form.addRow("L-Width (mm):",     wwid)
+            form.addRow("", note_wid)
             form.addRow("Track width (mm):", wtrk)
+            form.addRow("", note_trk)
+            self._register_mount_validation(
+                wlen,
+                rule="l_slot_length",
+                label=note_len,
+                field_name="L-Length",
+                peers={"track": wtrk},
+            )
+            self._register_mount_validation(
+                wwid,
+                rule="l_slot_width",
+                label=note_wid,
+                field_name="L-Width",
+                peers={"track": wtrk},
+            )
+            self._register_mount_validation(
+                wtrk,
+                rule="l_slot_track",
+                label=note_trk,
+                field_name="Track width",
+                peers={"length": wlen, "width": wwid},
+            )
 
         elif feature_key == "tab":
             ww  = QtWidgets.QLineEdit("12")
             wh  = QtWidgets.QLineEdit("6")
             wi  = QtWidgets.QLineEdit("0")
+            note_w = self._make_mount_note_label()
+            note_h = self._make_mount_note_label()
+            note_i = self._make_mount_note_label()
             widgets["tab_width_edit"]  = ww
             widgets["tab_height_edit"] = wh
             widgets["tab_inset_edit"]  = wi
             form.addRow("Tab width (mm):",  ww)
+            form.addRow("", note_w)
             form.addRow("Tab height (mm):", wh)
+            form.addRow("", note_h)
             form.addRow("Tab inset (mm):",  wi)
+            form.addRow("", note_i)
+            self._register_mount_validation(
+                ww,
+                rule="positive",
+                label=note_w,
+                field_name="Tab width",
+            )
+            self._register_mount_validation(
+                wh,
+                rule="positive",
+                label=note_h,
+                field_name="Tab height",
+            )
+            self._register_mount_validation(
+                wi,
+                rule="non_negative",
+                label=note_i,
+                field_name="Tab inset",
+            )
 
         # "none" → empty page, empty dict — intentional fall-through
         return page, widgets

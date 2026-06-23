@@ -508,12 +508,22 @@ class TabsMixin:
             self.mount_v_pitch_edit,
             "Distance between mounting features when pitch mode is active.",
         )
+        form_v.addRow("", self._initialize_mount_validation_for(
+            self.mount_v_pitch_edit,
+            rule="positive",
+            field_name="Vertical pitch",
+        ))
         self._add_info_row(
             form_v,
             "Count (N):",
             self.mount_v_count_edit,
             "Number of mounting features to distribute when count mode is active.",
         )
+        form_v.addRow("", self._initialize_mount_validation_for(
+            self.mount_v_count_edit,
+            rule="positive_int",
+            field_name="Vertical count",
+            ))
 
         # ── Horizontal axis group (Top / Bottom) ───────────────────────────
         grp_h = QtWidgets.QGroupBox("Top / Bottom Mounting  (Horizontal Axis)")
@@ -558,12 +568,22 @@ class TabsMixin:
             self.mount_h_pitch_edit,
             "Distance between mounting features when pitch mode is active.",
         )
+        form_h.addRow("", self._initialize_mount_validation_for(
+            self.mount_h_pitch_edit,
+            rule="positive",
+            field_name="Horizontal pitch",
+        ))
         self._add_info_row(
             form_h,
             "Count (N):",
             self.mount_h_count_edit,
             "Number of mounting features to distribute when count mode is active.",
         )
+        form_h.addRow("", self._initialize_mount_validation_for(
+            self.mount_h_count_edit,
+            rule="positive_int",
+            field_name="Horizontal count",
+        ))
 
         # ── Shared Settings ────────────────────────────────────────────────
         grp_shared = QtWidgets.QGroupBox("Shared Mounting Settings")
@@ -635,6 +655,11 @@ class TabsMixin:
             self.mount_corner_keepout_edit,
             "Safety margin kept clear near panel corners before placing mounting features.",
         )
+        form_shared.addRow("", self._initialize_mount_validation_for(
+            self.mount_corner_keepout_edit,
+            rule="non_negative",
+            field_name="Corner keepout",
+        ))
         self._add_info_button_row(
             form_shared,
             self.mount_edge_offset_auto_checkbox,
@@ -646,6 +671,11 @@ class TabsMixin:
             self.mount_edge_offset_edit,
             "Manual offset from the edge when automatic edge offset is turned off.",
         )
+        form_shared.addRow("", self._initialize_mount_validation_for(
+            self.mount_edge_offset_edit,
+            rule="non_negative",
+            field_name="Edge offset",
+        ))
 
         # ── Global Edge Clearances (unchanged) ─────────────────────────────
         grp_clear = QtWidgets.QGroupBox("Edge Clearances (Global)")
@@ -665,9 +695,29 @@ class TabsMixin:
             w.setToolTip("Clearance in millimetres (mm)")
 
         self._add_info_row(clear_form, "Top clearance (mm):", self.ec_top_edit, "Global no-feature zone on the top edge.")
+        clear_form.addRow("", self._initialize_mount_validation_for(
+            self.ec_top_edit,
+            rule="non_negative",
+            field_name="Top clearance",
+        ))
         self._add_info_row(clear_form, "Bottom clearance (mm):", self.ec_bottom_edit, "Global no-feature zone on the bottom edge.")
+        clear_form.addRow("", self._initialize_mount_validation_for(
+            self.ec_bottom_edit,
+            rule="non_negative",
+            field_name="Bottom clearance",
+        ))
         self._add_info_row(clear_form, "Left clearance (mm):", self.ec_left_edit, "Global no-feature zone on the left edge.")
+        clear_form.addRow("", self._initialize_mount_validation_for(
+            self.ec_left_edit,
+            rule="non_negative",
+            field_name="Left clearance",
+        ))
         self._add_info_row(clear_form, "Right clearance (mm):", self.ec_right_edit, "Global no-feature zone on the right edge.")
+        clear_form.addRow("", self._initialize_mount_validation_for(
+            self.ec_right_edit,
+            rule="non_negative",
+            field_name="Right clearance",
+        ))
 
         advanced_mounting = CollapsibleSection(
             "Advanced mounting options",
@@ -704,6 +754,11 @@ class TabsMixin:
             self.mount_numbering_text_size_edit,
             "Numbering text height in millimeters.",
         )
+        advanced_form.addRow("", self._initialize_mount_validation_for(
+            self.mount_numbering_text_size_edit,
+            rule="positive",
+            field_name="Numbering text size",
+        ))
         advanced_mounting.content_layout.addWidget(advanced_group)
         advanced_mounting.content_layout.addWidget(grp_clear)
 
@@ -724,6 +779,7 @@ class TabsMixin:
         self.on_mount_v_feature_changed(self.mount_v_feature_combo.currentIndex())
         self.on_mount_h_feature_changed(self.mount_h_feature_combo.currentIndex())
         self.on_mounting_enabled_changed(self.mount_enable_checkbox.isChecked())
+        self._refresh_all_mount_validation_states()
 
     def _build_tab_output(self):
 

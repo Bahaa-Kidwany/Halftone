@@ -282,6 +282,60 @@ class TestValidationBoundaries:
             build_mounting_spec_from_ui(mock_app)
 
 
+class TestMountingValueAdvice:
+    def test_positive_count_rounds_to_nearest_whole_number(self):
+        from app_ui.app.services.mounting_service import evaluate_mounting_value
+
+        advice = evaluate_mounting_value("positive_int", 2.6)
+
+        assert advice.valid is False
+        assert advice.nearest_value_mm == 3.0
+
+    def test_slot_width_snaps_down_to_length(self):
+        from app_ui.app.services.mounting_service import evaluate_mounting_value
+
+        advice = evaluate_mounting_value("slot_width", 18.0, peers_mm={"length": 16.0})
+
+        assert advice.valid is False
+        assert advice.nearest_value_mm == 16.0
+        assert "slot length" in advice.reason
+
+    def test_slot_length_snaps_up_to_width(self):
+        from app_ui.app.services.mounting_service import evaluate_mounting_value
+
+        advice = evaluate_mounting_value("slot_length", 6.0, peers_mm={"width": 16.0})
+
+        assert advice.valid is False
+        assert advice.nearest_value_mm == 16.0
+        assert "slot width" in advice.reason
+
+    def test_l_slot_track_snaps_just_below_smaller_leg(self):
+        from app_ui.app.services.mounting_service import evaluate_mounting_value
+
+        advice = evaluate_mounting_value(
+            "l_slot_track",
+            12.0,
+            peers_mm={"length": 10.0, "width": 8.0},
+        )
+
+        assert advice.valid is False
+        assert abs(advice.nearest_value_mm - 7.999) < 1e-9
+        assert "less than both" in advice.reason
+
+    def test_l_slot_length_snaps_above_track(self):
+        from app_ui.app.services.mounting_service import evaluate_mounting_value
+
+        advice = evaluate_mounting_value(
+            "l_slot_length",
+            4.0,
+            peers_mm={"track": 6.0},
+        )
+
+        assert advice.valid is False
+        assert abs(advice.nearest_value_mm - 6.001) < 1e-9
+        assert "track width" in advice.reason
+
+
 class TestHalftoneSizeNormalization:
     def test_valid_range_is_unchanged(self):
         from app_ui.app.services.pipeline_service import normalize_halftone_size_bounds

@@ -1,6 +1,18 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from panels import MountingSpec
+
+
+MOUNTING_VALUE_EPSILON_MM = 0.001
+
+
+@dataclass(frozen=True)
+class MountingValueAdvice:
+    valid: bool
+    nearest_value_mm: float
+    reason: str = ""
 
 _CORNER_MAP = {
     "Top Center (Safe)":    "top_center",
@@ -28,6 +40,103 @@ def _text_to_feature_key(text: str) -> str:
     if "l-shape" in t or t == "l_slot":
         return "l_slot"
     return "none"
+
+
+def _positive_floor_mm() -> float:
+    return MOUNTING_VALUE_EPSILON_MM
+
+
+def evaluate_mounting_value(
+    rule: str,
+    value_mm: float,
+    *,
+    peers_mm: dict[str, float] | None = None,
+) -> MountingValueAdvice:
+    peers_mm = peers_mm or {}
+
+    if rule == "non_negative":
+        if value_mm >= 0:
+            return MountingValueAdvice(True, value_mm)
+        return MountingValueAdvice(False, 0.0, "must be 0 or greater")
+
+    if rule == "positive":
+        if value_mm > 0:
+            return MountingValueAdvice(True, value_mm)
+        return MountingValueAdvice(False, _positive_floor_mm(), "must be greater than 0")
+
+    if rule == "positive_int":
+        nearest = max(1, int(round(value_mm)))
+        if value_mm > 0 and abs(value_mm - nearest) < 1e-9:
+            return MountingValueAdvice(True, float(nearest))
+        return MountingValueAdvice(False, float(nearest), "must be a whole number greater than 0")
+
+    if rule == "slot_width":
+        length_mm = float(peers_mm.get("length", 0.0))
+        if value_mm <= 0:
+            return MountingValueAdvice(False, _positive_floor_mm(), "must be greater than 0")
+        if length_mm > 0 and value_mm > length_mm:
+            return MountingValueAdvice(
+                False,
+                length_mm,
+                "must be less than or equal to slot length",
+            )
+        return MountingValueAdvice(True, value_mm)
+
+    if rule == "slot_length":
+        width_mm = float(peers_mm.get("width", 0.0))
+        min_ok = max(_positive_floor_mm(), width_mm)
+        if value_mm <= 0:
+            return MountingValueAdvice(False, min_ok, "must be greater than 0")
+        if width_mm > 0 and value_mm < width_mm:
+            return MountingValueAdvice(
+                False,
+                width_mm,
+                "must be greater than or equal to slot width",
+            )
+        return MountingValueAdvice(True, value_mm)
+
+    if rule == "l_slot_length":
+        track_mm = float(peers_mm.get("track", 0.0))
+        min_ok = max(_positive_floor_mm(), track_mm + MOUNTING_VALUE_EPSILON_MM)
+        if value_mm <= 0:
+            return MountingValueAdvice(False, min_ok, "must be greater than 0")
+        if track_mm > 0 and value_mm <= track_mm:
+            return MountingValueAdvice(
+                False,
+                min_ok,
+                "must be greater than track width",
+            )
+        return MountingValueAdvice(True, value_mm)
+
+    if rule == "l_slot_width":
+        track_mm = float(peers_mm.get("track", 0.0))
+        min_ok = max(_positive_floor_mm(), track_mm + MOUNTING_VALUE_EPSILON_MM)
+        if value_mm <= 0:
+            return MountingValueAdvice(False, min_ok, "must be greater than 0")
+        if track_mm > 0 and value_mm <= track_mm:
+            return MountingValueAdvice(
+                False,
+                min_ok,
+                "must be greater than track width",
+            )
+        return MountingValueAdvice(True, value_mm)
+
+    if rule == "l_slot_track":
+        length_mm = float(peers_mm.get("length", 0.0))
+        width_mm = float(peers_mm.get("width", 0.0))
+        smaller_mm = min(v for v in (length_mm, width_mm) if v > 0) if (length_mm > 0 or width_mm > 0) else 0.0
+        max_ok = max(_positive_floor_mm(), smaller_mm - MOUNTING_VALUE_EPSILON_MM)
+        if value_mm <= 0:
+            return MountingValueAdvice(False, _positive_floor_mm(), "must be greater than 0")
+        if smaller_mm > 0 and value_mm >= smaller_mm:
+            return MountingValueAdvice(
+                False,
+                max_ok,
+                "must be less than both L-Length and L-Width",
+            )
+        return MountingValueAdvice(True, value_mm)
+
+    raise ValueError(f"Unknown mounting validation rule: {rule}")
 
 
 def _populate_axis(
