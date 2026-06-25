@@ -26,21 +26,19 @@ def draw_panel(
     size_to_bin_color_fn,
     draw_shapes: bool = True,
 ):
-    gx = x_offset_m * m_to_px
-    gy = y_offset_m * m_to_px
-
-    outer_pts = panel_outer_relief_profile_local(panel)
-    poly = QtGui.QPolygonF(
-        [
-            QtCore.QPointF((x_offset_m + x_m) * m_to_px, (y_offset_m + y_m) * m_to_px)
-            for x_m, y_m in outer_pts
-        ]
-    )
-    scene.addPolygon(
-        poly,
-        pen=QtGui.QPen(QtCore.Qt.GlobalColor.black),
-        brush=QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush),
-    )
+    if view_mode != "Sheet":
+        outer_pts = panel_outer_relief_profile_local(panel)
+        poly = QtGui.QPolygonF(
+            [
+                QtCore.QPointF((x_offset_m + x_m) * m_to_px, (y_offset_m + y_m) * m_to_px)
+                for x_m, y_m in outer_pts
+            ]
+        )
+        scene.addPolygon(
+            poly,
+            pen=QtGui.QPen(QtCore.Qt.GlobalColor.black),
+            brush=QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush),
+        )
 
     nx_m = x_offset_m + (panel.net_rect.x_m - panel.gross_rect.x_m)
     ny_m = y_offset_m + (panel.net_rect.y_m - panel.gross_rect.y_m)
@@ -52,18 +50,11 @@ def draw_panel(
     nw = nw_m * m_to_px
     nh = nh_m * m_to_px
 
-    scene.addRect(
-        nx, ny, nw, nh,
-        pen=QtGui.QPen(QtCore.Qt.GlobalColor.blue)
-    )
-
-    if view_mode == "Sheet":
-        text = f"{panel.gross_rect.w_m:.3f}m x {panel.gross_rect.h_m:.3f}m"
-        text_item = scene.addText(text)
-        font = text_item.font()
-        font.setPointSize(12)
-        text_item.setFont(font)
-        text_item.setPos(gx, gy - 18)
+    if view_mode != "Sheet":
+        scene.addRect(
+            nx, ny, nw, nh,
+            pen=QtGui.QPen(QtCore.Qt.GlobalColor.blue)
+        )
 
     for shape in panel.shapes if draw_shapes else ():
         cx_m = x_offset_m + (shape.x_m - panel.gross_rect.x_m)

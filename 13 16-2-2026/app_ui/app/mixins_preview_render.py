@@ -19,6 +19,65 @@ DENSE_PREVIEW_MAX_RASTER_DIM = 4096
 
 
 class PreviewRenderMixin:
+    def _compute_preview_layout_offsets(
+        self,
+        panels: list,
+        grid: PanelGrid,
+        *,
+        spacing_m: float,
+        view_mode: str,
+    ) -> tuple[dict[tuple[int, int], tuple[float, float]], float, float]:
+        if str(view_mode) != "Sheet":
+            pw = grid.panel_size_gross_m.width_m
+            ph = grid.panel_size_gross_m.height_m
+            offsets = {
+                (int(panel.row), int(panel.col)): (
+                    int(panel.col) * (pw + spacing_m),
+                    int(panel.row) * (ph + spacing_m),
+                )
+                for panel in panels
+            }
+            layout_w_m = max(0.0, (grid.cols * pw) + max(0, grid.cols - 1) * spacing_m)
+            layout_h_m = max(0.0, (grid.rows * ph) + max(0, grid.rows - 1) * spacing_m)
+            return offsets, layout_w_m, layout_h_m
+
+        cols = sorted({int(panel.col) for panel in panels})
+        rows = sorted({int(panel.row) for panel in panels})
+        col_widths = {
+            col: max(
+                (max(0.0, float(panel.net_rect.w_m)) for panel in panels if int(panel.col) == col),
+                default=0.0,
+            )
+            for col in cols
+        }
+        row_heights = {
+            row: max(
+                (max(0.0, float(panel.net_rect.h_m)) for panel in panels if int(panel.row) == row),
+                default=0.0,
+            )
+            for row in rows
+        }
+
+        col_origins: dict[int, float] = {}
+        row_origins: dict[int, float] = {}
+        x_acc = 0.0
+        for col in cols:
+            col_origins[col] = x_acc
+            x_acc += col_widths[col]
+        y_acc = 0.0
+        for row in rows:
+            row_origins[row] = y_acc
+            y_acc += row_heights[row]
+
+        offsets = {
+            (int(panel.row), int(panel.col)): (
+                float(col_origins.get(int(panel.col), 0.0)),
+                float(row_origins.get(int(panel.row), 0.0)),
+            )
+            for panel in panels
+        }
+        return offsets, float(x_acc), float(y_acc)
+
     def _capture_preview_view_state(self) -> tuple[QtGui.QTransform, QtCore.QPointF] | None:
         view = getattr(self, "preview_view", None)
         scene = getattr(self, "preview_scene", None)
@@ -105,9 +164,7 @@ class PreviewRenderMixin:
         self,
         panels,
         *,
-        pw,
-        ph,
-        spacing_m,
+        panel_offsets_m,
         layout_w_m,
         layout_h_m,
         render_mode,
@@ -137,8 +194,10 @@ class PreviewRenderMixin:
 
         try:
             for panel in panels:
-                x_offset_m = panel.col * (pw + spacing_m)
-                y_offset_m = panel.row * (ph + spacing_m)
+                x_offset_m, y_offset_m = panel_offsets_m.get(
+                    (int(panel.row), int(panel.col)),
+                    (0.0, 0.0),
+                )
                 for shape in panel.shapes:
                     cx_m = x_offset_m + (shape.x_m - panel.gross_rect.x_m)
                     cy_m = y_offset_m + (shape.y_m - panel.gross_rect.y_m)
@@ -225,10 +284,12 @@ class PreviewRenderMixin:
         previous_view_state = self._capture_preview_view_state() if had_existing_items else None
         self.preview_scene.clear()
 
-        pw = grid.panel_size_gross_m.width_m
-        ph = grid.panel_size_gross_m.height_m
         m_to_px = self.PREVIEW_SCALE
-        spacing_m = 0.0 if cfg_data["view_mode"] == "Facade" else float(cfg_data["spacing_m"])
+        # Preview both facade and sheet as contiguous layouts. In sheet view we
+        # intentionally suppress the mounted/panelized spacing so the user sees
+        # the final blank as one continuous piece.
+        spacing_m = 0.0
+        view_mode = str(cfg_data.get("view_mode", getattr(self, "view_mode", "")))
         render_mode = str(cfg_data["render_mode"])
 
         palette = self._build_palette_40(40)
@@ -243,14 +304,16 @@ class PreviewRenderMixin:
         total_holes = sum(len(panel.shapes) for panel in panels)
         dense_render = total_holes >= RASTER_FALLBACK_HOLE_THRESHOLD
 
-        layout_w_m = max(0.0, (grid.cols * pw) + max(0, grid.cols - 1) * spacing_m)
-        layout_h_m = max(0.0, (grid.rows * ph) + max(0, grid.rows - 1) * spacing_m)
+        panel_offsets_m, layout_w_m, layout_h_m = self._compute_preview_layout_offsets(
+            panels,
+            grid,
+            spacing_m=spacing_m,
+            view_mode=view_mode,
+        )
         if dense_render:
             self._draw_dense_hole_overlay(
                 panels,
-                pw=pw,
-                ph=ph,
-                spacing_m=spacing_m,
+                panel_offsets_m=panel_offsets_m,
                 layout_w_m=layout_w_m,
                 layout_h_m=layout_h_m,
                 render_mode=render_mode,
@@ -263,8 +326,10 @@ class PreviewRenderMixin:
             )
 
         for panel in panels:
-            x_offset_m = panel.col * (pw + spacing_m)
-            y_offset_m = panel.row * (ph + spacing_m)
+            x_offset_m, y_offset_m = panel_offsets_m.get(
+                (int(panel.row), int(panel.col)),
+                (0.0, 0.0),
+            )
             self._draw_panel_preview(
                 panel,
                 x_offset_m,
@@ -282,7 +347,11 @@ class PreviewRenderMixin:
 
         outline_pen = QtGui.QPen(QtGui.QColor("#6B7280"))
         outline_pen.setWidthF(1.5)
-        outline_pen.setStyle(QtCore.Qt.PenStyle.DashLine)
+        outline_pen.setStyle(
+            QtCore.Qt.PenStyle.SolidLine
+            if view_mode == "Sheet"
+            else QtCore.Qt.PenStyle.DashLine
+        )
         self.preview_scene.addRect(
             0.0,
             0.0,
