@@ -238,6 +238,13 @@ def generate_panels_rects(
     facade_h_m: float,
     flange: Flange,
 ) -> List[PanelData]:
+    """
+    Build panel rectangles from the facade footprint.
+
+    The grid size is the exact facade division size. The net rectangle is the
+    exact facade-facing panel area, while the gross rectangle expands outward by
+    the flange on each side.
+    """
     panels: List[PanelData] = []
 
     pw = grid.panel_size_gross_m.width_m
@@ -245,15 +252,17 @@ def generate_panels_rects(
 
     for r in range(grid.rows):
         for c in range(grid.cols):
-            gross_x = c * pw
-            gross_y = r * ph
-            gross_rect = RectM(gross_x, gross_y, pw, ph)
-
-            net_x = gross_x + flange.left_m
-            net_y = gross_y + flange.top_m
-            net_w = max(0.0, pw - flange.left_m - flange.right_m)
-            net_h = max(0.0, ph - flange.top_m - flange.bottom_m)
+            net_x = c * pw
+            net_y = r * ph
+            net_w = pw
+            net_h = ph
             net_rect = RectM(net_x, net_y, net_w, net_h)
+
+            gross_x = net_x - flange.left_m
+            gross_y = net_y - flange.top_m
+            gross_w = max(0.0, net_w + flange.left_m + flange.right_m)
+            gross_h = max(0.0, net_h + flange.top_m + flange.bottom_m)
+            gross_rect = RectM(gross_x, gross_y, gross_w, gross_h)
 
             panels.append(
                 PanelData(

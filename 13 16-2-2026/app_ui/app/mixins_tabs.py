@@ -779,6 +779,7 @@ class TabsMixin:
         self.on_mount_v_feature_changed(self.mount_v_feature_combo.currentIndex())
         self.on_mount_h_feature_changed(self.mount_h_feature_combo.currentIndex())
         self.on_mounting_enabled_changed(self.mount_enable_checkbox.isChecked())
+        self._wire_mounting_focus_controls()
         self._refresh_all_mount_validation_states()
 
     def _build_tab_output(self):

@@ -5,6 +5,10 @@ import math
 from PySide6 import QtCore, QtGui
 
 
+MOUNT_MEASURE_GREEN = "#18A058"
+MOUNT_MEASURE_YELLOW = "#D9A300"
+
+
 def _regular_polygon_points(cx: float, cy: float, radius: float, sides: int, rotation_rad: float = 0.0):
     points = []
     for i in range(max(3, int(sides))):
@@ -50,7 +54,169 @@ def draw_shape_item(scene, st: str, cx: float, cy: float, half: float, pen: QtGu
         scene.addEllipse(cx - half, cy - half, 2 * half, 2 * half, pen, brush)
 
 
-def draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_to_px):
+def _add_measure_text(scene, text: str, x: float, y: float, color: QtGui.QColor, *, rotate: bool = False):
+    item = scene.addText(text)
+    font = item.font()
+    font.setPointSize(8)
+    font.setBold(True)
+    item.setFont(font)
+    item.setDefaultTextColor(color)
+    br = item.boundingRect()
+    item.setTransformOriginPoint(br.center())
+    if rotate:
+        item.setRotation(-90)
+    item.setPos(x - br.width() * 0.5, y - br.height() * 0.5)
+    item.setZValue(50.0)
+    return item
+
+
+def _dimension_pen(color: str) -> QtGui.QPen:
+    pen = QtGui.QPen(QtGui.QColor(color))
+    pen.setWidthF(2.0)
+    pen.setCapStyle(QtCore.Qt.PenCapStyle.RoundCap)
+    return pen
+
+
+def _draw_arrow_line(scene, p1: QtCore.QPointF, p2: QtCore.QPointF, color: str, label: str, *, label_offset: QtCore.QPointF, vertical_label: bool = False):
+    qcolor = QtGui.QColor(color)
+    pen = _dimension_pen(color)
+    line = scene.addLine(QtCore.QLineF(p1, p2), pen)
+    line.setZValue(49.0)
+
+    dx = p2.x() - p1.x()
+    dy = p2.y() - p1.y()
+    length = max(1e-9, math.hypot(dx, dy))
+    ux = dx / length
+    uy = dy / length
+    px = -uy
+    py = ux
+    arrow = max(5.0, min(13.0, length * 0.22))
+
+    for tip, direction in ((p1, 1.0), (p2, -1.0)):
+        base = QtCore.QPointF(tip.x() + direction * ux * arrow, tip.y() + direction * uy * arrow)
+        a = QtCore.QPointF(base.x() + px * arrow * 0.45, base.y() + py * arrow * 0.45)
+        b = QtCore.QPointF(base.x() - px * arrow * 0.45, base.y() - py * arrow * 0.45)
+        head = scene.addPolygon(QtGui.QPolygonF([tip, a, b]), pen, QtGui.QBrush(qcolor))
+        head.setZValue(50.0)
+
+    midpoint = QtCore.QPointF((p1.x() + p2.x()) * 0.5, (p1.y() + p2.y()) * 0.5)
+    _add_measure_text(
+        scene,
+        label,
+        midpoint.x() + label_offset.x(),
+        midpoint.y() + label_offset.y(),
+        qcolor,
+        rotate=vertical_label,
+    )
+
+
+def _fmt_mm(value_m: float) -> str:
+    value = float(value_m) * 1000.0
+    text = f"{value:.1f}".rstrip("0").rstrip(".")
+    return f"{text} mm"
+
+
+def _draw_mount_measurement(scene, feature, cx: float, cy: float, m_to_px: float, measurement_key: str | None) -> None:
+    key = str(measurement_key or "")
+    side = feature.side
+    is_horizontal_edge = side in ("top", "bottom")
+
+    if feature.feature_type == "hole" and key == "hole_diameter":
+        r = feature.diameter_m * 0.5 * m_to_px
+        inner_r = max(1.0, r * 0.68)
+        pen = _dimension_pen(MOUNT_MEASURE_GREEN)
+        item = scene.addEllipse(cx - inner_r, cy - inner_r, inner_r * 2.0, inner_r * 2.0, pen)
+        item.setZValue(48.0)
+        return
+
+    if feature.feature_type == "slot":
+        long_px = feature.slot_l_m * m_to_px
+        short_px = feature.slot_w_m * m_to_px
+        if is_horizontal_edge:
+            w_px, h_px = long_px, short_px
+        else:
+            w_px, h_px = short_px, long_px
+        gap = max(8.0, min(18.0, max(w_px, h_px) * 0.25))
+        if key == "slot_width":
+            if is_horizontal_edge:
+                p1 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy - h_px * 0.5)
+                p2 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy + h_px * 0.5)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.slot_w_m), label_offset=QtCore.QPointF(14, 0), vertical_label=True)
+            else:
+                p1 = QtCore.QPointF(cx - w_px * 0.5, cy - h_px * 0.5 - gap)
+                p2 = QtCore.QPointF(cx + w_px * 0.5, cy - h_px * 0.5 - gap)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.slot_w_m), label_offset=QtCore.QPointF(0, -12))
+        elif key == "slot_length":
+            if is_horizontal_edge:
+                p1 = QtCore.QPointF(cx - w_px * 0.5, cy - h_px * 0.5 - gap)
+                p2 = QtCore.QPointF(cx + w_px * 0.5, cy - h_px * 0.5 - gap)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.slot_l_m), label_offset=QtCore.QPointF(0, -12))
+            else:
+                p1 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy - h_px * 0.5)
+                p2 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy + h_px * 0.5)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.slot_l_m), label_offset=QtCore.QPointF(14, 0), vertical_label=True)
+        return
+
+    if feature.feature_type == "tab":
+        if is_horizontal_edge:
+            w_px = feature.tab_w_m * m_to_px
+            h_px = feature.tab_h_m * m_to_px
+        else:
+            w_px = feature.tab_h_m * m_to_px
+            h_px = feature.tab_w_m * m_to_px
+        gap = max(8.0, min(18.0, max(w_px, h_px) * 0.25))
+        if key == "tab_width":
+            p1 = QtCore.QPointF(cx - w_px * 0.5, cy - h_px * 0.5 - gap)
+            p2 = QtCore.QPointF(cx + w_px * 0.5, cy - h_px * 0.5 - gap)
+            _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.tab_w_m), label_offset=QtCore.QPointF(0, -12))
+        elif key == "tab_length":
+            p1 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy - h_px * 0.5)
+            p2 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy + h_px * 0.5)
+            _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.tab_h_m), label_offset=QtCore.QPointF(14, 0), vertical_label=True)
+        elif key == "tab_inset":
+            p1 = QtCore.QPointF(cx - w_px * 0.5, cy)
+            p2 = QtCore.QPointF(cx + w_px * 0.5, cy)
+            _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.tab_inset_m), label_offset=QtCore.QPointF(0, -12))
+        return
+
+    if feature.feature_type == "l_slot":
+        if is_horizontal_edge:
+            w_px = feature.l_length_m * m_to_px
+            h_px = feature.l_width_m * m_to_px
+        else:
+            w_px = feature.l_width_m * m_to_px
+            h_px = feature.l_length_m * m_to_px
+        gap = max(8.0, min(18.0, max(w_px, h_px) * 0.25))
+        if key == "l_slot_width":
+            if is_horizontal_edge:
+                p1 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy - h_px * 0.5)
+                p2 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy + h_px * 0.5)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.l_width_m), label_offset=QtCore.QPointF(14, 0), vertical_label=True)
+            else:
+                p1 = QtCore.QPointF(cx - w_px * 0.5, cy + h_px * 0.5 + gap)
+                p2 = QtCore.QPointF(cx + w_px * 0.5, cy + h_px * 0.5 + gap)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.l_width_m), label_offset=QtCore.QPointF(0, 12))
+        elif key == "l_slot_length":
+            if is_horizontal_edge:
+                p1 = QtCore.QPointF(cx - w_px * 0.5, cy + h_px * 0.5 + gap)
+                p2 = QtCore.QPointF(cx + w_px * 0.5, cy + h_px * 0.5 + gap)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.l_length_m), label_offset=QtCore.QPointF(0, 12))
+            else:
+                p1 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy - h_px * 0.5)
+                p2 = QtCore.QPointF(cx + w_px * 0.5 + gap, cy + h_px * 0.5)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_GREEN, _fmt_mm(feature.l_length_m), label_offset=QtCore.QPointF(14, 0), vertical_label=True)
+        elif key == "l_slot_track":
+            if is_horizontal_edge:
+                p1 = QtCore.QPointF(cx - w_px * 0.5, cy)
+                p2 = QtCore.QPointF(cx + w_px * 0.5, cy)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_YELLOW, _fmt_mm(feature.l_track_m), label_offset=QtCore.QPointF(0, -12))
+            else:
+                p1 = QtCore.QPointF(cx, cy - h_px * 0.5)
+                p2 = QtCore.QPointF(cx, cy + h_px * 0.5)
+                _draw_arrow_line(scene, p1, p2, MOUNT_MEASURE_YELLOW, _fmt_mm(feature.l_track_m), label_offset=QtCore.QPointF(14, 0), vertical_label=True)
+
+
+def draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_to_px, measurement_key: str | None = None):
     cx_m = x_offset_m + (feature.cx_m - panel.gross_rect.x_m)
     cy_m = y_offset_m + (feature.cy_m - panel.gross_rect.y_m)
     cx = cx_m * m_to_px
@@ -63,6 +229,7 @@ def draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_
     if feature.feature_type == "hole":
         r = feature.diameter_m * 0.5 * m_to_px
         scene.addEllipse(cx - r, cy - r, 2 * r, 2 * r, pen, brush)
+        _draw_mount_measurement(scene, feature, cx, cy, m_to_px, measurement_key)
         return
 
     if feature.feature_type == "slot":
@@ -79,6 +246,7 @@ def draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_
         path = QtGui.QPainterPath()
         path.addRoundedRect(rect, rx, rx)
         scene.addPath(path, pen, brush)
+        _draw_mount_measurement(scene, feature, cx, cy, m_to_px, measurement_key)
         return
 
     if feature.feature_type == "l_slot":
@@ -138,6 +306,7 @@ def draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_
 
         fill_brush = QtGui.QBrush(QtGui.QColor(194, 91, 0, 70))
         scene.addPolygon(QtGui.QPolygonF(pts), pen, fill_brush)
+        _draw_mount_measurement(scene, feature, cx, cy, m_to_px, measurement_key)
         return
 
     if feature.side in ("top", "bottom"):
@@ -149,4 +318,5 @@ def draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_
 
     fill_brush = QtGui.QBrush(QtGui.QColor(250, 165, 80, 70))
     scene.addRect(cx - w_px * 0.5, cy - h_px * 0.5, w_px, h_px, pen, fill_brush)
+    _draw_mount_measurement(scene, feature, cx, cy, m_to_px, measurement_key)
 

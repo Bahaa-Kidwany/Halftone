@@ -28,8 +28,8 @@ class PreviewRenderMixin:
         view_mode: str,
     ) -> tuple[dict[tuple[int, int], tuple[float, float]], float, float]:
         if str(view_mode) != "Sheet":
-            pw = grid.panel_size_gross_m.width_m
-            ph = grid.panel_size_gross_m.height_m
+            pw = panels[0].gross_rect.w_m if panels else grid.panel_size_gross_m.width_m
+            ph = panels[0].gross_rect.h_m if panels else grid.panel_size_gross_m.height_m
             offsets = {
                 (int(panel.row), int(panel.col)): (
                     int(panel.col) * (pw + spacing_m),
@@ -45,14 +45,14 @@ class PreviewRenderMixin:
         rows = sorted({int(panel.row) for panel in panels})
         col_widths = {
             col: max(
-                (max(0.0, float(panel.net_rect.w_m)) for panel in panels if int(panel.col) == col),
+                (max(0.0, float(panel.gross_rect.w_m)) for panel in panels if int(panel.col) == col),
                 default=0.0,
             )
             for col in cols
         }
         row_heights = {
             row: max(
-                (max(0.0, float(panel.net_rect.h_m)) for panel in panels if int(panel.row) == row),
+                (max(0.0, float(panel.gross_rect.h_m)) for panel in panels if int(panel.row) == row),
                 default=0.0,
             )
             for row in rows
@@ -140,6 +140,8 @@ class PreviewRenderMixin:
         bin_counts,
         discrete_counts,
         draw_shapes=True,
+        mount_measurement_feature=None,
+        mount_measurement_key: str | None = None,
     ):
         draw_panel(
             self.preview_scene,
@@ -158,7 +160,116 @@ class PreviewRenderMixin:
             size_mode_name=SIZE_VIEW_MODE,
             size_to_bin_color_fn=self._size_to_bin_color,
             draw_shapes=draw_shapes,
+            mount_measurement_feature=mount_measurement_feature,
+            mount_measurement_key=mount_measurement_key,
         )
+
+    def _mount_feature_scene_rect(self, panel, feature, x_offset_m: float, y_offset_m: float, m_to_px: float) -> QtCore.QRectF:
+        cx_m = x_offset_m + (feature.cx_m - panel.gross_rect.x_m)
+        cy_m = y_offset_m + (feature.cy_m - panel.gross_rect.y_m)
+        if feature.feature_type == "hole":
+            w_m = h_m = max(1e-6, feature.diameter_m)
+        elif feature.feature_type == "slot":
+            if feature.side in ("top", "bottom"):
+                w_m = feature.slot_l_m
+                h_m = feature.slot_w_m
+            else:
+                w_m = feature.slot_w_m
+                h_m = feature.slot_l_m
+        elif feature.feature_type == "l_slot":
+            if feature.side in ("top", "bottom"):
+                w_m = feature.l_length_m
+                h_m = feature.l_width_m
+            else:
+                w_m = feature.l_width_m
+                h_m = feature.l_length_m
+        else:
+            if feature.side in ("top", "bottom"):
+                w_m = feature.tab_w_m
+                h_m = feature.tab_h_m
+            else:
+                w_m = feature.tab_h_m
+                h_m = feature.tab_w_m
+        w_px = max(8.0, w_m * m_to_px)
+        h_px = max(8.0, h_m * m_to_px)
+        return QtCore.QRectF(
+            (cx_m * m_to_px) - (w_px * 0.5),
+            (cy_m * m_to_px) - (h_px * 0.5),
+            w_px,
+            h_px,
+        )
+
+    def _mounting_focus_feature_type(self, measurement_key: str | None) -> str | None:
+        key = str(measurement_key or "")
+        if key.startswith("hole_"):
+            return "hole"
+        if key.startswith("slot_"):
+            return "slot"
+        if key.startswith("tab_"):
+            return "tab"
+        if key.startswith("l_slot_"):
+            return "l_slot"
+        return None
+
+    def _find_mounting_focus_target(
+        self,
+        panels: list,
+        *,
+        panel_offsets_m: dict[tuple[int, int], tuple[float, float]],
+        layout_w_m: float,
+        layout_h_m: float,
+        m_to_px: float,
+    ):
+        request = getattr(self, "_mounting_focus_request", None)
+        if not request:
+            return None, None, QtCore.QRectF()
+        axis = str(request.get("axis", "any"))
+        measurement_key = request.get("measurement")
+        wanted_type = self._mounting_focus_feature_type(measurement_key)
+        center_x = layout_w_m * m_to_px * 0.5
+        center_y = layout_h_m * m_to_px * 0.5
+        side_sets = {
+            "v": {"left", "right"},
+            "h": {"top", "bottom"},
+            "any": {"left", "right", "top", "bottom"},
+        }
+        allowed_sides = side_sets.get(axis, side_sets["any"])
+
+        best = None
+        for panel in panels:
+            x_offset_m, y_offset_m = panel_offsets_m.get(
+                (int(panel.row), int(panel.col)),
+                (0.0, 0.0),
+            )
+            for feature in panel.mount_features:
+                if feature.side not in allowed_sides:
+                    continue
+                if wanted_type is not None and feature.feature_type != wanted_type:
+                    continue
+                rect = self._mount_feature_scene_rect(panel, feature, x_offset_m, y_offset_m, m_to_px)
+                feature_center = rect.center()
+                dist2 = (feature_center.x() - center_x) ** 2 + (feature_center.y() - center_y) ** 2
+                candidate = (dist2, panel, feature, rect)
+                if best is None or candidate[0] < best[0]:
+                    best = candidate
+
+        if best is not None:
+            return best[1], best[2], best[3]
+        return None, None, QtCore.QRectF()
+
+    def _focus_preview_on_mount_rect(self, rect: QtCore.QRectF) -> bool:
+        if rect.isNull():
+            return False
+        view = getattr(self, "preview_view", None)
+        if view is None:
+            return False
+        pad = max(90.0, max(rect.width(), rect.height()) * 5.0)
+        target = rect.adjusted(-pad, -pad, pad, pad)
+        self.preview_scene.setSceneRect(self.preview_scene.itemsBoundingRect().adjusted(-20, -20, 20, 20))
+        view.fitInView(target, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+        view.centerOn(rect.center())
+        self._on_preview_zoom_changed(float(view.transform().m11()))
+        return True
 
     def _draw_dense_hole_overlay(
         self,
@@ -310,6 +421,15 @@ class PreviewRenderMixin:
             spacing_m=spacing_m,
             view_mode=view_mode,
         )
+        focus_panel, focus_feature, focus_rect = self._find_mounting_focus_target(
+            panels,
+            panel_offsets_m=panel_offsets_m,
+            layout_w_m=layout_w_m,
+            layout_h_m=layout_h_m,
+            m_to_px=m_to_px,
+        )
+        focus_request = getattr(self, "_mounting_focus_request", None) or {}
+        active_measurement_key = focus_request.get("measurement") if focus_feature is not None else None
         if dense_render:
             self._draw_dense_hole_overlay(
                 panels,
@@ -343,6 +463,8 @@ class PreviewRenderMixin:
                 bin_counts,
                 discrete_counts,
                 draw_shapes=not dense_render,
+                mount_measurement_feature=focus_feature if panel is focus_panel else None,
+                mount_measurement_key=active_measurement_key,
             )
 
         outline_pen = QtGui.QPen(QtGui.QColor("#6B7280"))
@@ -380,9 +502,13 @@ class PreviewRenderMixin:
 
         self.status_selection.setText(f"Holes: {total_holes}")
         restored = False
-        if had_existing_items:
+        did_mount_focus = False
+        if focus_feature is not None:
+            did_mount_focus = self._focus_preview_on_mount_rect(focus_rect)
+            self._mounting_focus_request = None
+        if had_existing_items and not did_mount_focus:
             restored = self._restore_preview_view_state(previous_view_state)
-        if getattr(self, "_preview_auto_fit_enabled", True) and not had_existing_items:
+        if getattr(self, "_preview_auto_fit_enabled", True) and not had_existing_items and not did_mount_focus:
             self.fit_preview()
         elif restored:
             self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))

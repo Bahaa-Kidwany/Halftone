@@ -81,6 +81,7 @@ class ShellMixin:
         self._last_preview_cfg_signature: str | None = None
         self._last_preview_panels = None
         self._last_preview_grid = None
+        self._mounting_focus_request = None
         self._preview_facade_image_cache_key = None
         self._preview_facade_image_cache_image = None
         self._preview_facade_image_cache_info = None
@@ -695,14 +696,23 @@ class ShellMixin:
         item = QtWidgets.QListWidgetItem(self._nav_icon(key), title)
         item.setToolTip(title)
         item.setData(QtCore.Qt.ItemDataRole.UserRole, stack.count() - 1)
+        item.setData(QtCore.Qt.ItemDataRole.UserRole + 1, key)
         nav.addItem(item)
         if nav.count() == 1:
             nav.setCurrentRow(0)
         if not getattr(self, handler_name, False):
             nav.currentItemChanged.connect(
-                lambda cur, _prev, s=stack: s.setCurrentIndex(int(cur.data(QtCore.Qt.ItemDataRole.UserRole))) if cur else None
+                lambda cur, _prev, s=stack: self._on_settings_nav_changed(cur, s)
             )
             setattr(self, handler_name, True)
+
+    def _on_settings_nav_changed(self, current: QtWidgets.QListWidgetItem | None, stack: QtWidgets.QStackedWidget) -> None:
+        if current is None:
+            return
+        stack.setCurrentIndex(int(current.data(QtCore.Qt.ItemDataRole.UserRole)))
+        key = str(current.data(QtCore.Qt.ItemDataRole.UserRole + 1) or "")
+        if key == "mounting" and hasattr(self, "_set_mounting_focus_request"):
+            self._set_mounting_focus_request("any", None, refresh_preview=True)
 
     def _begin_busy_task(
         self,

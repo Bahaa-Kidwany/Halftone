@@ -25,6 +25,8 @@ def draw_panel(
     size_mode_name: str,
     size_to_bin_color_fn,
     draw_shapes: bool = True,
+    mount_measurement_feature=None,
+    mount_measurement_key: str | None = None,
 ):
     if view_mode != "Sheet":
         outer_pts = panel_outer_relief_profile_local(panel)
@@ -84,7 +86,16 @@ def draw_panel(
         draw_shape_item(scene, st, cx, cy, half, pen, brush)
 
     for feature in panel.mount_features:
-        draw_mount_feature_preview(scene, panel, feature, x_offset_m, y_offset_m, m_to_px)
+        measurement_key = mount_measurement_key if feature is mount_measurement_feature else None
+        draw_mount_feature_preview(
+            scene,
+            panel,
+            feature,
+            x_offset_m,
+            y_offset_m,
+            m_to_px,
+            measurement_key,
+        )
 
     if panel.mount_mark is not None:
         mx_m = x_offset_m + (panel.mount_mark.x_m - panel.gross_rect.x_m)

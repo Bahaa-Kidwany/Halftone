@@ -16,6 +16,141 @@ _H_KEY_ORDER = ["none", "hole", "slot", "tab", "l_slot"]
 
 
 class MountingMixin:
+    def _set_mounting_focus_request(
+        self,
+        axis: str = "any",
+        measurement: str | None = None,
+        *,
+        refresh_preview: bool = True,
+    ) -> None:
+        if hasattr(self, "mount_enable_checkbox") and not self.mount_enable_checkbox.isChecked():
+            return
+        self._mounting_focus_request = {
+            "axis": str(axis or "any"),
+            "measurement": measurement,
+        }
+        if refresh_preview and hasattr(self, "_request_live_preview_update"):
+            self._request_live_preview_update()
+
+    def _focus_mounting_widget(self, widget: QtWidgets.QWidget) -> None:
+        meta = getattr(self, "_mounting_focus_widget_meta", {}).get(widget)
+        if not meta:
+            return
+        self._set_mounting_focus_request(
+            meta.get("axis", "any"),
+            meta.get("measurement"),
+            refresh_preview=True,
+        )
+
+    def eventFilter(self, watched, event):
+        if hasattr(self, "_mounting_focus_widget_meta") and watched in self._mounting_focus_widget_meta:
+            if event.type() in (
+                QtCore.QEvent.Type.FocusIn,
+                QtCore.QEvent.Type.MouseButtonPress,
+            ):
+                self._focus_mounting_widget(watched)
+        try:
+            return super().eventFilter(watched, event)
+        except AttributeError:
+            return False
+
+    def _register_mounting_focus_widget(
+        self,
+        widget: QtWidgets.QWidget | None,
+        *,
+        axis: str,
+        measurement: str | None = None,
+    ) -> None:
+        if widget is None:
+            return
+        if not hasattr(self, "_mounting_focus_widget_meta"):
+            self._mounting_focus_widget_meta = {}
+        self._mounting_focus_widget_meta[widget] = {
+            "axis": axis,
+            "measurement": measurement,
+        }
+        widget.installEventFilter(self)
+        if isinstance(widget, QtWidgets.QLineEdit):
+            widget.textEdited.connect(
+                lambda _text="", w=widget: self._focus_mounting_widget(w)
+            )
+        elif isinstance(widget, QtWidgets.QComboBox):
+            widget.currentIndexChanged.connect(
+                lambda _index=0, w=widget: self._focus_mounting_widget(w)
+            )
+        elif isinstance(widget, QtWidgets.QAbstractButton):
+            widget.toggled.connect(
+                lambda _checked=False, w=widget: self._focus_mounting_widget(w)
+            )
+
+    def _wire_mounting_focus_controls(self) -> None:
+        for widget in (
+            getattr(self, "mount_v_feature_combo", None),
+            getattr(self, "mount_v_mode_combo", None),
+            getattr(self, "mount_v_pitch_edit", None),
+            getattr(self, "mount_v_count_edit", None),
+        ):
+            self._register_mounting_focus_widget(widget, axis="v")
+
+        v_pages = getattr(self, "mount_v_feature_pages", {})
+        for key, measurement in (
+            ("hole_diameter_edit", "hole_diameter"),
+            ("slot_width_edit", "slot_width"),
+            ("slot_length_edit", "slot_length"),
+            ("tab_width_edit", "tab_width"),
+            ("tab_height_edit", "tab_length"),
+            ("tab_inset_edit", "tab_inset"),
+            ("l_slot_width_edit", "l_slot_width"),
+            ("l_slot_length_edit", "l_slot_length"),
+            ("l_slot_track_edit", "l_slot_track"),
+        ):
+            for page in v_pages.values():
+                self._register_mounting_focus_widget(page.get(key), axis="v", measurement=measurement)
+
+        for widget in (
+            getattr(self, "mount_h_feature_combo", None),
+            getattr(self, "mount_h_mode_combo", None),
+            getattr(self, "mount_h_pitch_edit", None),
+            getattr(self, "mount_h_count_edit", None),
+        ):
+            self._register_mounting_focus_widget(widget, axis="h")
+
+        h_pages = getattr(self, "mount_h_feature_pages", {})
+        for key, measurement in (
+            ("hole_diameter_edit", "hole_diameter"),
+            ("slot_width_edit", "slot_width"),
+            ("slot_length_edit", "slot_length"),
+            ("tab_width_edit", "tab_width"),
+            ("tab_height_edit", "tab_length"),
+            ("tab_inset_edit", "tab_inset"),
+            ("l_slot_width_edit", "l_slot_width"),
+            ("l_slot_length_edit", "l_slot_length"),
+            ("l_slot_track_edit", "l_slot_track"),
+        ):
+            for page in h_pages.values():
+                self._register_mounting_focus_widget(page.get(key), axis="h", measurement=measurement)
+
+        for widget in (
+            getattr(self, "mount_reference_combo", None),
+            getattr(self, "mount_side_left", None),
+            getattr(self, "mount_side_right", None),
+            getattr(self, "mount_side_top", None),
+            getattr(self, "mount_side_bottom", None),
+            getattr(self, "mount_corner_keepout_edit", None),
+            getattr(self, "mount_edge_offset_auto_checkbox", None),
+            getattr(self, "mount_edge_offset_edit", None),
+            getattr(self, "mount_export_mount_checkbox", None),
+            getattr(self, "mount_export_mark_checkbox", None),
+            getattr(self, "mount_numbering_checkbox", None),
+            getattr(self, "mount_numbering_corner_combo", None),
+            getattr(self, "mount_numbering_text_size_edit", None),
+            getattr(self, "ec_top_edit", None),
+            getattr(self, "ec_bottom_edit", None),
+            getattr(self, "ec_left_edit", None),
+            getattr(self, "ec_right_edit", None),
+        ):
+            self._register_mounting_focus_widget(widget, axis="any")
+
     def _format_mounting_mm(self, value_mm: float) -> str:
         formatted = f"{float(value_mm):.3f}".rstrip("0").rstrip(".")
         return formatted or "0"

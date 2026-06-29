@@ -124,3 +124,34 @@ def test_existing_zoom_is_preserved_on_settings_refresh():
 
     assert harness.fit_calls == 1
     assert abs(harness.preview_view.transform().m11() - 2.0) < 1e-9
+
+
+def test_preview_offsets_use_gross_dimensions():
+    harness = _PreviewHarness()
+    p0 = PanelData(
+        row=0,
+        col=0,
+        gross_rect=RectM(-0.1, -0.1, 1.0, 1.0),
+        net_rect=RectM(0.0, 0.0, 0.8, 0.8),
+        shapes=[],
+        mount_features=[],
+    )
+    p1 = PanelData(
+        row=0,
+        col=1,
+        gross_rect=RectM(0.7, -0.1, 1.0, 1.0),
+        net_rect=RectM(0.8, 0.0, 0.8, 0.8),
+        shapes=[],
+        mount_features=[],
+    )
+    grid = PanelGrid(rows=1, cols=2, panel_size_gross_m=PanelSize(0.8, 0.8))
+    
+    offsets, w, h = harness._compute_preview_layout_offsets([p0, p1], grid, spacing_m=0.0, view_mode="Facade")
+    assert offsets[(0, 0)] == (0.0, 0.0)
+    assert offsets[(0, 1)] == (1.0, 0.0)
+    assert w == 2.0
+
+    offsets_sheet, w_sheet, h_sheet = harness._compute_preview_layout_offsets([p0, p1], grid, spacing_m=0.0, view_mode="Sheet")
+    assert offsets_sheet[(0, 0)] == (0.0, 0.0)
+    assert offsets_sheet[(0, 1)] == (1.0, 0.0)
+    assert w_sheet == 2.0

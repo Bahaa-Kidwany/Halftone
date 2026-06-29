@@ -16,10 +16,13 @@ import math
 import pytest
 
 from panels import (
+    Flange,
     MountFeature,
     MountingSpec,
     PanelData,
     RectM,
+    compute_panel_grid_symmetry,
+    generate_panels_rects,
     generate_mounting_features,
     _feature_bbox,
 )
@@ -298,3 +301,30 @@ class TestFeaturePlacement:
             assert y0 >= g.y_m - 1e-9, f"Feature {f} top edge outside gross"
             assert x1 <= g.x_m + g.w_m + 1e-9, f"Feature {f} right edge outside gross"
             assert y1 <= g.y_m + g.h_m + 1e-9, f"Feature {f} bottom edge outside gross"
+
+
+class TestPanelFootprintAndFlange:
+    def test_net_matches_facade_and_gross_expands_by_flange(self):
+        grid = compute_panel_grid_symmetry(10.0, 8.0, 5.0, 4.0)
+        panels = generate_panels_rects(
+            grid,
+            facade_w_m=10.0,
+            facade_h_m=8.0,
+            flange=Flange(left_m=0.05, right_m=0.05, top_m=0.05, bottom_m=0.05),
+        )
+
+        assert len(panels) == 4
+
+        first = panels[0]
+        assert abs(first.net_rect.x_m - 0.0) < 1e-9
+        assert abs(first.net_rect.y_m - 0.0) < 1e-9
+        assert abs(first.net_rect.w_m - 5.0) < 1e-9
+        assert abs(first.net_rect.h_m - 4.0) < 1e-9
+        assert abs(first.gross_rect.x_m - (-0.05)) < 1e-9
+        assert abs(first.gross_rect.y_m - (-0.05)) < 1e-9
+        assert abs(first.gross_rect.w_m - 5.1) < 1e-9
+        assert abs(first.gross_rect.h_m - 4.1) < 1e-9
+
+        second = panels[1]
+        assert abs(second.net_rect.x_m - 5.0) < 1e-9
+        assert abs(second.gross_rect.x_m - 4.95) < 1e-9
