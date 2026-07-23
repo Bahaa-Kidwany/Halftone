@@ -196,3 +196,29 @@ def test_panel_grid_scales_with_final_footprint(mock_app):
     assert grid.cols == 2
     assert grid.rows == 1
     assert len(panels) == 2
+
+
+def test_large_image_fitted_pixels_are_capped(tmp_path):
+    # Test that load_and_fit_image_to_facade downscales the image and caps fitted pixels
+    # when the facade footprint exceeds the pixel budget.
+    from image_processing import load_and_fit_image_to_facade
+    
+    src = tmp_path / "large_source.png"
+    # Create a source image of size 100x100. Every step has comments.
+    Image.new("L", (100, 100), 127).save(src)
+    
+    # Run with facade dimensions and high DPI so that expected fitted footprint is 200x200 = 40,000 pixels.
+    # Set max_pixels budget to 5000 pixels.
+    fitted_img, info = load_and_fit_image_to_facade(
+        str(src),
+        facade_w_m=0.2,
+        facade_h_m=0.2,
+        dpi=25400,  # Ensure it exceeds the budget of 5000
+        fit_mode="Stretch/Squeeze",
+        max_pixels=5000,
+    )
+    
+    # Assert that the image was capped and downscaled under 5000 pixels.
+    assert info.capped is True
+    assert info.fitted_pixels <= 5000
+    assert fitted_img.size == (info.fitted_width_px, info.fitted_height_px)

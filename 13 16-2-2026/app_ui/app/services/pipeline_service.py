@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import time
 from dataclasses import replace
@@ -131,7 +132,7 @@ def _preview_image_cache_key(cfg: PipelineConfig, preview_mode: bool) -> tuple[A
         float(cfg.offset_x_m),
         float(cfg.offset_y_m),
         str(cfg.image_fit_mode or ""),
-        int(DEFAULT_PREVIEW_MAX_PIXELS if preview_mode else 0),
+        int(DEFAULT_PREVIEW_MAX_PIXELS), # Always use consistent max pixel threshold
     )
 
 
@@ -141,12 +142,18 @@ def _load_facade_image_for_pipeline(
     *,
     preview_mode: bool,
 ) -> tuple[Image.Image, ImageFitInfo, GrayImageSampler, bool, float]:
+    """
+    Load facade image while ensuring the image pixels count is strictly capped
+    to prevent decompression bomb warnings/errors.
+    """
     started = time.perf_counter()
     cache_key = _preview_image_cache_key(cfg, preview_mode)
     cached_key = getattr(app, "_preview_facade_image_cache_key", None)
     cached_image = getattr(app, "_preview_facade_image_cache_image", None)
     cached_info = getattr(app, "_preview_facade_image_cache_info", None)
     cached_sampler = getattr(app, "_preview_facade_image_cache_sampler", None)
+    
+    # Return cache if available and matches configuration.
     if (
         app is not None
         and cached_key == cache_key
@@ -158,6 +165,8 @@ def _load_facade_image_for_pipeline(
 
     prepared_path = str(getattr(app, "_prepared_crop_image_cache_path", "") or "") if app is not None else ""
     prepared_gray = getattr(app, "_prepared_crop_image_cache_gray", None) if app is not None else None
+    
+    # If using prepared crop cache from the crop dialog, check if dimensions align (with capping).
     if (
         prepared_gray is not None
         and prepared_path
@@ -168,6 +177,16 @@ def _load_facade_image_for_pipeline(
     ):
         expected_w = meters_to_pixels(cfg.facade_w_m, cfg.dpi)
         expected_h = meters_to_pixels(cfg.facade_h_m, cfg.dpi)
+        
+        # Enforce pixel budget on expected dimensions to align cache check.
+        fitted_pixels = expected_w * expected_h
+        capped = False
+        if fitted_pixels > DEFAULT_PREVIEW_MAX_PIXELS:
+            scale = math.sqrt(DEFAULT_PREVIEW_MAX_PIXELS / fitted_pixels)
+            expected_w = max(1, int(round(expected_w * scale)))
+            expected_h = max(1, int(round(expected_h * scale)))
+            capped = True
+
         if prepared_gray.size == (expected_w, expected_h):
             image = prepared_gray
             info = ImageFitInfo(
@@ -175,8 +194,8 @@ def _load_facade_image_for_pipeline(
                 source_height_px=prepared_gray.height,
                 fitted_width_px=prepared_gray.width,
                 fitted_height_px=prepared_gray.height,
-                pixel_budget=(DEFAULT_PREVIEW_MAX_PIXELS if preview_mode else DEFAULT_PREVIEW_MAX_PIXELS),
-                capped=False,
+                pixel_budget=DEFAULT_PREVIEW_MAX_PIXELS,
+                capped=capped,
                 decompression_bomb_threshold_exceeded=False,
             )
             sampler = GrayImageSampler(image)
@@ -191,7 +210,8 @@ def _load_facade_image_for_pipeline(
             elapsed_ms = (time.perf_counter() - started) * 1000.0
             return image, info, sampler, False, elapsed_ms
 
-    max_pixels = DEFAULT_PREVIEW_MAX_PIXELS if preview_mode else None
+    # Always enforce the DEFAULT_PREVIEW_MAX_PIXELS budget limit.
+    max_pixels = DEFAULT_PREVIEW_MAX_PIXELS
     image, info = load_and_fit_image_to_facade(
         cfg.img_path,
         cfg.facade_w_m,

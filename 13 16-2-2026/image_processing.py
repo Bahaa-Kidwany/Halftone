@@ -1,12 +1,47 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import warnings
 
 from PIL import Image, ImageOps
 
 
+# Default maximum pixel limit for Pillow images to prevent decompression bomb warnings/errors.
+# It matches Pillow's default threshold of 89,478,485 pixels.
 DEFAULT_PREVIEW_MAX_PIXELS = int(Image.MAX_IMAGE_PIXELS or 89_478_485)
+
+
+def load_image_safely(image_path: str, max_pixels: int = 89_478_485) -> Image.Image:
+    """
+    Safely open and transpose an image.
+    If the image exceeds the decompression bomb warning limit (max_pixels),
+    we downscale it to be strictly within that limit to avoid crash or warnings,
+    while retaining the aspect ratio.
+    """
+    # Catch and ignore the DecompressionBombWarning during loading because we will actively
+    # measure and downscale the image ourselves if it is too large.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+        img = Image.open(image_path)
+    
+    # Handle EXIF orientation tags so that the image is rotated correctly.
+    img = ImageOps.exif_transpose(img)
+    
+    # Calculate the total pixels in the loaded image.
+    w, h = img.size
+    total_pixels = int(w) * int(h)
+    
+    # If the pixel count is larger than the maximum allowed, scale it down.
+    if total_pixels > max_pixels:
+        # Determine the scale factor to bring total pixels down to max_pixels.
+        scale = math.sqrt(max_pixels / total_pixels)
+        new_w = max(1, int(round(w * scale)))
+        new_h = max(1, int(round(h * scale)))
+        # Resize using Lanczos resampling for high quality.
+        img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+        
+    return img
 
 
 @dataclass(slots=True)
@@ -123,52 +158,75 @@ def load_and_fit_image_to_facade(
     if dpi <= 0:
         raise ValueError("DPI must be greater than 0.")
 
+    # Determine the pixel budget/threshold to use.
+    pixel_budget = max_pixels if max_pixels is not None else DEFAULT_PREVIEW_MAX_PIXELS
+
+    # Quickly read the original dimensions from metadata without loading full image pixels.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", Image.DecompressionBombWarning)
-        img = Image.open(image_path)
+        with Image.open(image_path) as orig_header:
+            orig_w, orig_h = orig_header.size
+            orig_pixels = orig_w * orig_h
 
-    img = ImageOps.exif_transpose(img)
+    # Check if the original image exceeded the decompression bomb threshold.
+    decompression_bomb_threshold_exceeded = orig_pixels > pixel_budget
+
+    # Safely load the image and downscale if it exceeds the pixel budget.
+    img = load_image_safely(image_path, max_pixels=pixel_budget)
     source_w_px, source_h_px = img.size
-    source_pixels = int(source_w_px) * int(source_h_px)
-    decompression_bomb_threshold_exceeded = bool(
-        getattr(Image, "MAX_IMAGE_PIXELS", None) is not None
-        and source_pixels > int(Image.MAX_IMAGE_PIXELS)
-    )
 
+    # Convert the loaded image to grayscale.
     img = img.convert("L")
 
+    # Compute target pixel footprint for the facade.
     facade_w_px = meters_to_pixels(facade_w_m, dpi)
     facade_h_px = meters_to_pixels(facade_h_m, dpi)
     if facade_w_px <= 0 or facade_h_px <= 0:
         raise ValueError("Facade pixel size is invalid. Check facade size and DPI.")
 
+    # Keep track of whether we had to cap the output pixel resolution.
+    capped = False
+    fitted_pixels = facade_w_px * facade_h_px
+
+    # If the target footprint is larger than the pixel budget, downscale it.
+    if fitted_pixels > pixel_budget:
+        scale = math.sqrt(pixel_budget / fitted_pixels)
+        facade_w_px = max(1, int(math.floor(facade_w_px * scale)))
+        facade_h_px = max(1, int(math.floor(facade_h_px * scale)))
+        capped = True
+
     mode = str(fit_mode or "Stretch/Squeeze").strip().lower()
     if mode in {"stretch", "stretch/squeeze", "squeeze", "stretch and squeeze"}:
-        fitted = img.resize((facade_w_px, facade_h_px), Image.LANCZOS)
+        # Directly resize the image to the target facade pixel footprint.
+        fitted = img.resize((facade_w_px, facade_h_px), Image.Resampling.LANCZOS)
     else:
         img_w_px, img_h_px = img.size
 
-        # COVER scale.
+        # Cover scale: preserve aspect ratio, scale to cover the footprint.
         scale = max(facade_w_px / img_w_px, facade_h_px / img_h_px)
 
         new_w = int(round(img_w_px * scale))
         new_h = int(round(img_h_px * scale))
-        img_scaled = img.resize((new_w, new_h), Image.LANCZOS)
+        img_scaled = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
 
         center_x_px = new_w // 2
         center_y_px = new_h // 2
-
         half_fw = facade_w_px // 2
         half_fh = facade_h_px // 2
 
-        offset_x_px = meters_to_pixels(offset_x_m, dpi)
-        offset_y_px = meters_to_pixels(offset_y_m, dpi)
+        # If the facade footprint has been capped/downscaled, scale the offsets proportionally.
+        original_facade_w_px = meters_to_pixels(facade_w_m, dpi)
+        effective_scale = facade_w_px / original_facade_w_px if original_facade_w_px > 0 else 1.0
+
+        offset_x_px = int(round(meters_to_pixels(offset_x_m, dpi) * effective_scale))
+        offset_y_px = int(round(meters_to_pixels(offset_y_m, dpi) * effective_scale))
 
         left = center_x_px - half_fw + offset_x_px
         top = center_y_px - half_fh + offset_y_px
         right = left + facade_w_px
         bottom = top + facade_h_px
 
+        # Clamp boundaries to keep crop window within the scaled image.
         if left < 0:
             left = 0
             right = facade_w_px
@@ -186,10 +244,11 @@ def load_and_fit_image_to_facade(
 
     fitted_w_px, fitted_h_px = fitted.size
     fitted_pixels = int(fitted_w_px) * int(fitted_h_px)
-    pixel_budget = max_pixels if max_pixels is not None else DEFAULT_PREVIEW_MAX_PIXELS
+
+    # Double check if decompression bomb warning is still flagged.
     decompression_bomb_threshold_exceeded = (
         decompression_bomb_threshold_exceeded
-        or fitted_pixels > int(DEFAULT_PREVIEW_MAX_PIXELS)
+        or fitted_pixels > int(pixel_budget)
     )
 
     info = ImageFitInfo(
@@ -198,7 +257,7 @@ def load_and_fit_image_to_facade(
         fitted_width_px=fitted_w_px,
         fitted_height_px=fitted_h_px,
         pixel_budget=pixel_budget,
-        capped=False,
+        capped=capped,
         decompression_bomb_threshold_exceeded=decompression_bomb_threshold_exceeded,
     )
     return fitted, info

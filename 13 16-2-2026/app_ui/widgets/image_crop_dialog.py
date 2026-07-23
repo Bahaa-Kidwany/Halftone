@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import os
 import tempfile
 import uuid
@@ -8,7 +9,8 @@ import uuid
 from PIL import Image, ImageOps
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from image_processing import compose_image_in_footprint, meters_to_pixels
+from image_processing import compose_image_in_footprint, meters_to_pixels, load_image_safely
+
 
 
 IMAGE_FILE_FILTER = "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"
@@ -193,13 +195,27 @@ def render_image_placement_image(
     dpi: float,
     source_image: Image.Image | None = None,
 ) -> Image.Image:
+    # Use load_image_safely to prevent decompression bomb warning/error on startup or import.
     image = (
         source_image
         if source_image is not None
-        else ImageOps.exif_transpose(Image.open(source_path)).convert("RGB")
+        else load_image_safely(source_path)
     )
+    
+    # Enforce the program-wide maximum pixel budget limit.
+    from image_processing import DEFAULT_PREVIEW_MAX_PIXELS
+    pixel_budget = DEFAULT_PREVIEW_MAX_PIXELS
+    
     footprint_w_px = max(1, meters_to_pixels(placement_state.footprint_width_m, dpi))
     footprint_h_px = max(1, meters_to_pixels(placement_state.footprint_height_m, dpi))
+    
+    fitted_pixels = footprint_w_px * footprint_h_px
+    # If the computed footprint size exceeds the pixel budget, scale it down to keep within limit.
+    if fitted_pixels > pixel_budget:
+        scale = math.sqrt(pixel_budget / fitted_pixels)
+        footprint_w_px = max(1, int(math.floor(footprint_w_px * scale)))
+        footprint_h_px = max(1, int(math.floor(footprint_h_px * scale)))
+        
     return compose_image_in_footprint(
         image,
         (footprint_w_px, footprint_h_px),
@@ -535,10 +551,25 @@ class ImageCropDialog(QtWidgets.QDialog, _FootprintSceneMixin):
         self.footprint_width_m = self._default_width_m
         self.footprint_height_m = self._default_height_m
 
-        self._image = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
+        # Enforce the program-wide maximum pixel budget limit.
+        from image_processing import DEFAULT_PREVIEW_MAX_PIXELS
+        pixel_budget = DEFAULT_PREVIEW_MAX_PIXELS
+        
+        # Load the image safely (automatically downscaling if the source itself is too large).
+        self._image = load_image_safely(image_path, max_pixels=pixel_budget)
         self._image_w, self._image_h = self._image.size
+        
+        # Compute the target footprint size in pixels.
         self._footprint_w_px = max(1, meters_to_pixels(self._default_width_m, self._dpi))
         self._footprint_h_px = max(1, meters_to_pixels(self._default_height_m, self._dpi))
+        
+        # If the target footprint size in pixels exceeds the budget, scale it down.
+        fitted_pixels = self._footprint_w_px * self._footprint_h_px
+        if fitted_pixels > pixel_budget:
+            scale = math.sqrt(pixel_budget / fitted_pixels)
+            self._footprint_w_px = max(1, int(math.floor(self._footprint_w_px * scale)))
+            self._footprint_h_px = max(1, int(math.floor(self._footprint_h_px * scale)))
+            
         self.footprint_rect = QtCore.QRectF(
             0.0,
             0.0,

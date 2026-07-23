@@ -14,10 +14,6 @@ from app_ui.app.render.panel_drawer import draw_panel
 from app_ui.constants import SIZE_VIEW_MODE
 
 
-RASTER_FALLBACK_HOLE_THRESHOLD = 120_000
-DENSE_PREVIEW_MAX_RASTER_DIM = 4096
-
-
 class PreviewRenderMixin:
     def _compute_preview_layout_offsets(
         self,
@@ -271,117 +267,6 @@ class PreviewRenderMixin:
         self._on_preview_zoom_changed(float(view.transform().m11()))
         return True
 
-    def _draw_dense_hole_overlay(
-        self,
-        panels,
-        *,
-        panel_offsets_m,
-        layout_w_m,
-        layout_h_m,
-        render_mode,
-        palette,
-        min_mm,
-        max_mm,
-        size_step_mm,
-        bin_counts,
-        discrete_counts,
-    ) -> None:
-        max_extent_m = max(layout_w_m, layout_h_m, 1e-9)
-        raster_scale = min(
-            float(self.PREVIEW_SCALE),
-            float(DENSE_PREVIEW_MAX_RASTER_DIM) / max_extent_m,
-        )
-        width = max(1, int(math.ceil(layout_w_m * raster_scale)))
-        height = max(1, int(math.ceil(layout_h_m * raster_scale)))
-
-        image = QtGui.QImage(
-            width,
-            height,
-            QtGui.QImage.Format.Format_ARGB32_Premultiplied,
-        )
-        image.fill(QtCore.Qt.GlobalColor.transparent)
-        painter = QtGui.QPainter(image)
-        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
-
-        try:
-            for panel in panels:
-                x_offset_m, y_offset_m = panel_offsets_m.get(
-                    (int(panel.row), int(panel.col)),
-                    (0.0, 0.0),
-                )
-                for shape in panel.shapes:
-                    cx_m = x_offset_m + (shape.x_m - panel.gross_rect.x_m)
-                    cy_m = y_offset_m + (shape.y_m - panel.gross_rect.y_m)
-                    half = shape.size_m * 0.5 * raster_scale
-                    cx = cx_m * raster_scale
-                    cy = cy_m * raster_scale
-                    st = shape.shape_type.lower()
-
-                    if render_mode == SIZE_VIEW_MODE:
-                        d_mm = shape.size_m * 1000.0
-                        if size_step_mm > 0:
-                            snapped = min_mm + round((d_mm - min_mm) / size_step_mm) * size_step_mm
-                            snapped = round(max(min_mm, min(max_mm, snapped)), 3)
-                            discrete_counts[snapped] = discrete_counts.get(snapped, 0) + 1
-                            color, _ = self._size_to_bin_color(
-                                snapped,
-                                min_mm,
-                                max_mm,
-                                palette,
-                            )
-                        else:
-                            color, bin_idx = self._size_to_bin_color(
-                                d_mm,
-                                min_mm,
-                                max_mm,
-                                palette,
-                            )
-                            bin_counts[bin_idx] += 1
-                    else:
-                        color = QtCore.Qt.GlobalColor.black
-
-                    painter.setPen(QtGui.QPen(color))
-                    painter.setBrush(QtGui.QBrush(color))
-                    if st == "square":
-                        painter.drawRect(QtCore.QRectF(cx - half, cy - half, 2 * half, 2 * half))
-                    elif st == "diamond":
-                        painter.drawPolygon(
-                            QtGui.QPolygonF(
-                                [
-                                    QtCore.QPointF(cx, cy - half),
-                                    QtCore.QPointF(cx + half, cy),
-                                    QtCore.QPointF(cx, cy + half),
-                                    QtCore.QPointF(cx - half, cy),
-                                ]
-                            )
-                        )
-                    elif st == "triangle":
-                        painter.drawPolygon(
-                            QtGui.QPolygonF(
-                                [
-                                    QtCore.QPointF(cx, cy - half),
-                                    QtCore.QPointF(cx - half, cy + half),
-                                    QtCore.QPointF(cx + half, cy + half),
-                                ]
-                            )
-                        )
-                    elif st in {"hexagon", "star"}:
-                        from app_ui.app.render.shape_drawer import _regular_polygon_points, _star_points
-
-                        if st == "hexagon":
-                            points = _regular_polygon_points(cx, cy, half, 6, rotation_rad=-math.pi / 6.0)
-                        else:
-                            points = _star_points(cx, cy, half, half * 0.45, 5)
-                        painter.drawPolygon(QtGui.QPolygonF(points))
-                    else:
-                        painter.drawEllipse(QtCore.QRectF(cx - half, cy - half, 2 * half, 2 * half))
-        finally:
-            painter.end()
-
-        overlay = self.preview_scene.addPixmap(QtGui.QPixmap.fromImage(image))
-        overlay.setScale(float(self.PREVIEW_SCALE) / raster_scale)
-        overlay.setZValue(-1.0)
-
     def _render_preview_scene(self, panels: list, grid: PanelGrid, cfg: Any) -> None:
         started = time.perf_counter()
         if hasattr(cfg, "as_dict"):
@@ -413,7 +298,6 @@ class PreviewRenderMixin:
         bin_counts = [0] * len(palette)
         discrete_counts: dict[float, int] = {}
         total_holes = sum(len(panel.shapes) for panel in panels)
-        dense_render = total_holes >= RASTER_FALLBACK_HOLE_THRESHOLD
 
         panel_offsets_m, layout_w_m, layout_h_m = self._compute_preview_layout_offsets(
             panels,
@@ -430,20 +314,6 @@ class PreviewRenderMixin:
         )
         focus_request = getattr(self, "_mounting_focus_request", None) or {}
         active_measurement_key = focus_request.get("measurement") if focus_feature is not None else None
-        if dense_render:
-            self._draw_dense_hole_overlay(
-                panels,
-                panel_offsets_m=panel_offsets_m,
-                layout_w_m=layout_w_m,
-                layout_h_m=layout_h_m,
-                render_mode=render_mode,
-                palette=palette,
-                min_mm=min_mm_ui,
-                max_mm=max_mm_ui,
-                size_step_mm=size_step_mm,
-                bin_counts=bin_counts,
-                discrete_counts=discrete_counts,
-            )
 
         for panel in panels:
             x_offset_m, y_offset_m = panel_offsets_m.get(
@@ -462,7 +332,7 @@ class PreviewRenderMixin:
                 size_step_mm,
                 bin_counts,
                 discrete_counts,
-                draw_shapes=not dense_render,
+                draw_shapes=True,
                 mount_measurement_feature=focus_feature if panel is focus_panel else None,
                 mount_measurement_key=active_measurement_key,
             )
@@ -514,5 +384,4 @@ class PreviewRenderMixin:
             self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))
         self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))
         self._last_preview_render_ms = (time.perf_counter() - started) * 1000.0
-        self._last_preview_render_mode = "raster_fallback" if dense_render else "vector"
-
+        self._last_preview_render_mode = "vector"
