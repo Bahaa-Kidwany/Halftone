@@ -153,5 +153,5 @@ def test_preview_offsets_use_gross_dimensions():
 
     offsets_sheet, w_sheet, h_sheet = harness._compute_preview_layout_offsets([p0, p1], grid, spacing_m=0.0, view_mode="Sheet")
     assert offsets_sheet[(0, 0)] == (0.0, 0.0)
-    assert offsets_sheet[(0, 1)] == (1.0, 0.0)
-    assert w_sheet == 2.0
+    assert offsets_sheet[(0, 1)] == (0.8, 0.0)
+    assert w_sheet == 1.6

@@ -278,6 +278,7 @@ class ShellMixin:
             self.view_mode_combo,
             self.render_mode_combo,
             self.export_validation_profile_combo,
+            self.show_blue_lines_checkbox,
         ]
 
         # Heavy numeric QLineEdits use the shared trailing debounce. This lets a

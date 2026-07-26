@@ -56,6 +56,7 @@ class PipelineConfig:
     sheet_width_m: float = 3.0
     sheet_height_m: float = 1.5
     sheet_allow_rotate: bool = True
+    show_blue_lines: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)

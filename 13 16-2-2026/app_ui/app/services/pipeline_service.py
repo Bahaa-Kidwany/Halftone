@@ -19,8 +19,11 @@ from halftone_core import OperationCancelled
 from panels import (
     Flange,
     PanelGrid,
+    PanelSize,
+    RectM,
     compute_panel_grid_material_saving,
     compute_panel_grid_symmetry,
+    compute_panel_grid_symmetry_custom,
     generate_mounting_features_for_panels,
     generate_panels_rects,
 )
@@ -294,6 +297,18 @@ def collect_pipeline_config(app) -> PipelineConfig:
     flange_all_mm = app._f(app.flange_all_edit, "Flange (mm)")
     if flange_all_mm < 0:
         raise ValueError("Flange value must be 0 or greater.")
+
+    if panel_mode == "Symmetry (Custom)":
+        max_flange_m = max(0.0, min(std_w, std_h) / 2.0 - 0.001)
+        max_flange_mm = max_flange_m * 1000.0
+        if flange_all_mm > max_flange_mm:
+            flange_all_mm = max_flange_mm
+            if hasattr(app, "flange_all_edit") and app.flange_all_edit is not None:
+                try:
+                    app.flange_all_edit.setText(f"{flange_all_mm:.1f}")
+                except Exception:
+                    pass
+
     flange_all = flange_all_mm / 1000.0
 
     offset_x_mm = app._f(app.offset_x_edit, "Offset X (mm)")
@@ -418,23 +433,38 @@ def collect_pipeline_config(app) -> PipelineConfig:
             if hasattr(app, "sheet_allow_rotate_checkbox")
             else bool(getattr(app, "_sheet_allow_rotate", True))
         ),
+        show_blue_lines=(
+            bool(app.show_blue_lines_checkbox.isChecked())
+            if hasattr(app, "show_blue_lines_checkbox")
+            else bool(getattr(app, "_show_blue_lines", True))
+        ),
     )
 
 
 def build_panels_geometry_only_from_config(cfg: PipelineConfig) -> tuple[list, PanelGrid]:
+    flange_all = cfg.flange_all
+    if cfg.panel_mode == "Symmetry (Custom)":
+        max_flange = max(0.0, min(cfg.std_w, cfg.std_h) / 2.0 - 0.001)
+        if flange_all > max_flange:
+            flange_all = max_flange
+
     if cfg.panel_mode == "Symmetry":
         grid: PanelGrid = compute_panel_grid_symmetry(
             cfg.facade_w_m, cfg.facade_h_m, cfg.std_w, cfg.std_h
+        )
+    elif cfg.panel_mode == "Symmetry (Custom)":
+        grid: PanelGrid = compute_panel_grid_symmetry_custom(
+            cfg.facade_w_m, cfg.facade_h_m, cfg.std_w, cfg.std_h, flange_all
         )
     else:
         grid = compute_panel_grid_material_saving(
             cfg.facade_w_m, cfg.facade_h_m, cfg.std_w, cfg.std_h
         )
     flange = Flange(
-        left_m=cfg.flange_all,
-        right_m=cfg.flange_all,
-        top_m=cfg.flange_all,
-        bottom_m=cfg.flange_all,
+        left_m=flange_all,
+        right_m=flange_all,
+        top_m=flange_all,
+        bottom_m=flange_all,
     )
     panels = generate_panels_rects(grid, cfg.facade_w_m, cfg.facade_h_m, flange)
     return panels, grid

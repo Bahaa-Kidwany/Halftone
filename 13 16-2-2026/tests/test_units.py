@@ -237,6 +237,19 @@ class TestValidationBoundaries:
         with pytest.raises(ValueError, match="Flange"):
             collect_pipeline_config(mock_app)
 
+    def test_symmetry_custom_flange_clamping(self, mock_app):
+        from app_ui.app.services.pipeline_service import collect_pipeline_config
+
+        # 1: Symmetry (Custom)
+        mock_app.panel_mode_combo.setCurrentIndex(1)
+        # 2: 1.5 x 3 (max flange = min(1.5, 3.0)/2 - 0.001 = 0.749m = 749.0mm)
+        mock_app.std_panel_combo.setCurrentIndex(2)
+        mock_app.flange_all_edit.setText("1000")
+
+        cfg = collect_pipeline_config(mock_app)
+        assert abs(cfg.flange_all - 0.749) < 1e-9
+        assert mock_app.flange_all_edit.text() == "749.0"
+
     def test_zero_panel_thickness_raises(self, mock_app):
         from app_ui.app.services.pipeline_service import panel_thickness_m
 

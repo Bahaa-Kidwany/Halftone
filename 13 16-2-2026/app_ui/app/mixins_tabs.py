@@ -148,7 +148,7 @@ class TabsMixin:
         form = QtWidgets.QFormLayout(grp)
 
         self.panel_mode_combo = QtWidgets.QComboBox()
-        self.panel_mode_combo.addItems(["Symmetry", "Material Saving"])
+        self.panel_mode_combo.addItems(["Symmetry", "Symmetry (Custom)", "Material Saving"])
 
         self.std_panel_combo = QtWidgets.QComboBox()
         self.std_panel_combo.addItems(["1 x 2", "1.25 x 2.5", "1.5 x 3", "Custom"])
@@ -161,7 +161,7 @@ class TabsMixin:
             form,
             "Division Mode:",
             self.panel_mode_combo,
-            "Symmetry keeps a balanced facade grid. Material Saving aims for better stock usage.",
+            "Symmetry keeps a balanced facade grid. Symmetry (Custom) forces all panels to be equal so net space sums exactly to facade size, while gross size fits standard panel. Material Saving aims for better stock usage.",
         )
         self._add_info_row(
             form,
@@ -921,11 +921,16 @@ class TabsMixin:
         self.render_mode_combo = QtWidgets.QComboBox()
         self.render_mode_combo.addItems(["Normal", SIZE_VIEW_MODE])
 
+        self.show_blue_lines_checkbox = QtWidgets.QCheckBox("Show borders")
+        self.show_blue_lines_checkbox.setChecked(True)
+
         h.addWidget(FormLabel("Preview mode:", "Switch between facade layout and sheet layout views."))
         h.addWidget(self.view_mode_combo)
         h.addSpacing(12)
         h.addWidget(FormLabel("Render mode:", "Normal shows the result directly. Size View color-codes hole sizes."))
         h.addWidget(self.render_mode_combo)
+        h.addSpacing(12)
+        h.addWidget(self.show_blue_lines_checkbox)
         h.addStretch(1)
 
         layout.addWidget(grp)

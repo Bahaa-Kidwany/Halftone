@@ -41,14 +41,14 @@ class PreviewRenderMixin:
         rows = sorted({int(panel.row) for panel in panels})
         col_widths = {
             col: max(
-                (max(0.0, float(panel.gross_rect.w_m)) for panel in panels if int(panel.col) == col),
+                (max(0.0, float(panel.net_rect.w_m)) for panel in panels if int(panel.col) == col),
                 default=0.0,
             )
             for col in cols
         }
         row_heights = {
             row: max(
-                (max(0.0, float(panel.gross_rect.h_m)) for panel in panels if int(panel.row) == row),
+                (max(0.0, float(panel.net_rect.h_m)) for panel in panels if int(panel.row) == row),
                 default=0.0,
             )
             for row in rows
@@ -136,6 +136,7 @@ class PreviewRenderMixin:
         bin_counts,
         discrete_counts,
         draw_shapes=True,
+        show_blue_lines=True,
         mount_measurement_feature=None,
         mount_measurement_key: str | None = None,
     ):
@@ -156,6 +157,7 @@ class PreviewRenderMixin:
             size_mode_name=SIZE_VIEW_MODE,
             size_to_bin_color_fn=self._size_to_bin_color,
             draw_shapes=draw_shapes,
+            show_blue_lines=show_blue_lines,
             mount_measurement_feature=mount_measurement_feature,
             mount_measurement_key=mount_measurement_key,
         )
@@ -315,6 +317,7 @@ class PreviewRenderMixin:
         focus_request = getattr(self, "_mounting_focus_request", None) or {}
         active_measurement_key = focus_request.get("measurement") if focus_feature is not None else None
 
+        show_blue_lines = bool(cfg_data.get("show_blue_lines", True))
         for panel in panels:
             x_offset_m, y_offset_m = panel_offsets_m.get(
                 (int(panel.row), int(panel.col)),
@@ -333,6 +336,7 @@ class PreviewRenderMixin:
                 bin_counts,
                 discrete_counts,
                 draw_shapes=True,
+                show_blue_lines=show_blue_lines,
                 mount_measurement_feature=focus_feature if panel is focus_panel else None,
                 mount_measurement_key=active_measurement_key,
             )

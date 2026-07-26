@@ -22,6 +22,7 @@ from panels import (
     PanelData,
     RectM,
     compute_panel_grid_symmetry,
+    compute_panel_grid_symmetry_custom,
     generate_panels_rects,
     generate_mounting_features,
     _feature_bbox,
@@ -328,3 +329,29 @@ class TestPanelFootprintAndFlange:
         second = panels[1]
         assert abs(second.net_rect.x_m - 5.0) < 1e-9
         assert abs(second.gross_rect.x_m - 4.95) < 1e-9
+
+    def test_symmetry_custom_clamping_and_exact_fit(self):
+        grid = compute_panel_grid_symmetry_custom(10.0, 10.0, 1.5, 3.0, 0.05)
+        assert grid.cols == 8
+        assert grid.rows == 4
+        assert abs(grid.panel_size_gross_m.width_m - 1.25) < 1e-9
+        assert abs(grid.panel_size_gross_m.height_m - 2.5) < 1e-9
+
+        panels = generate_panels_rects(
+            grid,
+            facade_w_m=10.0,
+            facade_h_m=10.0,
+            flange=Flange(left_m=0.05, right_m=0.05, top_m=0.05, bottom_m=0.05),
+        )
+        assert len(panels) == 32
+        
+        first = panels[0]
+        assert abs(first.net_rect.w_m - 1.25) < 1e-9
+        assert abs(first.net_rect.h_m - 2.5) < 1e-9
+        assert abs(first.gross_rect.w_m - 1.35) < 1e-9
+        assert abs(first.gross_rect.h_m - 2.6) < 1e-9
+
+        # Large flange should be clamped to max_flange (min(1.5, 3.0)/2 - 0.001 = 0.749)
+        grid_clamped = compute_panel_grid_symmetry_custom(10.0, 10.0, 1.5, 3.0, 1.0)
+        assert grid_clamped.cols > 0
+        assert grid_clamped.panel_size_gross_m.width_m > 0

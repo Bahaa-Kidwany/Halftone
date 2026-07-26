@@ -25,10 +25,62 @@ def draw_panel(
     size_mode_name: str,
     size_to_bin_color_fn,
     draw_shapes: bool = True,
+    show_blue_lines: bool = True,
     mount_measurement_feature=None,
     mount_measurement_key: str | None = None,
 ):
-    if view_mode != "Sheet":
+    if view_mode == "Sheet":
+        nx_m = x_offset_m
+        ny_m = y_offset_m
+        nw_m = panel.net_rect.w_m
+        nh_m = panel.net_rect.h_m
+
+        nx = nx_m * m_to_px
+        ny = ny_m * m_to_px
+        nw = nw_m * m_to_px
+        nh = nh_m * m_to_px
+
+        if show_blue_lines:
+            # Draw bold glowing electric blue lines that stay visible when zooming out (using cosmetic pen)
+            glow_pen = QtGui.QPen(QtGui.QColor(0, 80, 255, 60)) # Bright blue transparent glow
+            glow_pen.setWidthF(12.0)
+            glow_pen.setCosmetic(True)
+            scene.addRect(nx, ny, nw, nh, pen=glow_pen)
+
+            solid_pen = QtGui.QPen(QtGui.QColor(0, 100, 255, 255)) # Solid bright royal/electric blue
+            solid_pen.setWidthF(3.0)
+            solid_pen.setCosmetic(True)
+            scene.addRect(nx, ny, nw, nh, pen=solid_pen)
+
+        for shape in panel.shapes if draw_shapes else ():
+            cx_m = x_offset_m + (shape.x_m - panel.net_rect.x_m)
+            cy_m = y_offset_m + (shape.y_m - panel.net_rect.y_m)
+            half_m = shape.size_m / 2.0
+            cx = cx_m * m_to_px
+            cy = cy_m * m_to_px
+            half = half_m * m_to_px
+            st = shape.shape_type.lower()
+
+            if render_mode == size_mode_name:
+                d_mm = shape.size_m * 1000.0
+                if size_step_mm > 0:
+                    snapped = min_mm + round((d_mm - min_mm) / size_step_mm) * size_step_mm
+                    snapped = max(min_mm, min(max_mm, snapped))
+                    snapped = round(snapped, 3)
+                    discrete_counts[snapped] = discrete_counts.get(snapped, 0) + 1
+                    color, _ = size_to_bin_color_fn(snapped, min_mm, max_mm, palette)
+                else:
+                    color, bin_idx = size_to_bin_color_fn(d_mm, min_mm, max_mm, palette)
+                    bin_counts[bin_idx] += 1
+            else:
+                color = QtCore.Qt.GlobalColor.black
+
+            brush = QtGui.QBrush(color)
+            pen = QtGui.QPen(color)
+            draw_shape_item(scene, st, cx, cy, half, pen, brush)
+
+    else:
+        # Facade View
         outer_pts = panel_outer_relief_profile_local(panel)
         poly = QtGui.QPolygonF(
             [
@@ -42,68 +94,68 @@ def draw_panel(
             brush=QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush),
         )
 
-    nx_m = x_offset_m + (panel.net_rect.x_m - panel.gross_rect.x_m)
-    ny_m = y_offset_m + (panel.net_rect.y_m - panel.gross_rect.y_m)
-    nw_m = panel.net_rect.w_m
-    nh_m = panel.net_rect.h_m
+        nx_m = x_offset_m + (panel.net_rect.x_m - panel.gross_rect.x_m)
+        ny_m = y_offset_m + (panel.net_rect.y_m - panel.gross_rect.y_m)
+        nw_m = panel.net_rect.w_m
+        nh_m = panel.net_rect.h_m
 
-    nx = nx_m * m_to_px
-    ny = ny_m * m_to_px
-    nw = nw_m * m_to_px
-    nh = nh_m * m_to_px
+        nx = nx_m * m_to_px
+        ny = ny_m * m_to_px
+        nw = nw_m * m_to_px
+        nh = nh_m * m_to_px
 
-    if view_mode != "Sheet":
-        scene.addRect(
-            nx, ny, nw, nh,
-            pen=QtGui.QPen(QtCore.Qt.GlobalColor.blue)
-        )
+        if show_blue_lines:
+            scene.addRect(
+                nx, ny, nw, nh,
+                pen=QtGui.QPen(QtCore.Qt.GlobalColor.blue)
+            )
 
-    for shape in panel.shapes if draw_shapes else ():
-        cx_m = x_offset_m + (shape.x_m - panel.gross_rect.x_m)
-        cy_m = y_offset_m + (shape.y_m - panel.gross_rect.y_m)
-        half_m = shape.size_m / 2.0
-        cx = cx_m * m_to_px
-        cy = cy_m * m_to_px
-        half = half_m * m_to_px
-        st = shape.shape_type.lower()
+        for shape in panel.shapes if draw_shapes else ():
+            cx_m = x_offset_m + (shape.x_m - panel.gross_rect.x_m)
+            cy_m = y_offset_m + (shape.y_m - panel.gross_rect.y_m)
+            half_m = shape.size_m / 2.0
+            cx = cx_m * m_to_px
+            cy = cy_m * m_to_px
+            half = half_m * m_to_px
+            st = shape.shape_type.lower()
 
-        if render_mode == size_mode_name:
-            d_mm = shape.size_m * 1000.0
-            if size_step_mm > 0:
-                snapped = min_mm + round((d_mm - min_mm) / size_step_mm) * size_step_mm
-                snapped = max(min_mm, min(max_mm, snapped))
-                snapped = round(snapped, 3)
-                discrete_counts[snapped] = discrete_counts.get(snapped, 0) + 1
-                color, _ = size_to_bin_color_fn(snapped, min_mm, max_mm, palette)
+            if render_mode == size_mode_name:
+                d_mm = shape.size_m * 1000.0
+                if size_step_mm > 0:
+                    snapped = min_mm + round((d_mm - min_mm) / size_step_mm) * size_step_mm
+                    snapped = max(min_mm, min(max_mm, snapped))
+                    snapped = round(snapped, 3)
+                    discrete_counts[snapped] = discrete_counts.get(snapped, 0) + 1
+                    color, _ = size_to_bin_color_fn(snapped, min_mm, max_mm, palette)
+                else:
+                    color, bin_idx = size_to_bin_color_fn(d_mm, min_mm, max_mm, palette)
+                    bin_counts[bin_idx] += 1
             else:
-                color, bin_idx = size_to_bin_color_fn(d_mm, min_mm, max_mm, palette)
-                bin_counts[bin_idx] += 1
-        else:
-            color = QtCore.Qt.GlobalColor.black
+                color = QtCore.Qt.GlobalColor.black
 
-        brush = QtGui.QBrush(color)
-        pen = QtGui.QPen(color)
-        draw_shape_item(scene, st, cx, cy, half, pen, brush)
+            brush = QtGui.QBrush(color)
+            pen = QtGui.QPen(color)
+            draw_shape_item(scene, st, cx, cy, half, pen, brush)
 
-    for feature in panel.mount_features:
-        measurement_key = mount_measurement_key if feature is mount_measurement_feature else None
-        draw_mount_feature_preview(
-            scene,
-            panel,
-            feature,
-            x_offset_m,
-            y_offset_m,
-            m_to_px,
-            measurement_key,
-        )
+        for feature in panel.mount_features:
+            measurement_key = mount_measurement_key if feature is mount_measurement_feature else None
+            draw_mount_feature_preview(
+                scene,
+                panel,
+                feature,
+                x_offset_m,
+                y_offset_m,
+                m_to_px,
+                measurement_key,
+            )
 
-    if panel.mount_mark is not None:
-        mx_m = x_offset_m + (panel.mount_mark.x_m - panel.gross_rect.x_m)
-        my_m = y_offset_m + (panel.mount_mark.y_m - panel.gross_rect.y_m)
-        mark_item = scene.addText(panel.mount_mark.text)
-        font = mark_item.font()
-        px_size = max(7, int(round(panel.mount_mark.text_size_m * m_to_px * 0.35)))
-        font.setPointSize(px_size)
-        mark_item.setFont(font)
-        mark_item.setDefaultTextColor(QtGui.QColor("#8A2BE2"))
-        mark_item.setPos(mx_m * m_to_px, my_m * m_to_px)
+        if panel.mount_mark is not None:
+            mx_m = x_offset_m + (panel.mount_mark.x_m - panel.gross_rect.x_m)
+            my_m = y_offset_m + (panel.mount_mark.y_m - panel.gross_rect.y_m)
+            mark_item = scene.addText(panel.mount_mark.text)
+            font = mark_item.font()
+            px_size = max(7, int(round(panel.mount_mark.text_size_m * m_to_px * 0.35)))
+            font.setPointSize(px_size)
+            mark_item.setFont(font)
+            mark_item.setDefaultTextColor(QtGui.QColor("#8A2BE2"))
+            mark_item.setPos(mx_m * m_to_px, my_m * m_to_px)

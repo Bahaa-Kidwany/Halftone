@@ -271,7 +271,7 @@ def mock_app():
     app.dpi_edit = FakeLineEdit("30")
     app.offset_x_edit = FakeLineEdit("0")
     app.offset_y_edit = FakeLineEdit("0")
-    app.panel_mode_combo = FakeComboBox(["Symmetry", "Material Saving"], 0)
+    app.panel_mode_combo = FakeComboBox(["Symmetry", "Symmetry (Custom)", "Material Saving"], 0)
     app.std_panel_combo = FakeComboBox(["1 x 2", "1.25 x 2.5", "1.5 x 3", "Custom"], 0)
     app.custom_panel_w_edit = FakeLineEdit("1.0")
     app.custom_panel_h_edit = FakeLineEdit("2.0")

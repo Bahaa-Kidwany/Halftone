@@ -211,6 +211,33 @@ def compute_panel_grid_symmetry(
     )
 
 
+def compute_panel_grid_symmetry_custom(
+    facade_w_m: float,
+    facade_h_m: float,
+    std_panel_w_m: float,
+    std_panel_h_m: float,
+    flange_m: float,
+) -> PanelGrid:
+    import math
+    max_flange_m = max(0.0, min(std_panel_w_m, std_panel_h_m) / 2.0 - 0.001)
+    clamped_flange_m = min(flange_m, max_flange_m)
+
+    max_net_w = std_panel_w_m - 2.0 * clamped_flange_m
+    max_net_h = std_panel_h_m - 2.0 * clamped_flange_m
+
+    cols = max(1, math.ceil(facade_w_m / max_net_w))
+    rows = max(1, math.ceil(facade_h_m / max_net_h))
+
+    real_panel_w_m = facade_w_m / cols
+    real_panel_h_m = facade_h_m / rows
+
+    return PanelGrid(
+        rows=rows,
+        cols=cols,
+        panel_size_gross_m=PanelSize(real_panel_w_m, real_panel_h_m),
+    )
+
+
 def compute_panel_grid_material_saving(
     facade_w_m: float,
     facade_h_m: float,
