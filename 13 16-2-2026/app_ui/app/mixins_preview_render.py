@@ -375,14 +375,18 @@ class PreviewRenderMixin:
             self.preview_scene.setSceneRect(scene_rect.adjusted(-20, -20, 20, 20))
 
         self.status_selection.setText(f"Holes: {total_holes}")
+        auto_fit_enabled = getattr(self, "_preview_auto_fit_enabled", True)
         restored = False
         did_mount_focus = False
         if focus_feature is not None:
-            did_mount_focus = self._focus_preview_on_mount_rect(focus_rect)
+            if auto_fit_enabled:
+                did_mount_focus = self._focus_preview_on_mount_rect(focus_rect)
             self._mounting_focus_request = None
+
         if had_existing_items and not did_mount_focus:
             restored = self._restore_preview_view_state(previous_view_state)
-        if getattr(self, "_preview_auto_fit_enabled", True) and not had_existing_items and not did_mount_focus:
+
+        if not had_existing_items and not did_mount_focus:
             self.fit_preview()
         elif restored:
             self._on_preview_zoom_changed(float(self.preview_view.transform().m11()))

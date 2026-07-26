@@ -73,6 +73,7 @@ class ShellMixin:
         self._preview_drag_timer = QtCore.QTimer(self)
         self._preview_drag_timer.setSingleShot(True)
         self._preview_drag_timer.timeout.connect(self._flush_drag_preview_request)
+        self._preview_auto_fit_enabled = True
         self._live_preview_enabled = False
         self._live_preview_debounce_ms = 300
         self._live_preview_timer = QtCore.QTimer(self)
@@ -480,7 +481,7 @@ class ShellMixin:
         except Exception:
             collapsed_map = {}
         if isinstance(collapsed_map, dict):
-            for dock in (self.left_dock, self.right_dock, self.log_dock):
+            for dock in (self.left_dock, self.log_dock):
                 key = dock.objectName()
                 self._set_dock_collapsed(
                     dock,
@@ -546,22 +547,14 @@ class ShellMixin:
         central_layout.addWidget(self.preview_view)
         self.setCentralWidget(central)
 
-        # Left / Right industrial navigation docks
+        # Left industrial navigation dock
         self.left_dock, self.left_nav_list, self.left_stack = self._create_nav_dock("Primary")
-        self.right_dock, self.right_nav_list, self.right_stack = self._create_nav_dock("Secondary")
         self.addDockWidget(QtCore.Qt.DockWidgetArea.LeftDockWidgetArea, self.left_dock)
-        self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, self.right_dock)
         self._configure_dock(
             self.left_dock,
             key="leftPanelDock",
-            title="Workflow",
+            title="Workflow & Settings",
             default_area=QtCore.Qt.DockWidgetArea.LeftDockWidgetArea,
-        )
-        self._configure_dock(
-            self.right_dock,
-            key="rightPanelDock",
-            title="Settings",
-            default_area=QtCore.Qt.DockWidgetArea.RightDockWidgetArea,
         )
 
         self._build_tab_image()
@@ -573,8 +566,6 @@ class ShellMixin:
         self._build_tab_preview()
         if self.left_nav_list.count() > 0:
             self.left_nav_list.setCurrentRow(0)
-        if self.right_nav_list.count() > 0:
-            self.right_nav_list.setCurrentRow(0)
 
         # Bottom Dock (Log)
         self.log_dock = QtWidgets.QDockWidget("Log", self)
@@ -684,14 +675,9 @@ class ShellMixin:
         return self.style().standardIcon(pix)
 
     def _add_settings_page(self, side: str, key: str, title: str, page: QtWidgets.QWidget) -> None:
-        if side == "left":
-            nav = self.left_nav_list
-            stack = self.left_stack
-            handler_name = "_left_nav_handler_ready"
-        else:
-            nav = self.right_nav_list
-            stack = self.right_stack
-            handler_name = "_right_nav_handler_ready"
+        nav = self.left_nav_list
+        stack = self.left_stack
+        handler_name = "_left_nav_handler_ready"
 
         stack.addWidget(page)
         item = QtWidgets.QListWidgetItem(self._nav_icon(key), title)
@@ -924,22 +910,16 @@ class ShellMixin:
         more_menu.addSeparator()
         self.act_toggle_left_panel = self.left_dock.toggleViewAction()
         self.act_toggle_left_panel.setText("Toggle Workflow Panel")
-        self.act_toggle_right_panel = self.right_dock.toggleViewAction()
-        self.act_toggle_right_panel.setText("Toggle Settings Panel")
         self.act_toggle_log_panel = self.log_dock.toggleViewAction()
         self.act_toggle_log_panel.setText("Toggle Log Panel")
         more_menu.addAction(self.act_toggle_left_panel)
-        more_menu.addAction(self.act_toggle_right_panel)
         more_menu.addAction(self.act_toggle_log_panel)
         more_menu.addSeparator()
         self.act_redock_left = QtGui.QAction("Pin Workflow Back", self)
         self.act_redock_left.triggered.connect(lambda: self.redock_panel(self.left_dock))
-        self.act_redock_right = QtGui.QAction("Pin Settings Back", self)
-        self.act_redock_right.triggered.connect(lambda: self.redock_panel(self.right_dock))
         self.act_redock_log = QtGui.QAction("Pin Log Back", self)
         self.act_redock_log.triggered.connect(lambda: self.redock_panel(self.log_dock))
         more_menu.addAction(self.act_redock_left)
-        more_menu.addAction(self.act_redock_right)
         more_menu.addAction(self.act_redock_log)
         more_menu.addSeparator()
         self.act_preview_auto_fit = QtGui.QAction("Auto-fit after preview", self)

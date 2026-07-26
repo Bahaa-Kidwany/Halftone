@@ -26,18 +26,20 @@ if viewer3d_assets_dir.exists():
         viewer3d_datas.append((str(asset), str(Path("assets") / rel_parent)))
 all_datas.extend(viewer3d_datas)
 
-native_bins = []
-seen_names = set()
-for pyd in project_root.rglob("native_viewer*.pyd"):
-    if pyd.name in seen_names:
-        continue
-    seen_names.add(pyd.name)
-    native_bins.append((str(pyd), "."))
-if not native_bins:
-    raise SystemExit(
-        "Missing native_viewer*.pyd. Build the native 3D viewer before packaging."
-    )
-binaries.extend(native_bins)
+# --- Native viewer module (CPU-rendering build: disabled) ---
+# Uncomment this block when building with the native 3D viewer (.pyd).
+# native_bins = []
+# seen_names = set()
+# for pyd in project_root.rglob("native_viewer*.pyd"):
+#     if pyd.name in seen_names:
+#         continue
+#     seen_names.add(pyd.name)
+#     native_bins.append((str(pyd), "."))
+# if not native_bins:
+#     raise SystemExit(
+#         "Missing native_viewer*.pyd. Build the native 3D viewer before packaging."
+#     )
+# binaries.extend(native_bins)
 
 a = Analysis(
     ['main.py'],

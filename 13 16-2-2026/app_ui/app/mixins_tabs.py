@@ -435,7 +435,7 @@ class TabsMixin:
         scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         scroll.setWidget(inner)
 
-        self._add_settings_page("right", "halftone", "Halftone", scroll)
+        self._add_settings_page("left", "halftone", "Halftone", scroll)
         self.on_size_step_mode_changed(self.size_step_combo.currentText())
         self._apply_mode_controls_state()
 
@@ -773,7 +773,7 @@ class TabsMixin:
         scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         scroll.setWidget(inner)
 
-        self._add_settings_page("right", "mounting", "Mounting", scroll)
+        self._add_settings_page("left", "mounting", "Mounting", scroll)
 
         # Initialise dynamic states after all widgets exist.
         self.on_mount_v_feature_changed(self.mount_v_feature_combo.currentIndex())
@@ -896,9 +896,19 @@ class TabsMixin:
 
         layout.addWidget(grp)
         layout.addWidget(advanced_output)
+
+        self.export_button_tab = QtWidgets.QPushButton("Export")
+        self.export_button_tab.setMinimumHeight(40)
+        self.export_button_tab.setStyleSheet(
+            "QPushButton { font-weight: bold; background-color: #1976D2; color: white; border-radius: 4px; font-size: 14px; }"
+            "QPushButton:hover { background-color: #1565C0; }"
+        )
+        self.export_button_tab.clicked.connect(self.run_full_pipeline)
+        layout.addWidget(self.export_button_tab)
+
         layout.addStretch(1)
 
-        self._add_settings_page("right", "output", "Output", tab)
+        self._add_settings_page("left", "output", "Output", tab)
 
     def _build_tab_preview(self):
         tab = QtWidgets.QWidget()
@@ -931,10 +941,19 @@ class TabsMixin:
         h.addWidget(self.render_mode_combo)
         h.addSpacing(12)
         h.addWidget(self.show_blue_lines_checkbox)
+        h.addSpacing(12)
+
+        self.disable_auto_zoom_checkbox = QtWidgets.QCheckBox("Disable Auto-Zoom")
+        self.disable_auto_zoom_checkbox.toggled.connect(self.on_disable_auto_zoom_toggled)
+        h.addWidget(self.disable_auto_zoom_checkbox)
+
         h.addStretch(1)
 
         layout.addWidget(grp)
         layout.addStretch(1)
 
-        self._add_settings_page("right", "preview", "Preview", tab)
+        self._add_settings_page("left", "preview", "Preview", tab)
+
+    def on_disable_auto_zoom_toggled(self, checked: bool) -> None:
+        self._preview_auto_fit_enabled = not checked
 

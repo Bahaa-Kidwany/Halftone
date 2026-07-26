@@ -14,7 +14,8 @@ _RULER_BG        = QtGui.QColor(30, 30, 38, 210)
 _RULER_TICK_MAJ  = QtGui.QColor(200, 205, 215)
 _RULER_TICK_MIN  = QtGui.QColor(100, 108, 120)
 _RULER_LABEL     = QtGui.QColor(215, 220, 230)
-_RULER_CROSSHAIR = QtGui.QColor(255, 90, 60, 200)
+_RULER_CROSSHAIR_X = QtGui.QColor(229, 57, 53, 200)   # #E53935 (Red for X)
+_RULER_CROSSHAIR_Y = QtGui.QColor(67, 160, 71, 200)   # #43A047 (Green for Y)
 _RULER_CORNER_BG = QtGui.QColor(20, 20, 28, 240)
 
 # Nice human-readable tick intervals (metres). Smallest interval whose
@@ -92,12 +93,12 @@ def _draw_ruler_h(
     # Cursor readout
     if cursor_vx is not None and cursor_mx is not None:
         px = cursor_vx
-        painter.setPen(QtGui.QPen(_RULER_CROSSHAIR, 1.5))
+        painter.setPen(QtGui.QPen(_RULER_CROSSHAIR_X, 1.5))
         painter.drawLine(px, 0, px, rt - 1)
         label = f"{cursor_mx * 1000:.1f}"
         lw = fm.horizontalAdvance(label)
         lx = max(rl + 2, min(px - lw // 2, rr - lw - 2))
-        painter.fillRect(lx - 1, 1, lw + 2, fm.height(), QtGui.QColor(255, 90, 60, 160))
+        painter.fillRect(lx - 1, 1, lw + 2, fm.height(), QtGui.QColor(229, 57, 53, 160))
         painter.setPen(QtCore.Qt.GlobalColor.white)
         painter.drawText(lx, fm.ascent(), label)
 
@@ -151,7 +152,7 @@ def _draw_ruler_v(
     # Cursor readout
     if cursor_vy is not None and cursor_my is not None:
         py = cursor_vy
-        painter.setPen(QtGui.QPen(_RULER_CROSSHAIR, 1.5))
+        painter.setPen(QtGui.QPen(_RULER_CROSSHAIR_Y, 1.5))
         painter.drawLine(0, py, rt - 1, py)
         label = f"{cursor_my * 1000:.1f}"
         lh = fm.height()
@@ -160,7 +161,7 @@ def _draw_ruler_v(
         painter.save()
         painter.translate(rt - 13, ly)
         painter.rotate(-90)
-        painter.fillRect(-1, -lh, lw + 2, lh, QtGui.QColor(255, 90, 60, 160))
+        painter.fillRect(-1, -lh, lw + 2, lh, QtGui.QColor(67, 160, 71, 160))
         painter.setPen(QtCore.Qt.GlobalColor.white)
         painter.drawText(0, -fm.descent(), label)
         painter.restore()
@@ -304,11 +305,16 @@ class PreviewView(QtWidgets.QGraphicsView):
 
         # Crosshair lines across the canvas area (outside the ruler strips)
         if cursor_vx is not None:
-            ch_pen = QtGui.QPen(_RULER_CROSSHAIR)
-            ch_pen.setStyle(QtCore.Qt.PenStyle.DotLine)
-            ch_pen.setWidthF(1.0)
-            painter.setPen(ch_pen)
+            ch_pen_x = QtGui.QPen(_RULER_CROSSHAIR_X)
+            ch_pen_x.setStyle(QtCore.Qt.PenStyle.DotLine)
+            ch_pen_x.setWidthF(1.0)
+            painter.setPen(ch_pen_x)
             painter.drawLine(cursor_vx, rt, cursor_vx, vp_rect.height())
+
+            ch_pen_y = QtGui.QPen(_RULER_CROSSHAIR_Y)
+            ch_pen_y.setStyle(QtCore.Qt.PenStyle.DotLine)
+            ch_pen_y.setWidthF(1.0)
+            painter.setPen(ch_pen_y)
             painter.drawLine(rt, cursor_vy, vp_rect.width(), cursor_vy)
 
         painter.restore()
