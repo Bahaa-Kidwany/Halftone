@@ -27,3 +27,7 @@ install_manifest.txt
 .DS_Store
 Thumbs.db
 .env
+dist/
+build/
+output_halftone/
+*.exe
