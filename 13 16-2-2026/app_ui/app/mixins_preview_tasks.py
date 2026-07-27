@@ -112,6 +112,41 @@ class PreviewTasksMixin:
         self._enqueue_preview_task(cfg, source="drag")
 
     def _enqueue_preview_task(self, cfg, source: str) -> None:
+        # Check if only visual settings changed (which doesn't affect halftone generation)
+        last_cfg = getattr(self, "_last_preview_cfg", None)
+        last_panels = getattr(self, "_last_preview_panels", None)
+        last_grid = getattr(self, "_last_preview_grid", None)
+        
+        if last_cfg is not None and last_panels is not None and last_grid is not None:
+            d1 = cfg.as_dict() if hasattr(cfg, "as_dict") else vars(cfg)
+            d2 = last_cfg.as_dict() if hasattr(last_cfg, "as_dict") else vars(last_cfg)
+            ignore_keys = {"view_mode", "render_mode", "show_blue_lines"}
+            
+            only_visual_changed = True
+            for k in d1.keys():
+                if k in ignore_keys:
+                    continue
+                if d1[k] != d2.get(k):
+                    only_visual_changed = False
+                    break
+                    
+            if only_visual_changed:
+                self._last_preview_cfg = cfg
+                try:
+                    self._render_preview_scene(last_panels, last_grid, cfg)
+                    if hasattr(self, "status_mode"):
+                        self.status_mode.setText(
+                            f"Mode: {cfg.mode_resolution}/{cfg.mode_effective}/vector"
+                        )
+                    if source == "manual":
+                        self.log("Preview updated instantly (visual settings).")
+                        self.status.showMessage("Preview: done")
+                    else:
+                        self.status.showMessage("Preview: done (drag)")
+                except Exception as exc:
+                    self.log(f"ERROR in instant render: {exc}")
+                return
+
         if any(name != "Preview" for name in self._running_tasks):
             self.status.showMessage("A task is already running")
             return

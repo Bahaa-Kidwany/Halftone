@@ -95,9 +95,11 @@ def apply_preview_result(app, result: PreviewResult) -> None:
         app._last_preview_cfg_signature = sig
         app._last_preview_panels = result.panels
         app._last_preview_grid = result.grid
+        app._last_preview_cfg = result.cfg
     except Exception:
         # Keep preview working even if cache bookkeeping fails.
         pass
+
 
     if result.source == "manual":
         if result.preview_warning:

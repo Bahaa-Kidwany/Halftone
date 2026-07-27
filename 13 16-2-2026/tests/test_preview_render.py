@@ -155,3 +155,27 @@ def test_preview_offsets_use_gross_dimensions():
     assert offsets_sheet[(0, 0)] == (0.0, 0.0)
     assert offsets_sheet[(0, 1)] == (0.8, 0.0)
     assert w_sheet == 1.6
+
+
+def test_panel_halftone_item_paint():
+    from app_ui.app.render.panel_drawer import PanelHalftoneItem
+    # construct item with mock shapes using QColor
+    shapes = [
+        ("hexagon", 10.0, 20.0, 5.0, QtGui.QColor(QtCore.Qt.GlobalColor.black)),
+        ("star", 30.0, 40.0, 8.0, QtGui.QColor(QtCore.Qt.GlobalColor.black))
+    ]
+    item = PanelHalftoneItem(shapes)
+
+    
+    # create painter and option
+    img = QtGui.QImage(100, 100, QtGui.QImage.Format.Format_ARGB32)
+    painter = QtGui.QPainter(img)
+    option = QtWidgets.QStyleOptionGraphicsItem()
+    option.levelOfDetail = 1.0
+    
+    # call paint
+    try:
+        item.paint(painter, option)
+    finally:
+        painter.end()
+

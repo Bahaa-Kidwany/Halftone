@@ -190,24 +190,28 @@ class PanelGrid:
     rows: int
     cols: int
     panel_size_gross_m: PanelSize
+    is_non_uniform: bool = False
+    custom_col_widths: List[float] = field(default_factory=list)
+    custom_row_heights: List[float] = field(default_factory=list)
 
 
 def compute_panel_grid_symmetry(
     facade_w_m: float,
     facade_h_m: float,
-    approx_panel_w_m: float,
-    approx_panel_h_m: float,
+    std_panel_w_m: float,
+    std_panel_h_m: float,
+    flange_m: float = 0.0,
 ) -> PanelGrid:
-    approx_cols = max(1, round(facade_w_m / approx_panel_w_m))
-    approx_rows = max(1, round(facade_h_m / approx_panel_h_m))
+    net_w_m = std_panel_w_m - 2.0 * flange_m
+    net_h_m = std_panel_h_m - 2.0 * flange_m
 
-    real_panel_w_m = facade_w_m / approx_cols
-    real_panel_h_m = facade_h_m / approx_rows
+    cols = max(1, int(facade_w_m // net_w_m))
+    rows = max(1, int(facade_h_m // net_h_m))
 
     return PanelGrid(
-        rows=approx_rows,
-        cols=approx_cols,
-        panel_size_gross_m=PanelSize(real_panel_w_m, real_panel_h_m),
+        rows=rows,
+        cols=cols,
+        panel_size_gross_m=PanelSize(net_w_m, net_h_m),
     )
 
 
@@ -243,20 +247,45 @@ def compute_panel_grid_material_saving(
     facade_h_m: float,
     std_panel_w_m: float,
     std_panel_h_m: float,
+    flange_m: float = 0.0,
 ) -> PanelGrid:
-    cols = max(1, int(facade_w_m // std_panel_w_m))
-    rows = max(1, int(facade_h_m // std_panel_h_m))
+    std_net_w = std_panel_w_m - 2.0 * flange_m
+    std_net_h = std_panel_h_m - 2.0 * flange_m
 
-    if cols < 1:
-        cols = 1
-    if rows < 1:
-        rows = 1
+    # Width columns
+    num_std_cols = int(facade_w_m // std_net_w)
+    remaining_w = facade_w_m - num_std_cols * std_net_w
+    if remaining_w > 1e-6:
+        col_widths = [std_net_w] * num_std_cols + [remaining_w]
+    else:
+        col_widths = [std_net_w] * num_std_cols
 
-    return PanelGrid(
+    if not col_widths:
+        col_widths = [facade_w_m]
+
+    # Height rows
+    num_std_rows = int(facade_h_m // std_net_h)
+    remaining_h = facade_h_m - num_std_rows * std_net_h
+    if remaining_h > 1e-6:
+        row_heights = [std_net_h] * num_std_rows + [remaining_h]
+    else:
+        row_heights = [std_net_h] * num_std_rows
+
+    if not row_heights:
+        row_heights = [facade_h_m]
+
+    cols = len(col_widths)
+    rows = len(row_heights)
+
+    grid = PanelGrid(
         rows=rows,
         cols=cols,
         panel_size_gross_m=PanelSize(std_panel_w_m, std_panel_h_m),
+        is_non_uniform=True,
+        custom_col_widths=col_widths,
+        custom_row_heights=row_heights,
     )
+    return grid
 
 
 def generate_panels_rects(
@@ -274,15 +303,30 @@ def generate_panels_rects(
     """
     panels: List[PanelData] = []
 
-    pw = grid.panel_size_gross_m.width_m
-    ph = grid.panel_size_gross_m.height_m
+    if getattr(grid, "is_non_uniform", False):
+        col_widths = grid.custom_col_widths
+        row_heights = grid.custom_row_heights
+    else:
+        pw = grid.panel_size_gross_m.width_m
+        ph = grid.panel_size_gross_m.height_m
+        col_widths = [pw] * grid.cols
+        row_heights = [ph] * grid.rows
+
+    # Calculate cumulative coordinates
+    cum_x = [0.0]
+    for w in col_widths:
+        cum_x.append(cum_x[-1] + w)
+
+    cum_y = [0.0]
+    for h in row_heights:
+        cum_y.append(cum_y[-1] + h)
 
     for r in range(grid.rows):
         for c in range(grid.cols):
-            net_x = c * pw
-            net_y = r * ph
-            net_w = pw
-            net_h = ph
+            net_x = cum_x[c]
+            net_y = cum_y[r]
+            net_w = col_widths[c]
+            net_h = row_heights[r]
             net_rect = RectM(net_x, net_y, net_w, net_h)
 
             gross_x = net_x - flange.left_m

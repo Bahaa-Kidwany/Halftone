@@ -158,8 +158,14 @@ def run_export_job(app, req: ExportRequest, token) -> ExportResult:
     include_mark = cfg_for_export.mount_spec.export_mark_layer and cfg_for_export.mount_spec.numbering_enabled
     spacing_m = float(cfg_for_export.spacing_m)
     out_logs = list(logs)
+    total_holes = sum(len(panel.shapes) for panel in panels)
+    if total_holes > 1_000_000:
+        out_logs.append(
+            f"WARNING: Export contains {total_holes:,} holes. This extreme density may cause performance issues or crashes in external CAD software (e.g. AutoCAD, Rhino) or web browsers opening SVGs."
+        )
     out_logs.append(f"Export validation profile -> {cfg_for_export.export_validation_profile}")
     out_logs.append(f"Export validation policy -> {cfg_for_export.safety_policy}")
+
 
     # Export session validation artifact (always generated for traceability).
     report_cfg = dataclasses.replace(cfg_for_export)

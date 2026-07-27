@@ -55,6 +55,34 @@ def draw_shape_item(scene, st: str, cx: float, cy: float, half: float, pen: QtGu
         scene.addEllipse(cx - half, cy - half, 2 * half, 2 * half, pen, brush)
 
 
+def draw_shape_on_painter(painter: QtGui.QPainter, st: str, cx: float, cy: float, half: float) -> None:
+    if st == "square":
+        painter.drawRect(QtCore.QRectF(cx - half, cy - half, 2 * half, 2 * half))
+    elif st == "diamond":
+        points = [
+            QtCore.QPointF(cx, cy - half),
+            QtCore.QPointF(cx + half, cy),
+            QtCore.QPointF(cx, cy + half),
+            QtCore.QPointF(cx - half, cy),
+        ]
+        painter.drawPolygon(QtGui.QPolygonF(points))
+    elif st == "triangle":
+        points = [
+            QtCore.QPointF(cx, cy - half),
+            QtCore.QPointF(cx - half, cy + half),
+            QtCore.QPointF(cx + half, cy + half),
+        ]
+        painter.drawPolygon(QtGui.QPolygonF(points))
+    elif st == "hexagon":
+        points = _regular_polygon_points(cx, cy, half, 6, rotation_rad=-math.pi / 6.0)
+        painter.drawPolygon(QtGui.QPolygonF(points))
+    elif st == "star":
+        points = _star_points(cx, cy, half, half * 0.45, 5)
+        painter.drawPolygon(QtGui.QPolygonF(points))
+    else:
+        painter.drawEllipse(QtCore.QRectF(cx - half, cy - half, 2 * half, 2 * half))
+
+
 def _add_measure_text(scene, text: str, x: float, y: float, color: QtGui.QColor, *, rotate: bool = False):
     item = scene.addText(text)
     font = item.font()

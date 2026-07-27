@@ -23,6 +23,7 @@ from panels import (
     RectM,
     compute_panel_grid_symmetry,
     compute_panel_grid_symmetry_custom,
+    compute_panel_grid_material_saving,
     generate_panels_rects,
     generate_mounting_features,
     _feature_bbox,
@@ -330,6 +331,31 @@ class TestPanelFootprintAndFlange:
         assert abs(second.net_rect.x_m - 5.0) < 1e-9
         assert abs(second.gross_rect.x_m - 4.95) < 1e-9
 
+    def test_symmetry_exact_size_with_flange(self):
+        # Facade is 10x8, std panel is 5.0 x 4.0, flange is 0.05
+        # Net panel size: 5.0 - 0.1 = 4.9 x 3.9
+        # cols = floor(10.0 / 4.9) = 2
+        # rows = floor(8.0 / 3.9) = 2
+        grid = compute_panel_grid_symmetry(10.0, 8.0, 5.0, 4.0, flange_m=0.05)
+        assert grid.cols == 2
+        assert grid.rows == 2
+        assert abs(grid.panel_size_gross_m.width_m - 4.9) < 1e-9
+        assert abs(grid.panel_size_gross_m.height_m - 3.9) < 1e-9
+
+        panels = generate_panels_rects(
+            grid,
+            facade_w_m=10.0,
+            facade_h_m=8.0,
+            flange=Flange(left_m=0.05, right_m=0.05, top_m=0.05, bottom_m=0.05),
+        )
+        first = panels[0]
+        # Net size should be 4.9 x 3.9
+        assert abs(first.net_rect.w_m - 4.9) < 1e-9
+        assert abs(first.net_rect.h_m - 3.9) < 1e-9
+        # Gross size should be exactly std panel size (5.0 x 4.0)
+        assert abs(first.gross_rect.w_m - 5.0) < 1e-9
+        assert abs(first.gross_rect.h_m - 4.0) < 1e-9
+
     def test_symmetry_custom_clamping_and_exact_fit(self):
         grid = compute_panel_grid_symmetry_custom(10.0, 10.0, 1.5, 3.0, 0.05)
         assert grid.cols == 8
@@ -355,3 +381,38 @@ class TestPanelFootprintAndFlange:
         grid_clamped = compute_panel_grid_symmetry_custom(10.0, 10.0, 1.5, 3.0, 1.0)
         assert grid_clamped.cols > 0
         assert grid_clamped.panel_size_gross_m.width_m > 0
+
+    def test_material_saving_with_end_slices(self):
+        # Facade: 10.0 x 7.0
+        # Std panel: 1.5 x 3.0, flange: 0.1
+        # Net standard size: 1.3 x 2.8
+        # Cols: 10.0 / 1.3 = 7 std panels + 0.9 remaining slice. Total = 8 cols
+        # Rows: 7.0 / 2.8 = 2 std panels + 1.4 remaining slice. Total = 3 rows
+        grid = compute_panel_grid_material_saving(10.0, 7.0, 1.5, 3.0, flange_m=0.1)
+        assert grid.cols == 8
+        assert grid.rows == 3
+        
+        panels = generate_panels_rects(
+            grid,
+            facade_w_m=10.0,
+            facade_h_m=7.0,
+            flange=Flange(left_m=0.1, right_m=0.1, top_m=0.1, bottom_m=0.1),
+        )
+        assert len(panels) == 24
+        
+        # Test standard panel in the grid (e.g. col 0)
+        p_std = [p for p in panels if p.row == 0 and p.col == 0][0]
+        assert abs(p_std.net_rect.w_m - 1.3) < 1e-9
+        assert abs(p_std.net_rect.h_m - 2.8) < 1e-9
+        assert abs(p_std.gross_rect.w_m - 1.5) < 1e-9
+        assert abs(p_std.gross_rect.h_m - 3.0) < 1e-9
+        
+        # Test sliced column (col 7)
+        p_slice_col = [p for p in panels if p.row == 0 and p.col == 7][0]
+        assert abs(p_slice_col.net_rect.w_m - 0.9) < 1e-9
+        assert abs(p_slice_col.gross_rect.w_m - 1.1) < 1e-9
+        
+        # Test sliced row (row 2)
+        p_slice_row = [p for p in panels if p.row == 2 and p.col == 0][0]
+        assert abs(p_slice_row.net_rect.h_m - 1.4) < 1e-9
+        assert abs(p_slice_row.gross_rect.h_m - 1.6) < 1e-9

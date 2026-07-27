@@ -443,14 +443,14 @@ def collect_pipeline_config(app) -> PipelineConfig:
 
 def build_panels_geometry_only_from_config(cfg: PipelineConfig) -> tuple[list, PanelGrid]:
     flange_all = cfg.flange_all
-    if cfg.panel_mode == "Symmetry (Custom)":
+    if cfg.panel_mode in ("Symmetry", "Symmetry (Custom)", "Material Saving"):
         max_flange = max(0.0, min(cfg.std_w, cfg.std_h) / 2.0 - 0.001)
         if flange_all > max_flange:
             flange_all = max_flange
 
     if cfg.panel_mode == "Symmetry":
         grid: PanelGrid = compute_panel_grid_symmetry(
-            cfg.facade_w_m, cfg.facade_h_m, cfg.std_w, cfg.std_h
+            cfg.facade_w_m, cfg.facade_h_m, cfg.std_w, cfg.std_h, flange_all
         )
     elif cfg.panel_mode == "Symmetry (Custom)":
         grid: PanelGrid = compute_panel_grid_symmetry_custom(
@@ -458,7 +458,7 @@ def build_panels_geometry_only_from_config(cfg: PipelineConfig) -> tuple[list, P
         )
     else:
         grid = compute_panel_grid_material_saving(
-            cfg.facade_w_m, cfg.facade_h_m, cfg.std_w, cfg.std_h
+            cfg.facade_w_m, cfg.facade_h_m, cfg.std_w, cfg.std_h, flange_all
         )
     flange = Flange(
         left_m=flange_all,

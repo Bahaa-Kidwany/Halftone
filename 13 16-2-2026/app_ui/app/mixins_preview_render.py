@@ -24,18 +24,41 @@ class PreviewRenderMixin:
         view_mode: str,
     ) -> tuple[dict[tuple[int, int], tuple[float, float]], float, float]:
         if str(view_mode) != "Sheet":
-            pw = panels[0].gross_rect.w_m if panels else grid.panel_size_gross_m.width_m
-            ph = panels[0].gross_rect.h_m if panels else grid.panel_size_gross_m.height_m
+            cols_list = sorted({int(panel.col) for panel in panels})
+            rows_list = sorted({int(panel.row) for panel in panels})
+            col_widths = {
+                col: max(
+                    (float(panel.gross_rect.w_m) for panel in panels if int(panel.col) == col),
+                    default=0.0,
+                )
+                for col in cols_list
+            }
+            row_heights = {
+                row: max(
+                    (float(panel.gross_rect.h_m) for panel in panels if int(panel.row) == row),
+                    default=0.0,
+                )
+                for row in rows_list
+            }
+            col_origins = {}
+            x_acc = 0.0
+            for i, col in enumerate(cols_list):
+                col_origins[col] = x_acc
+                x_acc += col_widths[col] + (spacing_m if i < len(cols_list) - 1 else 0.0)
+            row_origins = {}
+            y_acc = 0.0
+            for i, row in enumerate(rows_list):
+                row_origins[row] = y_acc
+                y_acc += row_heights[row] + (spacing_m if i < len(rows_list) - 1 else 0.0)
+
             offsets = {
                 (int(panel.row), int(panel.col)): (
-                    int(panel.col) * (pw + spacing_m),
-                    int(panel.row) * (ph + spacing_m),
+                    col_origins[int(panel.col)],
+                    row_origins[int(panel.row)],
                 )
                 for panel in panels
             }
-            layout_w_m = max(0.0, (grid.cols * pw) + max(0, grid.cols - 1) * spacing_m)
-            layout_h_m = max(0.0, (grid.rows * ph) + max(0, grid.rows - 1) * spacing_m)
-            return offsets, layout_w_m, layout_h_m
+            return offsets, float(x_acc), float(y_acc)
 
         cols = sorted({int(panel.col) for panel in panels})
         rows = sorted({int(panel.row) for panel in panels})
