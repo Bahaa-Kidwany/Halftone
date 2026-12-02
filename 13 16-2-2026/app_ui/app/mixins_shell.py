@@ -953,6 +953,10 @@ class ShellMixin:
 
     def _set_preview_auto_fit_enabled(self, enabled: bool) -> None:
         self._preview_auto_fit_enabled = bool(enabled)
+        if hasattr(self, "disable_auto_zoom_checkbox"):
+            self.disable_auto_zoom_checkbox.blockSignals(True)
+            self.disable_auto_zoom_checkbox.setChecked(not enabled)
+            self.disable_auto_zoom_checkbox.blockSignals(False)
         self._request_ui_state_save()
 
     def _set_prompt_for_image_on_startup(self, enabled: bool) -> None:

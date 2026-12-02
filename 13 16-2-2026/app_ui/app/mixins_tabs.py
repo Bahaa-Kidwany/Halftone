@@ -452,17 +452,30 @@ class TabsMixin:
             )
         )
 
-        # ── Global enable checkbox ─────────────────────────────────────────
+        # ── Global enable checkbox & Auto-zoom ─────────────────────────────
         self.mount_enable_checkbox = QtWidgets.QCheckBox("Enable Mounting")
         self.mount_enable_checkbox.setChecked(False)
         self.mount_enable_checkbox.toggled.connect(self.on_mounting_enabled_changed)
+
+        self.disable_auto_zoom_checkbox = QtWidgets.QCheckBox("Disable Auto-Zoom")
+        self.disable_auto_zoom_checkbox.setChecked(not getattr(self, "_preview_auto_fit_enabled", True))
+        self.disable_auto_zoom_checkbox.toggled.connect(self.on_disable_auto_zoom_toggled)
+
+        checkboxes_widget = QtWidgets.QWidget()
+        checkboxes_layout = QtWidgets.QHBoxLayout(checkboxes_widget)
+        checkboxes_layout.setContentsMargins(0, 0, 0, 0)
+        checkboxes_layout.setSpacing(20)
+        checkboxes_layout.addWidget(self.mount_enable_checkbox)
+        checkboxes_layout.addWidget(self.disable_auto_zoom_checkbox)
+        checkboxes_layout.addStretch(1)
+
         enable_row = QtWidgets.QFormLayout()
-        self._add_info_button_row(
-            enable_row,
-            self.mount_enable_checkbox,
-            "Turns panel mounting features on or off for the current facade.",
+        label = FormLabel(
+            "Settings",
+            "Enable panel mounting features or toggle preview auto-zoom.",
             badge="Basic",
         )
+        enable_row.addRow(label, checkboxes_widget)
         layout.addLayout(enable_row)
 
         # ── Vertical axis group (Left / Right) ─────────────────────────────
@@ -942,11 +955,6 @@ class TabsMixin:
         h.addSpacing(12)
         h.addWidget(self.show_blue_lines_checkbox)
         h.addSpacing(12)
-
-        self.disable_auto_zoom_checkbox = QtWidgets.QCheckBox("Disable Auto-Zoom")
-        self.disable_auto_zoom_checkbox.toggled.connect(self.on_disable_auto_zoom_toggled)
-        h.addWidget(self.disable_auto_zoom_checkbox)
-
         h.addStretch(1)
 
         layout.addWidget(grp)
@@ -956,4 +964,8 @@ class TabsMixin:
 
     def on_disable_auto_zoom_toggled(self, checked: bool) -> None:
         self._preview_auto_fit_enabled = not checked
+        if hasattr(self, "act_preview_auto_fit"):
+            self.act_preview_auto_fit.blockSignals(True)
+            self.act_preview_auto_fit.setChecked(not checked)
+            self.act_preview_auto_fit.blockSignals(False)
 

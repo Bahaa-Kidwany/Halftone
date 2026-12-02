@@ -44,7 +44,7 @@ class _FakeNativeViewer:
 
 def test_native_renderer_auto_enabled_without_opt_in():
     native_bridge = _load_native_bridge_module()
-    assert native_bridge.native_renderer_enabled_by_default() is True
+    assert native_bridge.native_renderer_enabled_by_default() is False
 
 
 def test_native_bridge_classifies_missing_module(monkeypatch):
@@ -57,7 +57,7 @@ def test_native_bridge_classifies_missing_module(monkeypatch):
         return original_import(name, globals, locals, fromlist, level)
 
     monkeypatch.setattr(builtins, "__import__", _fake_import)
-    bridge = native_bridge.NativeViewerBridge()
+    bridge = native_bridge.NativeViewerBridge(enabled=True)
     assert bridge.available is False
     assert bridge.last_error_reason == "module_missing"
     assert bridge.init_status.reason == "module_missing"
@@ -67,7 +67,7 @@ def test_native_bridge_classifies_invalid_handle(monkeypatch):
     native_bridge = _load_native_bridge_module()
     fake = _FakeNativeViewer(handle=0)
     monkeypatch.setitem(sys.modules, "native_viewer", fake)
-    bridge = native_bridge.NativeViewerBridge()
+    bridge = native_bridge.NativeViewerBridge(enabled=True)
     assert bridge.available is False
     assert bridge.last_error_reason == "context_init_failed"
 
@@ -86,7 +86,7 @@ def test_native_bridge_reports_hardware_gpu_stats(monkeypatch):
         },
     )
     monkeypatch.setitem(sys.modules, "native_viewer", fake)
-    bridge = native_bridge.NativeViewerBridge()
+    bridge = native_bridge.NativeViewerBridge(enabled=True)
     assert bridge.available is True
     assert bridge.init_status.ok is True
     assert bridge.init_status.gpu_vendor == "NVIDIA Corporation"
@@ -115,7 +115,7 @@ def test_native_bridge_rejects_software_gl_renderer(monkeypatch):
         },
     )
     monkeypatch.setitem(sys.modules, "native_viewer", fake)
-    bridge = native_bridge.NativeViewerBridge()
+    bridge = native_bridge.NativeViewerBridge(enabled=True)
     result = bridge.render_frame(640, 480, 0)
     assert result["ok"] is False
     assert result["error_reason"] == "software_gl_detected"
@@ -135,6 +135,6 @@ def test_native_bridge_keeps_legacy_native_module_compatible(monkeypatch):
         },
     )
     monkeypatch.setitem(sys.modules, "native_viewer", fake)
-    bridge = native_bridge.NativeViewerBridge()
+    bridge = native_bridge.NativeViewerBridge(enabled=True)
     result = bridge.render_frame(640, 480, 0)
     assert result["ok"] is True

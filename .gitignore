@@ -29,5 +29,7 @@ Thumbs.db
 .env
 dist/
 build/
+dist_clean/
+build_clean/
 output_halftone/
 *.exe

@@ -8,7 +8,7 @@ from typing import Any
 
 
 def native_renderer_enabled_by_default() -> bool:
-    return True
+    return False
 
 
 @dataclass(slots=True)
@@ -25,13 +25,16 @@ class NativeInitStatus:
 
 
 class NativeViewerBridge:
-    def __init__(self, enabled: bool = True) -> None:
+    def __init__(self, enabled: bool | None = None) -> None:
         self._mod = None
         self._handle: int | None = None
         self.available = False
         self.last_error = ""
         self.last_error_reason = ""
         self.init_status = NativeInitStatus()
+
+        if enabled is None:
+            enabled = native_renderer_enabled_by_default()
 
         if not enabled:
             self.last_error_reason = "disabled"

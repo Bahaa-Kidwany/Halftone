@@ -38,7 +38,7 @@ else {
 }
 
 Write-Host "Building packaged app..."
-& $PyInstaller --noconfirm --distpath $DistPath --workpath $BuildPath $SpecPath
+& $VenvPython -m PyInstaller --noconfirm --distpath $DistPath --workpath $BuildPath $SpecPath
 
 Write-Host "Build complete:"
 Write-Host "  $DistPath"
